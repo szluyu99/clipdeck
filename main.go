@@ -1,0 +1,1076 @@
+package main
+
+import (
+	"fmt"
+	"log"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/transfer"
+	"github.com/egoist/mygo/ui"
+)
+
+type app struct {
+	mu            sync.Mutex
+	store         Store
+	rows          []Snippet
+	query         string
+	tab           int // tabHistory or tabSnippets
+	selected      int
+	ctx           *ui.Context
+	path          string
+	notice        string
+	win           *mygo.Window
+	settingsWin   *mygo.Window
+	list          ui.ListState
+	ensureVisible bool
+	lastHoverID   string    // the row the pointer was last seen on
+	kbdMoved      bool      // the keys moved the choice since the pointer did
+	renaming      string    // the snippet whose title is being edited
+	draft         string    // the title as it is typed
+	renameFocused bool      // the rename field had the focus last frame
+	renameAsk     bool      // the rename field should take the focus
+	pending       []func()  // row actions, run once the list is built
+	hoverKey      string    // the row the pointer rests on
+	hoverSince    time.Time // when it came to rest there
+	hoverX        float32   // where the pointer is, in window DIPs, on that row
+	hoverY        float32
+	cardX, cardY  float32            // where the pointer was as it came to the row: the card stays put by it
+	frozen        bool               // the rows moved under a still pointer: it chooses nothing until it moves
+	hovering      bool               // the pointer is on a row in this frame
+	wantFocus     bool               // ⌘F asked for the search field
+	opened        bool               // the panel has taken its first frame
+	confirmClear  bool               // the clear button asks once before it clears
+	write         func(string) error // puts text on the clipboard; nil is MyGo's
+	copied        string             // what the last copy wrote, for the tests
+	offClipboard  func()
+}
+
+// The two lists the panel shows: what was copied, latest first, and what was
+// kept, in the order it was kept.
+const (
+	tabHistory = iota
+	tabSnippets
+)
+
+func (a *app) refresh() {
+	if a.tab == tabSnippets {
+		a.rows = matching(a.store.Snippets, a.query)
+	} else {
+		a.rows = filterSnippets(a.store.History, a.query)
+	}
+	if len(a.rows) == 0 {
+		a.selected = -1
+	} else if a.selected >= len(a.rows) {
+		a.selected = 0
+	}
+}
+
+const (
+	panelWidth     = 560
+	minPanelHeight = 164
+	rowHeight      = 46
+	maxVisibleRows = 5
+)
+
+func (a *app) panelHeight() int {
+	rows := len(a.rows)
+	if rows > maxVisibleRows {
+		rows = maxVisibleRows
+	}
+	return minPanelHeight + rows*rowHeight
+}
+
+func (a *app) resizePanel() {
+	if a.win == nil {
+		return
+	}
+	a.win.SetSize(panelWidth, a.panelHeight())
+}
+
+// panelOrigin places a w×h panel by the pointer p as a menu opens: its
+// top-left corner at the pointer, flipped to the other side of the pointer
+// where the screen's work area wa ends, and kept inside wa.
+func panelOrigin(p mygo.Point, w, h int, wa mygo.Rectangle) mygo.Point {
+	const gap = 6
+	x, y := p.X+gap, p.Y+gap
+	if x+w > wa.X+wa.Width {
+		x = p.X - gap - w
+	}
+	if y+h > wa.Y+wa.Height {
+		y = p.Y - gap - h
+	}
+	return mygo.Point{X: clampInt(x, wa.X, wa.X+wa.Width-w), Y: clampInt(y, wa.Y, wa.Y+wa.Height-h)}
+}
+
+func clampInt(v, lo, hi int) int {
+	if v > hi {
+		v = hi
+	}
+	if v < lo {
+		v = lo
+	}
+	return v
+}
+
+func (a *app) show() {
+	if a.win == nil {
+		return
+	}
+	a.refresh()
+	a.resizePanel()
+	a.opened = false // the search field takes the keys again
+	p := mygo.Screen.CursorScreenPoint()
+	o := panelPlace(a.store, p, panelWidth, a.panelHeight(), func(p mygo.Point) mygo.Rectangle {
+		return mygo.Screen.DisplayNearestPoint(p).WorkArea
+	})
+	a.win.SetPosition(o.X, o.Y)
+	a.win.Show()
+}
+
+// panelPlace says where a w×h panel opens, by the settings: at the top, the
+// middle or the bottom of the screen the pointer p is on, by p as a menu
+// opens, or where it was last. workArea gives the work area of the screen
+// nearest a point.
+func panelPlace(s Store, p mygo.Point, w, h int, workArea func(mygo.Point) mygo.Rectangle) mygo.Point {
+	wa := workArea(p)
+	mid := wa.X + (wa.Width-w)/2
+	switch s.PositionMode {
+	case "mouse":
+		return panelOrigin(p, w, h, wa)
+	case "center":
+		return mygo.Point{X: mid, Y: wa.Y + (wa.Height-h)/2}
+	case "bottom":
+		return mygo.Point{X: mid, Y: wa.Y + wa.Height - h - 80}
+	case "last":
+		if s.HasLast {
+			// The screen it was on may have gone: it is kept on the one
+			// nearest to where it was.
+			last := mygo.Point{X: s.LastX, Y: s.LastY}
+			wa := workArea(last)
+			return mygo.Point{X: clampInt(last.X, wa.X, wa.X+wa.Width-w), Y: clampInt(last.Y, wa.Y, wa.Y+wa.Height-h)}
+		}
+	}
+	return mygo.Point{X: mid, Y: wa.Y + 72}
+}
+
+// hide puts the panel away, keeping where it was for the "last" position.
+func (a *app) hide() {
+	if a.win == nil {
+		return
+	}
+	if a.win.IsVisible() {
+		b := a.win.Bounds()
+		if !a.store.HasLast || a.store.LastX != b.X || a.store.LastY != b.Y {
+			a.store.LastX, a.store.LastY, a.store.HasLast = b.X, b.Y, true
+			saveStore(a.path, a.store)
+		}
+	}
+	a.hoverKey = ""
+	a.win.Hide()
+}
+
+// clearHistory empties the clipboard history, the snippets staying. The
+// first click asks, the second clears.
+func (a *app) clearHistory() {
+	if !a.confirmClear {
+		a.confirmClear = true
+		a.notice = "再点一次确认清空"
+		return
+	}
+	kept := pinnedOnly(a.store.History)
+	n := len(a.store.History) - len(kept)
+	a.store.History = kept
+	a.confirmClear = false
+	a.hoverKey = ""
+	saveStore(a.path, a.store)
+	a.refresh()
+	a.resizePanel()
+	a.notice = fmt.Sprintf("已清空 %d 条历史", n)
+	a.invalidate()
+}
+
+func (a *app) invalidate() {
+	if a.ctx != nil {
+		a.ctx.Invalidate()
+	}
+}
+
+// later runs fn once the list is built: what a row's buttons do changes the
+// rows, which the list is still building when it hears the click.
+func (a *app) later(fn func()) { a.pending = append(a.pending, fn) }
+
+func (a *app) flush() {
+	if len(a.pending) > 0 {
+		a.frozen = true
+	}
+	for len(a.pending) > 0 {
+		fns := a.pending
+		a.pending = nil
+		for _, fn := range fns {
+			fn()
+		}
+	}
+}
+
+// selectID chooses the row showing item id, if one does.
+func (a *app) selectID(id string) bool {
+	for i, x := range a.rows {
+		if x.ID == id {
+			a.selected = i
+			return true
+		}
+	}
+	return false
+}
+
+func (a *app) toggle() {
+	if a.win == nil {
+		return
+	}
+	if a.win.IsVisible() {
+		a.hide()
+	} else {
+		a.show()
+	}
+}
+func (a *app) copy() {
+	if a.selected < 0 || a.selected >= len(a.rows) {
+		return
+	}
+	text := a.rows[a.selected].Body
+	write := a.write
+	if write == nil {
+		write = func(s string) error { return mygo.Clipboard.Write(transfer.TextData(s)) }
+	}
+	if err := write(text); err != nil {
+		a.notice = "复制失败：" + err.Error()
+	} else {
+		a.copied = text
+		a.notice = ""
+		if a.store.KeepOpen {
+			a.notice = "已复制"
+		} else {
+			a.hide()
+		}
+	}
+	if a.ctx != nil {
+		a.ctx.Invalidate()
+	}
+}
+
+// switchTab shows the other list, its first row chosen.
+func (a *app) switchTab(tab int) {
+	a.tab = tab
+	a.selected = 0
+	a.ensureVisible = true
+	a.hoverKey = ""
+	a.confirmClear = false
+	a.refresh()
+	a.resizePanel()
+	if a.ctx != nil {
+		a.ctx.Invalidate()
+	}
+}
+
+// keepSelected saves the history row chosen among the snippets, so that newer
+// copies do not push it out.
+func (a *app) keepSelected() {
+	if a.tab != tabHistory || a.selected < 0 || a.selected >= len(a.rows) {
+		return
+	}
+	if saveSnippet(&a.store, a.rows[a.selected].Body, time.Now()) {
+		saveStore(a.path, a.store)
+		a.notice = "已收藏到片段"
+	} else {
+		a.notice = "片段里已有这条"
+	}
+	if a.ctx != nil {
+		a.ctx.Invalidate()
+	}
+}
+
+// removeSelected deletes the chosen row, from the history or the snippets.
+func (a *app) removeSelected() {
+	if a.selected < 0 || a.selected >= len(a.rows) {
+		return
+	}
+	a.remove(a.rows[a.selected].ID)
+}
+
+// remove deletes item id from the list showing, the choice staying in place.
+func (a *app) remove(id string) {
+	if a.tab == tabSnippets {
+		a.store.Snippets = removeID(a.store.Snippets, id)
+	} else {
+		a.store.History = removeID(a.store.History, id)
+	}
+	saveStore(a.path, a.store)
+	a.hoverKey, a.lastHoverID = "", ""
+	a.refresh()
+	if a.selected >= len(a.rows) {
+		a.selected = len(a.rows) - 1
+	}
+	a.resizePanel()
+	a.invalidate()
+}
+
+// togglePin pins history item id to the top, or unpins it.
+func (a *app) togglePin(id string) {
+	if a.tab != tabHistory {
+		return
+	}
+	for i := range a.store.History {
+		if a.store.History[i].ID == id {
+			a.store.History[i].Pinned = !a.store.History[i].Pinned
+		}
+	}
+	saveStore(a.path, a.store)
+	a.refresh()
+	a.selectID(id)
+	a.ensureVisible = true
+	a.invalidate()
+}
+
+// moveSnippet moves the chosen snippet d places, while the whole list shows:
+// a filtered list has no order of its own to change.
+func (a *app) moveSnippet(d int) {
+	if a.tab != tabSnippets || a.query != "" || a.selected < 0 {
+		return
+	}
+	to := a.selected + d
+	if to < 0 || to >= len(a.store.Snippets) {
+		return
+	}
+	xs := a.store.Snippets
+	xs[a.selected], xs[to] = xs[to], xs[a.selected]
+	a.selected = to
+	a.ensureVisible = true
+	saveStore(a.path, a.store)
+	a.refresh()
+	a.invalidate()
+}
+
+// reorder moves the snippets at rows to before row to, as a drag drops them.
+func (a *app) reorder(rows []int, to int) {
+	if a.tab != tabSnippets || a.query != "" || len(rows) == 0 {
+		return
+	}
+	id := a.store.Snippets[rows[0]].ID
+	a.store.Snippets = moveRows(a.store.Snippets, rows, to)
+	saveStore(a.path, a.store)
+	a.refresh()
+	a.selectID(id)
+	a.invalidate()
+}
+
+// defaultHoverDelay is how long the pointer rests on a row before its card
+// shows, unless the settings say otherwise.
+const defaultHoverDelay = 300 * time.Millisecond
+
+// hoverDelay is the wait before a preview shows; negative: no preview.
+func (a *app) hoverDelay() time.Duration {
+	switch ms := a.store.HoverDelayMs; {
+	case ms < 0:
+		return -1
+	case ms == 0:
+		return defaultHoverDelay
+	default:
+		return time.Duration(ms) * time.Millisecond
+	}
+}
+
+func (a *app) toggleHistory() {
+	a.store.HistoryEnabled = !a.store.HistoryEnabled
+	if !a.store.HistoryEnabled {
+		a.store.History = nil
+	}
+	saveStore(a.path, a.store)
+	a.refresh()
+	if a.ctx != nil {
+		a.ctx.Invalidate()
+	}
+}
+func (a *app) view(c *ui.Context) {
+	a.ctx = c
+	a.refresh()
+	t := c.Theme()
+	// The keys are asked at the window's level: the search field takes the
+	// arrows and Escape for itself, and would leave them unhandled.
+	renaming := a.renaming != ""
+	if !renaming && (c.Shortcut(0, ui.KeyEscape) || c.Shortcut(ui.Cmd, ui.KeyW)) {
+		a.hide()
+	}
+	// ⌘1…⌘9 choose the row of that number.
+	for n, k := range digitKeys {
+		if !renaming && c.Shortcut(ui.Cmd, k) && n < len(a.rows) {
+			a.selected = n
+			a.ensureVisible = true
+			a.kbdMoved = true
+			a.hoverKey = ""
+		}
+	}
+	if !renaming && c.Shortcut(ui.Cmd, ui.KeyR) {
+		a.startRename()
+	}
+	if c.Shortcut(ui.Cmd, ui.KeyF) {
+		a.wantFocus = true
+	}
+	if !renaming && c.Shortcut(0, ui.KeyDown) {
+		a.move(1)
+	}
+	if !renaming && c.Shortcut(0, ui.KeyUp) {
+		a.move(-1)
+	}
+	if !renaming && (c.Shortcut(0, ui.KeyTab) || c.Shortcut(ui.Shift, ui.KeyTab)) {
+		a.switchTab(1 - a.tab)
+	}
+	if c.Shortcut(ui.Cmd, ui.KeyS) {
+		a.keepSelected()
+	}
+	// ⌘D deletes the chosen row: the search field keeps every Backspace for
+	// itself, ⌘⌫ included, so a letter it lets through does it.
+	if !renaming && c.Shortcut(ui.Cmd, ui.KeyD) {
+		a.removeSelected()
+	}
+	if !renaming && c.Shortcut(ui.Cmd, ui.KeyP) && a.selected >= 0 && a.selected < len(a.rows) {
+		a.togglePin(a.rows[a.selected].ID)
+	}
+	// ⌘[ and ⌘] move the chosen snippet: the search field keeps the arrows
+	// with a modifier, as ⌥↑, for its caret.
+	if !renaming && c.Shortcut(ui.Cmd, ui.KeyBracketLeft) {
+		a.moveSnippet(-1)
+	}
+	if !renaming && c.Shortcut(ui.Cmd, ui.KeyBracketRight) {
+		a.moveSnippet(1)
+	}
+	a.flush()
+	var f ui.Element
+	ui.Column(c).Fill().Padding(14).Gap(8).Children(func() {
+		ui.Row(c).Gap(10).Children(func() {
+			// The panel has no title bar: its title moves it.
+			ui.Text(c, "ClipDeck").FontSize(20).Bold().DragWindow()
+			// These are click targets, not a focusable segmented control: arrow
+			// keys must remain list navigation keys.
+			ui.Text(c, fmt.Sprintf("历史 %d", len(a.store.History))).
+				TextColor(func() ui.Color {
+					if a.tab == tabHistory {
+						return t.Accent
+					}
+					return t.TextMuted
+				}()).
+				OnClick(func() { a.switchTab(tabHistory) })
+			ui.Text(c, fmt.Sprintf("片段 %d", len(a.store.Snippets))).
+				TextColor(func() ui.Color {
+					if a.tab == tabSnippets {
+						return t.Accent
+					}
+					return t.TextMuted
+				}()).
+				OnClick(func() { a.switchTab(tabSnippets) })
+			ui.Spacer(c).Grow(1).Height(28).DragWindow()
+			f = ui.SearchField(c, &a.query).Width(190).Label("搜索剪贴板")
+			if f.Changed() {
+				a.refresh()
+				a.resizePanel()
+				c.Invalidate()
+			}
+			ui.Text(c, "⌘⇧Space").TextColor(t.TextMuted)
+		})
+		// The search field takes the keys as the panel opens, and again when
+		// ⌘F asks for it.
+		if (a.wantFocus || !a.opened) && a.renaming == "" {
+			f.Focus()
+			a.wantFocus = false
+			a.opened = true
+		}
+		if f.Submitted() {
+			a.copy()
+		}
+		a.hovering = false
+		var hovered Snippet
+		var hoveredOK bool
+		if len(a.rows) == 0 {
+			ui.Column(c).Fill().Center().Children(func() {
+				ui.Text(c, a.emptyText()).TextColor(t.TextMuted)
+			})
+		}
+		a.list.Reorder = nil
+		if a.tab == tabSnippets && a.query == "" && a.renaming == "" {
+			a.list.Reorder = func(rows []int, to int) { a.later(func() { a.reorder(rows, to) }) }
+		}
+		list := ui.List(c, &a.list, len(a.rows), func(i int) {
+			x := a.rows[i]
+			id := x.ID
+			// Every row has the same height, whatever it shows, and its end
+			// keeps the same width: choosing a row, as the pointer does,
+			// never moves the rows or their text.
+			row := ui.Row(c).Key(x.ID).Height(rowHeight-4).Padding(0, 12, 0, 8).Gap(8).AlignItems(ui.Center).Radius(6).Background(func() ui.Color {
+				if i == a.selected {
+					return t.Accent.Alpha(.14)
+				}
+				return ui.Color{}
+			}()).Transition(ui.ElementTransition{Colors: true, Duration: 120 * time.Millisecond}).
+				Children(func() {
+					// The number ⌘ and it choose the row by.
+					num := ""
+					if i < len(digitKeys) {
+						num = fmt.Sprint(i + 1)
+					}
+					ui.Text(c, num).FontSize(11).TextColor(t.TextMuted).Width(14).Shrink(0)
+					ui.Column(c).Gap(3).Grow(1).Shrink(1).MinWidth(0).Children(func() {
+						if a.tab == tabHistory {
+							// A copy has no title of its own: its text is what
+							// tells it apart.
+							ui.Text(c, oneLine(x.Body)).MaxLines(1)
+							if n := strings.Count(strings.TrimSpace(x.Body), "\n"); n > 0 {
+								ui.Text(c, fmt.Sprintf("%d 行", n+1)).FontSize(11).TextColor(t.TextMuted)
+							}
+							return
+						}
+						a.snippetTitle(c, x)
+						ui.Text(c, oneLine(x.Body)).TextColor(t.TextMuted).MaxLines(1)
+					})
+					chosen := i == a.selected && a.renaming == ""
+					ui.Row(c).Gap(2).Width(actionsWidth).Shrink(0).Justify(ui.End).AlignItems(ui.Center).Children(func() {
+						if a.tab == tabHistory {
+							if x.Pinned && !chosen {
+								ui.Icon(c, pinIcon).Size(13, 13).TextColor(t.Accent).Label("已置顶")
+							}
+							if !chosen {
+								ui.Text(c, ago(time.Since(x.Updated))).FontSize(11).TextColor(t.TextMuted)
+							}
+						} else if x.Tags != "" && !chosen {
+							ui.Badge(c, x.Tags)
+						}
+						// The chosen row shows what can be done to it, in the place
+						// of its details.
+						if chosen && a.tab == tabHistory {
+							pinLabel, pinTint := "置顶（⌘P）", t.TextMuted
+							if x.Pinned {
+								pinLabel, pinTint = "取消置顶（⌘P）", t.Accent
+							}
+							a.rowAction(c, pinIcon, pinLabel, t.Accent, pinTint, func() { a.later(func() { a.togglePin(id) }) })
+							a.rowAction(c, trashIcon, "删除（⌘D）", t.Danger, t.TextMuted, func() { a.later(func() { a.remove(id) }) })
+						}
+						if chosen && a.tab == tabSnippets {
+							if a.query == "" {
+								if i > 0 {
+									a.rowAction(c, upIcon, "上移（⌘[）", t.Accent, t.TextMuted, func() { a.later(func() { a.selectID(id); a.moveSnippet(-1) }) })
+								}
+								if i < len(a.rows)-1 {
+									a.rowAction(c, downIcon, "下移（⌘]）", t.Accent, t.TextMuted, func() { a.later(func() { a.selectID(id); a.moveSnippet(1) }) })
+								}
+							}
+							a.rowAction(c, penIcon, "重命名（⌘R）", t.Accent, t.TextMuted, func() {
+								a.later(func() { a.selectID(id); a.startRename() })
+							})
+							a.rowAction(c, trashIcon, "删除（⌘D）", t.Danger, t.TextMuted, func() { a.later(func() { a.remove(id) }) })
+						}
+					})
+				})
+			if a.renaming != x.ID {
+				double, single := row.DoubleClicked(), row.Clicked()
+				switch {
+				case a.store.CopyOnDouble && double:
+					a.later(func() { a.selectID(id); a.copy() })
+				case single:
+					a.selected = i
+					if !a.store.CopyOnDouble {
+						a.later(func() { a.selectID(id); a.copy() })
+					}
+				}
+			}
+			if a.ensureVisible && i == a.selected {
+				row.ScrollIntoView()
+			}
+			if row.Hovered() {
+				px, py, _ := row.PointerPosition()
+				wx, wy := row.LocalToWindow(px, py)
+				if a.frozen && (wx != a.hoverX || wy != a.hoverY) {
+					a.frozen = false
+				}
+				a.hoverX, a.hoverY = wx, wy
+				if a.frozen {
+					// The list changed under a still pointer (a pin, a
+					// delete, a move): the row it now rests on was not chosen.
+					a.lastHoverID = x.ID
+				}
+				// Entering a different row is a genuine pointer move. It selects
+				// the row again after keyboard navigation and re-enables preview.
+				if x.ID != a.lastHoverID {
+					a.lastHoverID = x.ID
+					a.kbdMoved = false
+					a.selected = i
+				}
+				if !a.kbdMoved {
+					hovered, hoveredOK, a.hovering = x, true, true
+				}
+			}
+		}).ItemKey(func(i int) any { return a.rows[i].ID }).Fill()
+		a.ensureVisible = false
+		_ = list
+		if len(a.pending) > 0 {
+			a.flush()
+			c.Invalidate()
+		}
+		// A window does not hear that the pointer left it, so a row can stay
+		// hovered while the pointer is elsewhere: the desktop's own position
+		// says when it is really on the panel.
+		if hoveredOK && a.hoverDelay() >= 0 && a.pointerInside() {
+			a.hoverCard(c, hovered)
+		} else {
+			a.hoverKey = ""
+		}
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			a.rowAction(c, gearIcon, "设置（⌘,）", t.Accent, t.TextMuted, a.openSettings)
+			ui.Spacer(c).Grow(1)
+			hint := a.notice
+			if hint == "" {
+				if a.tab == tabHistory {
+					hint = "Tab 切换 · ⌘S 收藏 · ⌘P 置顶 · ⌘D 删除"
+				} else {
+					hint = "Tab 切换 · ⌘R 改名 · ⌘[ ⌘] 排序 · ⌘D 删除"
+				}
+			}
+			ui.Text(c, hint).FontSize(11).TextColor(t.TextMuted)
+		})
+	})
+}
+
+// snippetTitle shows a snippet's title, or a field editing it while it is
+// renamed: Enter or leaving the field keeps it, Escape leaves it as it was.
+func (a *app) snippetTitle(c *ui.Context, x Snippet) {
+	if a.renaming != x.ID {
+		ui.Text(c, x.Title).Bold().MaxLines(1)
+		return
+	}
+	in := ui.TextInput(c.Key("rename-"+x.ID), &a.draft).Label("片段标题").FontSize(13)
+	if a.renameAsk {
+		in.Focus()
+		a.renameAsk = false
+	}
+	switch {
+	case in.Submitted():
+		a.commitRename()
+	case in.Shortcut(0, ui.KeyEscape):
+		a.renaming = ""
+	case !in.Focused() && a.renameFocused:
+		a.commitRename()
+	}
+	a.renameFocused = in.Focused()
+}
+
+// startRename edits the chosen snippet's title.
+func (a *app) startRename() {
+	if a.tab != tabSnippets || a.selected < 0 || a.selected >= len(a.rows) {
+		return
+	}
+	x := a.rows[a.selected]
+	a.renaming, a.draft, a.renameFocused, a.renameAsk = x.ID, x.Title, false, true
+	a.hoverKey = ""
+}
+
+// commitRename keeps the title typed; an empty one goes back to the text's
+// first line.
+func (a *app) commitRename() {
+	id := a.renaming
+	a.renaming = ""
+	for i := range a.store.Snippets {
+		if a.store.Snippets[i].ID != id {
+			continue
+		}
+		title := strings.TrimSpace(a.draft)
+		if title == "" {
+			title = snippetTitleOf(a.store.Snippets[i].Body)
+		}
+		a.store.Snippets[i].Title = title
+	}
+	saveStore(a.path, a.store)
+	a.refresh()
+	a.wantFocus = true // back to the search field
+}
+
+// rowAction is a quiet icon button at the end of the chosen row: muted, and
+// tinted under the pointer.
+func (a *app) rowAction(c *ui.Context, icon *ui.SVG, label string, tint, rest ui.Color, fn func()) {
+	b := ui.Box(c).Size(24, 24).Radius(6).Center().KeepFocus().Label(label).Tooltip(label)
+	color := rest
+	if b.Hovered() {
+		b.Background(tint.Alpha(0.12))
+		color = tint
+	}
+	b.Children(func() { ui.Icon(c, icon).Size(14, 14).TextColor(color) })
+	if b.Clicked() {
+		fn()
+	}
+}
+
+var upIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>`))
+
+var downIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>`))
+
+// digitKeys are ⌘1…⌘9's keys, the rows they choose in order.
+var digitKeys = []ui.Key{ui.Key1, ui.Key2, ui.Key3, ui.Key4, ui.Key5, ui.Key6, ui.Key7, ui.Key8, ui.Key9}
+
+// actionsWidth is the end of a row: its details, or the chosen row's
+// buttons, four at most.
+const actionsWidth = 4*24 + 3*2
+
+var penIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`))
+
+var pinIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.8V4h6v6.8l3 3.2v2H6v-2Z"/></svg>`))
+
+var gearIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>`))
+
+var trashIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>`))
+
+// The choices of the preview delay, in the settings, and what they keep.
+var (
+	delayLabels = []string{"关闭", "0.3 秒", "0.5 秒", "1 秒"}
+	delayValues = []int{-1, 300, 500, 1000}
+)
+
+func (a *app) delayChoice() int {
+	ms := a.store.HoverDelayMs
+	if ms == 0 {
+		ms = int(defaultHoverDelay / time.Millisecond)
+	}
+	for i, v := range delayValues {
+		if v == ms {
+			return i
+		}
+	}
+	return 1
+}
+
+// settingsChanged keeps the settings and shows them on the panel.
+func (a *app) settingsChanged() {
+	saveStore(a.path, a.store)
+	a.refresh()
+	a.invalidate()
+}
+
+// settingsView is the settings window: grouped rows, each a label with its
+// explanation on the left and its control on the right, as macOS settings.
+func (a *app) settingsView(c *ui.Context) {
+	t := c.Theme()
+	if (c.Shortcut(0, ui.KeyEscape) || c.Shortcut(ui.Cmd, ui.KeyW)) && a.settingsWin != nil {
+		a.settingsWin.Hide()
+	}
+	group := func(title string, rows func()) {
+		ui.Column(c).Gap(6).Children(func() {
+			ui.Text(c, title).FontSize(11).Bold().TextColor(t.TextMuted).Padding(0, 4)
+			ui.Column(c).Radius(10).Background(t.Surface).Border(1, t.Border).Children(rows)
+		})
+	}
+	first := true
+	item := func(label, detail string, control func()) {
+		if !first {
+			ui.Divider(c).Margin(0, 12)
+		}
+		first = false
+		ui.Row(c).Padding(10, 14).Gap(16).AlignItems(ui.Center).Children(func() {
+			ui.Column(c).Gap(2).Grow(1).Shrink(1).MinWidth(0).Children(func() {
+				ui.Text(c, label).FontSize(13)
+				if detail != "" {
+					ui.Text(c, detail).FontSize(11).TextColor(t.TextMuted)
+				}
+			})
+			control()
+		})
+	}
+	section := func(title string, rows func()) {
+		group(title, func() { first = true; rows() })
+	}
+	ui.Scroll(c).Fill().Children(func() {
+		ui.Column(c).Padding(20, 22).Gap(18).Children(func() {
+			section("剪贴板", func() {
+				item("记录剪贴板历史", "关闭后不再记录，并清掉未置顶的历史", func() {
+					if ui.Switch(c, &a.store.HistoryEnabled).Label("记录剪贴板历史").Changed() {
+						if !a.store.HistoryEnabled {
+							a.store.History = pinnedOnly(a.store.History)
+						}
+						a.settingsChanged()
+					}
+				})
+				n := len(a.store.History) - len(pinnedOnly(a.store.History))
+				item("清空历史", fmt.Sprintf("删除 %d 条未置顶的历史，置顶的保留", n), func() {
+					label := "清空…"
+					if a.confirmClear {
+						label = "确认清空"
+					}
+					b := ui.Button(c, label).Disabled(n == 0)
+					if b.Clicked() {
+						a.clearHistory()
+					}
+				})
+			})
+			section("复制", func() {
+				item("复制方式", "双击复制时，单击只选中条目", func() {
+					way := 0
+					if a.store.CopyOnDouble {
+						way = 1
+					}
+					if ui.Segmented(c, &way, "单击", "双击").Label("复制方式").Changed() {
+						a.store.CopyOnDouble = way == 1
+						a.settingsChanged()
+					}
+				})
+				item("复制后关闭面板", "关闭时，复制完面板自动收起", func() {
+					closeAfter := !a.store.KeepOpen
+					if ui.Switch(c, &closeAfter).Label("复制后关闭面板").Changed() {
+						a.store.KeepOpen = !closeAfter
+						a.settingsChanged()
+					}
+				})
+			})
+			section("面板", func() {
+				item("出现位置", "跟随鼠标时面板角落对着指针，靠屏幕边缘自动翻转；上次位置记住你拖到的地方", func() {
+					where := positionLabels[0]
+					for k, m := range positionModes {
+						if m == a.store.PositionMode {
+							where = positionLabels[k]
+						}
+					}
+					if ui.Select(c, &where, positionLabels).Width(130).Label("出现位置").Changed() {
+						for k, l := range positionLabels {
+							if l == where {
+								a.store.PositionMode = positionModes[k]
+							}
+						}
+						a.settingsChanged()
+					}
+				})
+				item("悬浮预览", "鼠标停在条目上多久后显示完整内容", func() {
+					choice := a.delayChoice()
+					if ui.Segmented(c, &choice, delayLabels...).Label("悬浮预览").Changed() {
+						a.store.HoverDelayMs = delayValues[choice]
+						a.settingsChanged()
+					}
+				})
+			})
+		})
+	})
+}
+
+// openSettings shows the settings window, making it anew if it was closed
+// for good.
+func (a *app) openSettings() {
+	if a.settingsWin == nil || a.settingsWin.IsDestroyed() {
+		a.newSettingsWindow()
+	}
+	if a.settingsWin == nil {
+		return
+	}
+	a.confirmClear = false
+	a.settingsWin.Show()
+	a.settingsWin.Focus()
+}
+
+func (a *app) newSettingsWindow() {
+	if a.win == nil {
+		return // under go test there are no windows
+	}
+	w := mygo.NewWindow(mygo.WindowOptions{
+		Title: "ClipDeck 设置", Width: 520, Height: 560, MinWidth: 460, MinHeight: 420,
+		Hidden: true, Content: ui.View(a.settingsView),
+	})
+	// Closing the window hides it, so that the settings open again.
+	w.OnClose(func(e *mygo.CloseEvent) {
+		e.PreventDefault()
+		w.Hide()
+	})
+	a.settingsWin = w
+}
+
+// pointerInside reports whether the pointer is over this window's frame.
+func (a *app) pointerInside() bool {
+	if a.win == nil {
+		return true // under go test there is no window
+	}
+	b := a.win.Bounds()
+	p := mygo.Screen.CursorScreenPoint()
+	return p.X >= b.X && p.X < b.X+b.Width && p.Y >= b.Y && p.Y < b.Y+b.Height
+}
+
+// move shifts the choice by d rows, wrapping at the ends, and keeps the row in
+// view.
+func (a *app) move(d int) {
+	if len(a.rows) == 0 {
+		return
+	}
+	if a.selected < 0 {
+		a.selected = 0
+		return
+	}
+	n := a.selected + d
+	if n < 0 {
+		n = 0
+	}
+	if n >= len(a.rows) {
+		n = len(a.rows) - 1
+	}
+	if n == a.selected {
+		return
+	}
+	a.selected = n
+	a.notice = ""
+	a.ensureVisible = true
+	a.kbdMoved = true
+	a.hoverKey = ""
+}
+
+func main() {
+	mygo.App.SetName("ClipDeck")
+	dir, e := mygo.App.Path(mygo.PathUserData)
+	if e != nil {
+		log.Fatal(e)
+	}
+	a := &app{store: loadStore(dir + "/snippets.json"), selected: 0, path: dir + "/snippets.json"}
+	a.refresh()
+	mygo.App.WhenReady(func() {
+		a.win = mygo.NewWindow(mygo.WindowOptions{Title: "ClipDeck", Width: panelWidth, Height: minPanelHeight + 4*rowHeight, MinWidth: panelWidth, MaxWidth: panelWidth, MinHeight: minPanelHeight, MaxHeight: minPanelHeight + maxVisibleRows*rowHeight, Hidden: true, Frameless: true, CornerRadius: 12, Content: ui.View(a.view)})
+		a.newSettingsWindow()
+		// The default menu's View menu takes ⌘R for Reload: this menu keeps
+		// the app and Edit menus, and the settings, for ⌘,.
+		mygo.App.SetMenu(mygo.NewMenu([]*mygo.MenuItem{
+			{Label: "ClipDeck", Submenu: []*mygo.MenuItem{
+				{Role: mygo.RoleAbout},
+				mygo.Separator(),
+				{Label: "设置…", Accelerator: "CmdOrCtrl+,", Click: func(*mygo.MenuItem, *mygo.Window) { a.openSettings() }},
+				mygo.Separator(),
+				{Role: mygo.RoleHide},
+				{Role: mygo.RoleHideOthers},
+				{Role: mygo.RoleUnhide},
+				mygo.Separator(),
+				{Role: mygo.RoleQuit},
+			}},
+			{Role: mygo.RoleEditMenu},
+			{Role: mygo.RoleWindowMenu},
+		}))
+		a.offClipboard = mygo.Clipboard.OnChanged(func() {
+			if !a.store.HistoryEnabled {
+				return
+			}
+			text := strings.TrimSpace(mygo.Clipboard.ReadText())
+			if addHistory(&a.store, text, 100) {
+				saveStore(a.path, a.store)
+				a.refresh()
+				if a.ctx != nil {
+					a.ctx.Invalidate()
+				}
+			}
+		})
+		if e := mygo.GlobalShortcut.Register("CmdOrCtrl+Shift+Space", func() { a.toggle() }); e != nil {
+			log.Printf("hotkey: %v", e)
+		}
+	})
+	mygo.App.OnWillQuit(func(_ *mygo.QuitEvent) {
+		if a.offClipboard != nil {
+			a.offClipboard()
+		}
+		mygo.GlobalShortcut.UnregisterAll()
+		saveStore(a.path, a.store)
+	})
+	mygo.App.Run()
+}
+
+// hoverCard shows the whole text of the row the pointer rests on, above the
+// pointer so that what is below it, where the pointer goes next, stays in
+// sight. It grows upward from just above the pointer, and shrinks to the room
+// there is: near the top of the panel it turns short and scrolls.
+func (a *app) hoverCard(c *ui.Context, x Snippet) {
+	if x.ID != a.hoverKey {
+		// The card is placed by where the pointer came to the row, and
+		// stays there while the pointer moves on it: it does not follow.
+		a.hoverKey, a.hoverSince = x.ID, c.Now()
+		a.cardX, a.cardY = a.hoverX, a.hoverY
+	}
+	if wait := a.hoverDelay() - c.Now().Sub(a.hoverSince); wait > 0 {
+		c.After(wait)
+		return
+	}
+	t := c.Theme()
+	w, h := c.Size()
+	const cardW, gap = float32(340), float32(14)
+	left := a.cardX + 20
+	if left+cardW > w-10 {
+		left = a.cardX - 20 - cardW
+	}
+	if left < 10 {
+		left = 10
+	}
+	// Above the pointer when there is room for a card, below it otherwise: a
+	// card above the pointer never covers the rows it is about to visit.
+	above, below := a.cardY-gap, h-a.cardY-gap
+	fromBottom := above >= 90
+	slide := float32(6)
+	if !fromBottom {
+		slide = -6
+	}
+	ui.Overlay(c, func() {
+		card := ui.Column(c.Key("hover-" + x.ID)).Absolute().Left(left).Width(cardW)
+		if fromBottom {
+			card = card.Bottom(h - above).MaxHeight(min32(above, 300))
+		} else {
+			card = card.Top(a.cardY + gap).MaxHeight(min32(below, 260))
+		}
+		card.Padding(12, 14).Gap(6).Radius(10).
+			Background(t.Surface).Border(1, t.Border).
+			Shadow(0, 6, 22, 0, ui.RGBA(0, 0, 0, 0.18)).
+			IgnoreInput(true).AttachedOrigin().
+			Transition(ui.ElementTransition{
+				Duration: 150 * time.Millisecond, ExitDuration: 100 * time.Millisecond,
+				Enter: &ui.Motion{Y: slide, Scale: 0.98},
+				Exit:  &ui.Motion{Y: slide, Scale: 0.98},
+			}).
+			Children(func() {
+				ui.Row(c).Gap(8).Shrink(0).Children(func() {
+					ui.Text(c, x.Title).FontSize(11).TextColor(t.TextMuted).MaxLines(1).Grow(1)
+					ui.Text(c, fmt.Sprintf("%d 字", len([]rune(x.Body)))).FontSize(11).TextColor(t.TextMuted)
+				})
+				ui.Scroll(c).Shrink(1).Children(func() {
+					ui.Text(c, x.Body).FontSize(12.5).LineHeight(1.4)
+				})
+			})
+	})
+}
+
+func min32(a, b float32) float32 {
+	if a < b {
+		return a
+	}
+	return b
+}
+
+// emptyText says why the list is empty.
+func (a *app) emptyText() string {
+	switch {
+	case a.query != "":
+		return "没有匹配的条目"
+	case a.tab == tabSnippets:
+		return "还没有片段：在历史里选中一条，按 ⌘S 收藏"
+	case !a.store.HistoryEnabled:
+		return "剪贴板历史已关闭"
+	}
+	return "复制点什么，它会出现在这里"
+}
+
+// ago says how long ago, as a row's corner shows it.
+func ago(d time.Duration) string {
+	switch {
+	case d < time.Minute:
+		return "刚刚"
+	case d < time.Hour:
+		return fmt.Sprintf("%d 分钟前", int(d.Minutes()))
+	case d < 24*time.Hour:
+		return fmt.Sprintf("%d 小时前", int(d.Hours()))
+	}
+	return fmt.Sprintf("%d 天前", int(d.Hours()/24))
+}
+
+// oneLine folds a text onto one line for a row.
+func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }

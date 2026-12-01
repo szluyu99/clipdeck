@@ -1,0 +1,211 @@
+package main
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"time"
+)
+
+type Snippet struct {
+	ID, Title, Body, Tags string
+	Updated               time.Time
+	// Pinned keeps a history row at the top, and out of the trimming and
+	// the clearing of the history.
+	Pinned bool `json:",omitempty"`
+}
+type Store struct {
+	Snippets       []Snippet `json:"snippets"`
+	History        []Snippet `json:"history,omitempty"`
+	HistoryEnabled bool      `json:"history_enabled"`
+	PositionMode   string    `json:"position_mode,omitempty"` // top, center, bottom, mouse or last
+	// LastX and LastY are where the panel was when it last hid, for the
+	// "last" position; HasLast says they were kept.
+	LastX   int  `json:"last_x,omitempty"`
+	LastY   int  `json:"last_y,omitempty"`
+	HasLast bool `json:"has_last,omitempty"`
+	// The zero values are the defaults, so that older files read as before.
+	KeepOpen     bool `json:"keep_open_after_copy,omitempty"` // copying leaves the panel open
+	CopyOnDouble bool `json:"copy_on_double_click,omitempty"` // a click chooses, a double click copies
+	HoverDelayMs int  `json:"hover_delay_ms,omitempty"`       // 0: default, -1: no preview
+}
+
+func seed() []Snippet {
+	now := time.Now()
+	return []Snippet{
+		{ID: "git-status", Title: "Git status", Body: "git status --short", Tags: "git,dev", Updated: now},
+		{ID: "commit", Title: "Commit staged changes", Body: "git add . && git commit -m \"<message>\"", Tags: "git,dev", Updated: now},
+		{ID: "ssh-prod", Title: "SSH production", Body: "ssh user@example.com", Tags: "ops", Updated: now},
+	}
+}
+func loadStore(path string) Store {
+	b, e := os.ReadFile(path)
+	if e != nil {
+		return Store{Snippets: seed(), HistoryEnabled: true, PositionMode: "top"}
+	}
+	// A store that was saved keeps its snippets as they are, none included:
+	// only a file that cannot be read starts over with the examples.
+	var s Store
+	if json.Unmarshal(b, &s) != nil {
+		s = Store{Snippets: seed(), HistoryEnabled: true}
+	}
+	if !validPosition(s.PositionMode) {
+		s.PositionMode = "top" // "fixed", from older files, was the top
+	}
+	return s
+}
+func saveStore(path string, s Store) error {
+	if e := os.MkdirAll(filepath.Dir(path), 0755); e != nil {
+		return e
+	}
+	b, e := json.MarshalIndent(s, "", "  ")
+	if e != nil {
+		return e
+	}
+	return os.WriteFile(path, b, 0644)
+}
+
+// filterSnippets keeps the items matching q, the pinned first, then latest
+// first.
+func filterSnippets(xs []Snippet, q string) []Snippet {
+	out := matching(xs, q)
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].Pinned != out[j].Pinned {
+			return out[i].Pinned
+		}
+		return out[i].Updated.After(out[j].Updated)
+	})
+	return out
+}
+
+// removeID takes the item id out of xs.
+func removeID(xs []Snippet, id string) []Snippet {
+	for i, x := range xs {
+		if x.ID == id {
+			return append(xs[:i:i], xs[i+1:]...)
+		}
+	}
+	return xs
+}
+
+// pinnedOnly keeps the pinned items of xs.
+func pinnedOnly(xs []Snippet) []Snippet {
+	var out []Snippet
+	for _, x := range xs {
+		if x.Pinned {
+			out = append(out, x)
+		}
+	}
+	return out
+}
+
+// moveRows moves the items at rows, in their order, to before the item at
+// to (len(xs) for the end), as a list's Reorder asks.
+func moveRows(xs []Snippet, rows []int, to int) []Snippet {
+	moving := make(map[int]bool, len(rows))
+	var picked []Snippet
+	for _, r := range rows {
+		if r >= 0 && r < len(xs) && !moving[r] {
+			moving[r] = true
+			picked = append(picked, xs[r])
+		}
+	}
+	out := make([]Snippet, 0, len(xs))
+	at := -1
+	for i, x := range xs {
+		if i == to && at < 0 {
+			at = len(out)
+		}
+		if !moving[i] {
+			out = append(out, x)
+		}
+	}
+	if at < 0 {
+		at = len(out)
+	}
+	return append(out[:at], append(picked, out[at:]...)...)
+}
+
+// matching keeps the items matching q, in their order.
+func matching(xs []Snippet, q string) []Snippet {
+	q = strings.ToLower(strings.TrimSpace(q))
+	out := make([]Snippet, 0)
+	for _, x := range xs {
+		hay := strings.ToLower(x.Title + " " + x.Body + " " + x.Tags)
+		if q == "" || strings.Contains(hay, q) {
+			out = append(out, x)
+		}
+	}
+	return out
+}
+
+// saveSnippet keeps text among the snippets, at the end, unless one already
+// holds it. It reports whether it added one.
+func saveSnippet(s *Store, text string, now time.Time) bool {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return false
+	}
+	for _, x := range s.Snippets {
+		if x.Body == text {
+			return false
+		}
+	}
+	s.Snippets = append(s.Snippets, Snippet{
+		ID: "snip-" + now.Format("20060102150405.000000000"), Title: snippetTitleOf(text),
+		Body: text, Tags: "收藏", Updated: now,
+	})
+	return true
+}
+
+// snippetTitleOf names a saved text by its first line, cut short.
+func snippetTitleOf(text string) string {
+	line := strings.TrimSpace(strings.SplitN(text, "\n", 2)[0])
+	if r := []rune(line); len(r) > 32 {
+		line = string(r[:32]) + "…"
+	}
+	return line
+}
+
+func addHistory(s *Store, text string, max int) bool {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return false
+	}
+	for _, x := range s.History {
+		if x.Body == text {
+			return false
+		}
+	}
+	now := time.Now()
+	s.History = append([]Snippet{{ID: "history-" + now.Format("20060102150405.000000000"), Title: "剪贴板历史", Body: text, Tags: "history", Updated: now}}, s.History...)
+	// Past the limit the oldest copies go, the pinned staying.
+	for len(s.History) > max {
+		i := len(s.History) - 1
+		for i >= 0 && s.History[i].Pinned {
+			i--
+		}
+		if i < 0 {
+			break
+		}
+		s.History = append(s.History[:i], s.History[i+1:]...)
+	}
+	return true
+}
+
+// The places the panel can open at, as the settings name them.
+var (
+	positionModes  = []string{"top", "center", "bottom", "mouse", "last"}
+	positionLabels = []string{"屏幕上方", "屏幕中间", "屏幕下方", "跟随鼠标", "上次位置"}
+)
+
+func validPosition(m string) bool {
+	for _, x := range positionModes {
+		if x == m {
+			return true
+		}
+	}
+	return false
+}

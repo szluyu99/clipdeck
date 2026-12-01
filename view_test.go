@@ -1,0 +1,581 @@
+package main
+
+import (
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+)
+
+const longBody = "第一行很长的内容 alpha beta gamma\n第二行 delta epsilon\n第三行 zeta eta theta 结尾标记XYZ"
+
+func testApp(t *testing.T) *app {
+	t.Helper()
+	now := time.Now()
+	a := &app{path: filepath.Join(t.TempDir(), "s.json")}
+	a.store = Store{
+		History: []Snippet{
+			{ID: "h1", Title: "剪贴板历史一", Body: longBody, Tags: "history", Updated: now},
+			{ID: "h2", Title: "剪贴板历史二", Body: "第二条", Tags: "history", Updated: now.Add(-time.Minute)},
+			{ID: "h3", Title: "剪贴板历史三", Body: "第三条", Tags: "history", Updated: now.Add(-2 * time.Minute)},
+		},
+		Snippets:       []Snippet{{ID: "s1", Title: "Git status", Body: "git status --short", Tags: "git", Updated: now.Add(-time.Hour)}},
+		HistoryEnabled: true,
+	}
+	a.write = func(text string) error { a.copied = text; return nil }
+	a.refresh()
+	return a
+}
+
+// cardShown reports whether the hover card shows: it alone keeps the line
+// breaks of the text, where the row folds it onto one line.
+func cardShown(tt *ui.Tester) bool {
+	for _, s := range tt.Texts() {
+		if strings.Contains(s, "第二行") && strings.Contains(s, "\n") {
+			return true
+		}
+	}
+	return false
+}
+
+func hover(t *testing.T, tt *ui.Tester, title string) {
+	t.Helper()
+	r, ok := tt.Find(title)
+	if !ok {
+		t.Fatalf("row %q missing: %q", title, tt.Texts())
+	}
+	tt.Move(r.X+r.W/2, r.Y+r.H/2)
+	tt.Frame()
+	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
+}
+
+func TestHoverCardShowsAboveThePointer(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	if cardShown(tt) {
+		t.Fatal("card shows before any hover")
+	}
+	r, ok := tt.Find(oneLine(longBody))
+	if !ok {
+		t.Fatalf("row missing: %q", tt.Texts())
+	}
+	tt.Move(r.X+r.W/2, r.Y+r.H/2)
+	tt.Frame()
+	if cardShown(tt) {
+		t.Fatal("card shows at once; want it after the delay")
+	}
+	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
+	tt.Advance(300 * time.Millisecond)
+	if !cardShown(tt) || !tt.HasText("字") {
+		t.Fatalf("card missing after the hover delay: %q", tt.Texts())
+	}
+	// The card sits above the pointer, so the rows below it stay in sight.
+	box, ok := tt.Find("结尾标记XYZ")
+	if ok && box.Y > r.Y+r.H/2 {
+		t.Errorf("the card starts at y=%.0f, below the pointer at y=%.0f", box.Y, r.Y+r.H/2)
+	}
+	tt.Move(5, 5)
+	tt.Advance(400 * time.Millisecond)
+	if cardShown(tt) {
+		t.Errorf("card stays after the pointer left: %q", tt.Texts())
+	}
+}
+
+func TestArrowsMoveTheChoice(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame() // the search field takes the focus as the panel opens
+	if a.selected != 0 {
+		t.Fatalf("selected = %d at the start", a.selected)
+	}
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	if a.selected != 1 {
+		t.Fatalf("Down chose %d, want 1", a.selected)
+	}
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	tt.Key(0, ui.KeyDown) // past the last row: it stays there
+	tt.Frame()
+	if a.selected != len(a.rows)-1 {
+		t.Errorf("Down past the end chose %d, want %d", a.selected, len(a.rows)-1)
+	}
+	tt.Key(0, ui.KeyUp)
+	tt.Frame()
+	if a.selected != len(a.rows)-2 {
+		t.Errorf("Up chose %d", a.selected)
+	}
+	// The search field keeps the keys: typing still filters.
+	tt.Type("第三")
+	tt.Frame()
+	if !tt.HasText("第三条") || tt.HasText("第二条") {
+		t.Errorf("typing did not filter after the arrows: %q", tt.Texts())
+	}
+}
+
+func TestCmdFFocusesTheSearchField(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Key(0, ui.KeyTab) // the focus leaves the field for the buttons
+	tt.Frame()
+	tt.Key(ui.Cmd, ui.KeyF)
+	tt.Frame()
+	tt.Frame()
+	tt.Type("第三")
+	tt.Frame()
+	if a.query != "第三" {
+		t.Fatalf("⌘F did not put the keys back in the search field: query %q", a.query)
+	}
+	if tt.HasText("第二条") {
+		t.Errorf("the filter did not apply: %q", tt.Texts())
+	}
+}
+
+func TestNoCopyButton(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	for _, s := range tt.Texts() {
+		if s == "复制" {
+			t.Errorf("the copy button is still there: %q", tt.Texts())
+		}
+	}
+	// A click on a row copies it: no button needed.
+	if err := tt.Click(oneLine(longBody)); err != nil {
+		t.Fatal(err)
+	}
+	if a.copied != longBody {
+		t.Errorf("clicking a row copied %q, want its text", a.copied)
+	}
+	for _, txt := range tt.Texts() {
+		if txt == "已复制" {
+			t.Errorf("the panel still says 已复制: %q", tt.Texts())
+		}
+	}
+}
+
+func TestClearHistoryAsksFirst(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	a.clearHistory()
+	tt.Frame()
+	if len(a.store.History) != 3 || !a.confirmClear {
+		t.Fatalf("first click cleared or did not ask: history %d", len(a.store.History))
+	}
+	a.clearHistory()
+	tt.Frame()
+	if len(a.store.History) != 0 {
+		t.Fatalf("history not cleared: %d", len(a.store.History))
+	}
+	if len(a.store.Snippets) != 1 || !tt.HasText("片段 1") {
+		t.Errorf("clearing history touched the snippets: %q", tt.Texts())
+	}
+	if tt.HasText("清空历史") {
+		t.Errorf("the clear button stays with nothing to clear")
+	}
+	if got := loadStore(a.path); len(got.History) != 0 {
+		t.Errorf("the cleared history was not saved: %d", len(got.History))
+	}
+}
+
+func TestTabSwitchesBetweenHistoryAndSnippets(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	if !tt.HasText("第二条") || tt.HasText("Git status") {
+		t.Fatalf("the panel does not open on the history alone: %q", tt.Texts())
+	}
+	tt.Key(0, ui.KeyTab)
+	tt.Frame()
+	if a.tab != tabSnippets || !tt.HasText("Git status") || tt.HasText("第二条") {
+		t.Fatalf("Tab did not show the snippets alone: tab %d, %q", a.tab, tt.Texts())
+	}
+	if tt.HasText("清空历史") {
+		t.Errorf("the snippets offer to clear the history")
+	}
+	// Enter copies the chosen snippet.
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if a.copied != "git status --short" {
+		t.Errorf("Enter on the snippets copied %q", a.copied)
+	}
+	tt.Key(ui.Shift, ui.KeyTab)
+	tt.Frame()
+	if a.tab != tabHistory || !tt.HasText("第二条") {
+		t.Errorf("Shift+Tab did not go back to the history: tab %d", a.tab)
+	}
+}
+
+func TestCmdSKeepsAHistoryRowAmongTheSnippets(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	tt.Key(0, ui.KeyDown) // the second row: 第二条
+	tt.Frame()
+	tt.Key(ui.Cmd, ui.KeyS)
+	tt.Frame()
+	if len(a.store.Snippets) != 2 || a.store.Snippets[1].Body != "第二条" {
+		t.Fatalf("⌘S kept %+v", a.store.Snippets)
+	}
+	if !tt.HasText("片段 2") {
+		t.Errorf("the snippet count did not grow: %q", tt.Texts())
+	}
+	// Keeping it twice keeps one.
+	tt.Key(ui.Cmd, ui.KeyS)
+	tt.Frame()
+	if len(a.store.Snippets) != 2 {
+		t.Errorf("⌘S twice: %d snippets, %q", len(a.store.Snippets), tt.Texts())
+	}
+	if got := loadStore(a.path); len(got.Snippets) != 2 {
+		t.Errorf("the kept snippet was not saved: %d", len(got.Snippets))
+	}
+	// It stays when the history is cleared.
+	a.clearHistory()
+	a.clearHistory()
+	if len(a.store.Snippets) != 2 {
+		t.Errorf("clearing the history took the kept snippet")
+	}
+}
+
+func TestEmptyListsSayWhy(t *testing.T) {
+	a := testApp(t)
+	a.store.History, a.store.Snippets = nil, nil
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	if !tt.HasText("复制点什么，它会出现在这里") {
+		t.Errorf("empty history: %q", tt.Texts())
+	}
+	tt.Key(0, ui.KeyTab)
+	tt.Frame()
+	if !tt.HasText("还没有片段：在历史里选中一条，按 ⌘S 收藏") {
+		t.Errorf("empty snippets: %q", tt.Texts())
+	}
+}
+
+func TestCmdDRemovesASnippet(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	tt.Key(ui.Cmd, ui.KeyD) // on the history: removes the chosen copy only
+	tt.Frame()
+	if len(a.store.History) != 2 || len(a.store.Snippets) != 1 {
+		t.Fatalf("⌘D on the history: %d/%d", len(a.store.History), len(a.store.Snippets))
+	}
+	tt.Key(0, ui.KeyTab)
+	tt.Frame()
+	tt.Key(ui.Cmd, ui.KeyD)
+	tt.Frame()
+	if len(a.store.Snippets) != 0 || !tt.HasText("片段 0") {
+		t.Errorf("⌘D on the snippets: %d left, %q", len(a.store.Snippets), tt.Texts())
+	}
+	if got := loadStore(a.path); len(got.Snippets) != 0 {
+		t.Errorf("the deleted snippets came back on reload: %d", len(got.Snippets))
+	}
+}
+
+// The pointer moving onto a row chooses it; the keys then move the choice
+// and take its preview away until the pointer moves again.
+func TestPointerChoosesAndKeysHideThePreview(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	r, ok := tt.Find("第二条")
+	if !ok {
+		t.Fatalf("row missing: %q", tt.Texts())
+	}
+	tt.Move(r.X+r.W/2, r.Y+r.H/2)
+	tt.Frame()
+	if a.selected != 1 {
+		t.Fatalf("the pointer on the second row chose %d", a.selected)
+	}
+	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
+	tt.Advance(300 * time.Millisecond)
+	if !tt.HasText("3 字") {
+		t.Fatalf("no preview of the hovered row: %q", tt.Texts())
+	}
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	tt.Advance(400 * time.Millisecond)
+	if a.selected != 2 {
+		t.Errorf("Down with the pointer resting chose %d, want 2", a.selected)
+	}
+	if tt.HasText("3 字") {
+		t.Errorf("the preview stayed after the keys moved: %q", tt.Texts())
+	}
+	// The pointer resting where it is does not take the choice back.
+	tt.Frame()
+	if a.selected != 2 {
+		t.Errorf("the resting pointer took the choice back: %d", a.selected)
+	}
+}
+
+func TestRenameASnippet(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	tt.Key(0, ui.KeyTab)
+	tt.Frame()
+	tt.Key(ui.Cmd, ui.KeyR)
+	tt.Frame()
+	tt.Frame()
+	if a.renaming != "s1" {
+		t.Fatalf("⌘R did not start renaming: %q", a.renaming)
+	}
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("查看改动")
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if a.renaming != "" || a.store.Snippets[0].Title != "查看改动" {
+		t.Fatalf("rename: renaming %q, title %q", a.renaming, a.store.Snippets[0].Title)
+	}
+	if a.copied != "" {
+		t.Errorf("Enter in the rename field copied %q", a.copied)
+	}
+	if got := loadStore(a.path); got.Snippets[0].Title != "查看改动" {
+		t.Errorf("the new title was not saved: %q", got.Snippets[0].Title)
+	}
+	if !tt.HasText("查看改动") {
+		t.Errorf("the list does not show the new title: %q", tt.Texts())
+	}
+	// Escape leaves the title as it was.
+	tt.Key(ui.Cmd, ui.KeyR)
+	tt.Frame()
+	tt.Frame()
+	tt.Type("xyz")
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if a.renaming != "" || a.store.Snippets[0].Title != "查看改动" {
+		t.Errorf("Escape: renaming %q, title %q", a.renaming, a.store.Snippets[0].Title)
+	}
+	if a.win != nil && !a.win.IsVisible() {
+		t.Errorf("Escape while renaming closed the panel")
+	}
+}
+
+func TestClickDeleteIconOnASnippet(t *testing.T) {
+	a := testApp(t)
+	a.store.Snippets = append(a.store.Snippets, Snippet{ID: "s2", Title: "Two", Body: "two"})
+	a.refresh()
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Key(0, ui.KeyTab)
+	tt.Frame()
+	if err := tt.Click("删除（⌘D）"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if len(a.store.Snippets) != 1 || a.store.Snippets[0].ID != "s2" {
+		t.Fatalf("snippets after clicking delete: %+v", a.store.Snippets)
+	}
+	if err := tt.Click("删除（⌘D）"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if len(a.store.Snippets) != 0 {
+		t.Fatalf("last snippet: %+v", a.store.Snippets)
+	}
+	if a.copied != "" {
+		t.Errorf("deleting copied %q", a.copied)
+	}
+}
+
+func TestPinAndDeleteHistoryByClick(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Key(0, ui.KeyDown)
+	tt.Key(0, ui.KeyDown) // 第三条
+	tt.Frame()
+	if err := tt.Click("置顶（⌘P）"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if a.rows[0].ID != "h3" || !a.rows[0].Pinned || a.selected != 0 {
+		t.Fatalf("pinned row not first: %v sel=%d", a.rows[0], a.selected)
+	}
+	if err := tt.Click("删除（⌘D）"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if len(a.store.History) != 2 || a.copied != "" {
+		t.Fatalf("history after delete: %d copied=%q", len(a.store.History), a.copied)
+	}
+	a.store.History[1].Pinned = true
+	a.clearHistory()
+	a.clearHistory()
+	if len(a.store.History) != 1 || !a.store.History[0].Pinned {
+		t.Errorf("clearing dropped the pinned: %+v", a.store.History)
+	}
+}
+
+func TestCopyModes(t *testing.T) {
+	a := testApp(t)
+	a.store.KeepOpen = true
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	if err := tt.Click("第二条"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if a.copied != "第二条" {
+		t.Fatalf("single click copied %q", a.copied)
+	}
+	a.copied = ""
+	a.store.CopyOnDouble = true
+	tt.Frame()
+	if err := tt.Click("第三条"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if a.copied != "" || a.rows[a.selected].ID != "h3" {
+		t.Fatalf("double mode single click: copied=%q sel=%d", a.copied, a.selected)
+	}
+	r, _ := tt.Find("第三条")
+	tt.Advance(500 * time.Millisecond)
+	tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
+	tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
+	tt.Frame()
+	if a.copied != "第三条" {
+		t.Fatalf("double click copied %q", a.copied)
+	}
+}
+
+func TestMoveSnippets(t *testing.T) {
+	a := testApp(t)
+	a.store.Snippets = append(a.store.Snippets, Snippet{ID: "s2", Title: "Two", Body: "two"})
+	a.refresh()
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Key(0, ui.KeyTab)
+	tt.Frame()
+	tt.Key(ui.Cmd, ui.KeyBracketRight)
+	tt.Frame()
+	if a.store.Snippets[1].ID != "s1" || a.rows[a.selected].ID != "s1" {
+		t.Fatalf("⌘] did not move down: %v", a.store.Snippets)
+	}
+	a.reorder([]int{1}, 0)
+	if a.store.Snippets[0].ID != "s1" {
+		t.Fatalf("drag reorder: %v", a.store.Snippets)
+	}
+	if got := loadStore(a.path); got.Snippets[0].ID != "s1" {
+		t.Errorf("order not saved")
+	}
+}
+
+func TestPanelOriginKeepsOnScreen(t *testing.T) {
+	wa := mygo.Rectangle{X: 0, Y: 25, Width: 1440, Height: 875}
+	if p := panelOrigin(mygo.Point{X: 100, Y: 100}, 560, 400, wa); p.X != 106 || p.Y != 106 {
+		t.Errorf("top-left at pointer: %+v", p)
+	}
+	if p := panelOrigin(mygo.Point{X: 1400, Y: 800}, 560, 400, wa); p.X != 1400-6-560 || p.Y != 800-6-400 {
+		t.Errorf("flips to bottom-right corner: %+v", p)
+	}
+}
+
+// cardRect finds the hover card by the text only it shows.
+func cardRect(t *testing.T, tt *ui.Tester) ui.Rect {
+	t.Helper()
+	r, ok := tt.Find(longBody)
+	if !ok {
+		t.Fatalf("card missing: %q", tt.Texts())
+	}
+	return r
+}
+
+func TestCardStaysPutWhilePointerMovesOnRow(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	r, _ := tt.Find(oneLine(longBody))
+	tt.Move(r.X+20, r.Y+r.H/2)
+	tt.Frame()
+	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
+	before := cardRect(t, tt)
+	tt.Move(r.X+200, r.Y+r.H/2+3)
+	tt.Frame()
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
+	if after := cardRect(t, tt); after != before {
+		t.Fatalf("card moved with the pointer: %v → %v", before, after)
+	}
+}
+
+func TestRowsKeepTheirPlaceAsTheChoiceMoves(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	r1, _ := tt.Find("第二条")
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
+	if r2, _ := tt.Find("第二条"); r2.Y != r1.Y || r2.X != r1.X {
+		t.Fatalf("row moved when chosen: %v → %v", r1, r2)
+	}
+}
+
+func TestCmdDigitChoosesARow(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	if !tt.HasText("1") || !tt.HasText("3") {
+		t.Fatalf("row numbers missing: %q", tt.Texts())
+	}
+	tt.Key(ui.Cmd, ui.Key3)
+	tt.Frame()
+	if a.selected != 2 {
+		t.Fatalf("⌘3 chose %d", a.selected)
+	}
+	tt.Key(ui.Cmd, ui.Key9) // no ninth row: nothing changes
+	tt.Frame()
+	if a.selected != 2 {
+		t.Fatalf("⌘9 chose %d", a.selected)
+	}
+}
+
+func TestUpDownButtonsMoveASnippet(t *testing.T) {
+	a := testApp(t)
+	a.store.Snippets = append(a.store.Snippets, Snippet{ID: "s2", Title: "Second", Body: "two"})
+	a.switchTab(tabSnippets)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	if _, ok := tt.Find("上移（⌘[）"); ok {
+		t.Fatal("the first snippet offers to move up")
+	}
+	tt.Click("下移（⌘]）")
+	tt.Frame()
+	if a.store.Snippets[0].ID != "s2" || a.rows[a.selected].ID != "s1" {
+		t.Fatalf("order %v, chosen %v", a.store.Snippets, a.selected)
+	}
+	tt.Click("上移（⌘[）")
+	tt.Frame()
+	if a.store.Snippets[0].ID != "s1" {
+		t.Fatalf("order %v", a.store.Snippets)
+	}
+}
+
+func TestPanelPlaces(t *testing.T) {
+	wa := mygo.Rectangle{X: 0, Y: 25, Width: 1440, Height: 875}
+	area := func(mygo.Point) mygo.Rectangle { return wa }
+	p := mygo.Point{X: 300, Y: 300}
+	cases := map[string]mygo.Point{
+		"top":    {X: 440, Y: 97},
+		"center": {X: 440, Y: 25 + (875-400)/2},
+		"bottom": {X: 440, Y: 25 + 875 - 400 - 80},
+		"mouse":  {X: 306, Y: 306},
+		"last":   {X: 440, Y: 97}, // none kept yet: the top
+	}
+	for m, want := range cases {
+		if got := panelPlace(Store{PositionMode: m}, p, 560, 400, area); got != want {
+			t.Errorf("%s: %v, want %v", m, got, want)
+		}
+	}
+	s := Store{PositionMode: "last", HasLast: true, LastX: 2000, LastY: 50}
+	if got := panelPlace(s, p, 560, 400, area); got != (mygo.Point{X: 880, Y: 50}) {
+		t.Errorf("last off screen: %v", got)
+	}
+	if !validPosition("bottom") || validPosition("fixed") {
+		t.Error("validPosition")
+	}
+}
