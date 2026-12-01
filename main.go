@@ -1,8 +1,14 @@
 package main
 
 import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
+	"image/png"
 	"log"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -37,7 +43,8 @@ type app struct {
 	hoverSince    time.Time // when it came to rest there
 	hoverX        float32   // where the pointer is, in window DIPs, on that row
 	hoverY        float32
-	cardX, cardY  float32            // where the pointer was as it came to the row: the card stays put by it
+	pendingRect   ui.Rect            // the row the pointer came to rest on
+	cardAnchor    ui.Rect            // the row the card shows, which places it
 	frozen        bool               // the rows moved under a still pointer: it chooses nothing until it moves
 	hovering      bool               // the pointer is on a row in this frame
 	wantFocus     bool               // ⌘F asked for the search field
@@ -46,6 +53,12 @@ type app struct {
 	write         func(string) error // puts text on the clipboard; nil is MyGo's
 	copied        string             // what the last copy wrote, for the tests
 	offClipboard  func()
+	writeImage    func([]byte) error // puts a PNG on the clipboard; nil is MyGo's
+	rowRect       ui.Rect            // the hovered row, in window DIPs
+	cardHovered   bool               // the pointer is on the card: it stays
+	cardItem      Snippet            // what the card shows
+	thumbs        map[string]*ui.Bitmap
+	pictures      map[string]*ui.Bitmap
 }
 
 // The two lists the panel shows: what was copied, latest first, and what was
@@ -168,7 +181,7 @@ func (a *app) hide() {
 			saveStore(a.path, a.store)
 		}
 	}
-	a.hoverKey = ""
+	a.hideCard()
 	a.win.Hide()
 }
 
@@ -184,8 +197,9 @@ func (a *app) clearHistory() {
 	n := len(a.store.History) - len(kept)
 	a.store.History = kept
 	a.confirmClear = false
-	a.hoverKey = ""
+	a.hideCard()
 	saveStore(a.path, a.store)
+	a.pruneImages()
 	a.refresh()
 	a.resizePanel()
 	a.notice = fmt.Sprintf("已清空 %d 条历史", n)
@@ -240,10 +254,24 @@ func (a *app) copy() {
 	if a.selected < 0 || a.selected >= len(a.rows) {
 		return
 	}
-	text := a.rows[a.selected].Body
+	x := a.rows[a.selected]
+	text := x.Body
 	write := a.write
 	if write == nil {
 		write = func(s string) error { return mygo.Clipboard.Write(transfer.TextData(s)) }
+	}
+	if x.Image != "" {
+		text = "image:" + x.Image
+		write = func(string) error {
+			data, err := os.ReadFile(a.imagePath(x.Image))
+			if err != nil {
+				return err
+			}
+			if a.writeImage != nil {
+				return a.writeImage(data)
+			}
+			return mygo.Clipboard.WriteImage(data)
+		}
 	}
 	if err := write(text); err != nil {
 		a.notice = "复制失败：" + err.Error()
@@ -266,7 +294,7 @@ func (a *app) switchTab(tab int) {
 	a.tab = tab
 	a.selected = 0
 	a.ensureVisible = true
-	a.hoverKey = ""
+	a.hideCard()
 	a.confirmClear = false
 	a.refresh()
 	a.resizePanel()
@@ -281,11 +309,9 @@ func (a *app) keepSelected() {
 	if a.tab != tabHistory || a.selected < 0 || a.selected >= len(a.rows) {
 		return
 	}
-	if saveSnippet(&a.store, a.rows[a.selected].Body, time.Now()) {
+	// The count on the snippets tab says it was kept: no notice is needed.
+	if keepItem(&a.store, a.rows[a.selected], time.Now()) {
 		saveStore(a.path, a.store)
-		a.notice = "已收藏到片段"
-	} else {
-		a.notice = "片段里已有这条"
 	}
 	if a.ctx != nil {
 		a.ctx.Invalidate()
@@ -308,7 +334,9 @@ func (a *app) remove(id string) {
 		a.store.History = removeID(a.store.History, id)
 	}
 	saveStore(a.path, a.store)
-	a.hoverKey, a.lastHoverID = "", ""
+	a.pruneImages()
+	a.hideCard()
+	a.lastHoverID = ""
 	a.refresh()
 	if a.selected >= len(a.rows) {
 		a.selected = len(a.rows) - 1
@@ -406,10 +434,15 @@ func (a *app) view(c *ui.Context) {
 	// ⌘1…⌘9 choose the row of that number.
 	for n, k := range digitKeys {
 		if !renaming && c.Shortcut(ui.Cmd, k) && n < len(a.rows) {
+			if a.selected == n {
+				// ⌘ and the number of the chosen row copy it, as Enter does.
+				a.later(a.copy)
+				continue
+			}
 			a.selected = n
 			a.ensureVisible = true
 			a.kbdMoved = true
-			a.hoverKey = ""
+			a.hideCard()
 		}
 	}
 	if !renaming && c.Shortcut(ui.Cmd, ui.KeyR) {
@@ -515,12 +548,26 @@ func (a *app) view(c *ui.Context) {
 			}()).Transition(ui.ElementTransition{Colors: true, Duration: 120 * time.Millisecond}).
 				Children(func() {
 					// The number ⌘ and it choose the row by.
-					num := ""
-					if i < len(digitKeys) {
-						num = fmt.Sprint(i + 1)
-					}
-					ui.Text(c, num).FontSize(11).TextColor(t.TextMuted).Width(14).Shrink(0)
+					// Every row is numbered; ⌘1…⌘9 reach the first nine.
+					ui.Text(c, fmt.Sprint(i+1)).FontSize(11).TextColor(t.TextMuted).Width(20).Shrink(0)
 					ui.Column(c).Gap(3).Grow(1).Shrink(1).MinWidth(0).Children(func() {
+						if x.Image != "" {
+							ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+								if b := a.thumb(x.Image); b != nil {
+									ui.Image(c, b).Size(48, 30).Fit(ui.Contain).Radius(4).Shrink(0)
+								}
+								title := imageLabel(x)
+								if a.tab == tabSnippets && x.Title != "" {
+									title = x.Title
+								}
+								if a.tab == tabSnippets && a.renaming == x.ID {
+									a.snippetTitle(c, x)
+								} else {
+									ui.Text(c, title).MaxLines(1)
+								}
+							})
+							return
+						}
 						if a.tab == tabHistory {
 							// A copy has no title of its own: its text is what
 							// tells it apart.
@@ -607,6 +654,7 @@ func (a *app) view(c *ui.Context) {
 				}
 				if !a.kbdMoved {
 					hovered, hoveredOK, a.hovering = x, true, true
+					a.rowRect = row.Bounds()
 				}
 			}
 		}).ItemKey(func(i int) any { return a.rows[i].ID }).Fill()
@@ -619,10 +667,24 @@ func (a *app) view(c *ui.Context) {
 		// A window does not hear that the pointer left it, so a row can stay
 		// hovered while the pointer is elsewhere: the desktop's own position
 		// says when it is really on the panel.
-		if hoveredOK && a.hoverDelay() >= 0 && a.pointerInside() {
+		switch {
+		case a.hoverDelay() < 0 || !a.pointerInside() || a.kbdMoved:
+			a.hideCard()
+		case a.cardHovered && a.cardItem.ID != "":
+			// The pointer went onto the card: it stays, to be read and
+			// scrolled, until the pointer leaves it.
+			a.drawCard(c)
+		case hoveredOK:
 			a.hoverCard(c, hovered)
-		} else {
-			a.hoverKey = ""
+		case a.cardItem.ID != "":
+			// Off the rows, the card stays only while the pointer is on it.
+			a.drawCard(c)
+			if !a.cardHovered {
+				a.hideCard()
+				c.Invalidate() // a frame without it lets it fade out
+			}
+		default:
+			a.hideCard()
 		}
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 			a.rowAction(c, gearIcon, "设置（⌘,）", t.Accent, t.TextMuted, a.openSettings)
@@ -670,7 +732,7 @@ func (a *app) startRename() {
 	}
 	x := a.rows[a.selected]
 	a.renaming, a.draft, a.renameFocused, a.renameAsk = x.ID, x.Title, false, true
-	a.hoverKey = ""
+	a.hideCard()
 }
 
 // commitRename keeps the title typed; an empty one goes back to the text's
@@ -920,7 +982,7 @@ func (a *app) move(d int) {
 	a.notice = ""
 	a.ensureVisible = true
 	a.kbdMoved = true
-	a.hoverKey = ""
+	a.hideCard()
 }
 
 func main() {
@@ -956,7 +1018,14 @@ func main() {
 				return
 			}
 			text := strings.TrimSpace(mygo.Clipboard.ReadText())
-			if addHistory(&a.store, text, 100) {
+			changed := false
+			if text != "" {
+				changed = addHistory(&a.store, text, 100)
+			} else if name, w, h, ok := a.saveImage(mygo.Clipboard.ReadImage()); ok {
+				changed = addImageHistory(&a.store, name, w, h, 100)
+			}
+			if changed {
+				a.pruneImages()
 				saveStore(a.path, a.store)
 				a.refresh()
 				if a.ctx != nil {
@@ -978,35 +1047,44 @@ func main() {
 	mygo.App.Run()
 }
 
-// hoverCard shows the whole text of the row the pointer rests on, above the
-// pointer so that what is below it, where the pointer goes next, stays in
-// sight. It grows upward from just above the pointer, and shrinks to the room
-// there is: near the top of the panel it turns short and scrolls.
+// hoverCard shows the whole of the row the pointer rests on, in a card at
+// the right of the panel, next to the row and never on it: above it where
+// there is room, below it otherwise. Where it is depends on the row alone,
+// not on where the pointer is on it, so it does not move as the pointer does.
+// Once shown, it stays while the pointer crosses other rows on its way to
+// it, until one of them is rested on as long; on the card it stays, to be
+// read and scrolled.
 func (a *app) hoverCard(c *ui.Context, x Snippet) {
+	now := c.Now()
 	if x.ID != a.hoverKey {
-		// The card is placed by where the pointer came to the row, and
-		// stays there while the pointer moves on it: it does not follow.
-		a.hoverKey, a.hoverSince = x.ID, c.Now()
-		a.cardX, a.cardY = a.hoverX, a.hoverY
+		a.hoverKey, a.hoverSince = x.ID, now
+		a.pendingRect = a.rowRect
 	}
-	if wait := a.hoverDelay() - c.Now().Sub(a.hoverSince); wait > 0 {
+	if wait := a.hoverDelay() - now.Sub(a.hoverSince); wait > 0 {
 		c.After(wait)
-		return
+		if a.cardItem.ID == "" {
+			return
+		}
+	} else if a.cardItem.ID != x.ID || a.cardAnchor != a.pendingRect {
+		a.cardItem, a.cardAnchor = x, a.pendingRect
 	}
+	a.drawCard(c)
+}
+
+// hideCard puts the hover card away.
+func (a *app) hideCard() {
+	a.hoverKey, a.cardHovered = "", false
+	a.cardItem = Snippet{}
+}
+
+func (a *app) drawCard(c *ui.Context) {
+	x, r := a.cardItem, a.cardAnchor
 	t := c.Theme()
 	w, h := c.Size()
-	const cardW, gap = float32(340), float32(14)
-	left := a.cardX + 20
-	if left+cardW > w-10 {
-		left = a.cardX - 20 - cardW
-	}
-	if left < 10 {
-		left = 10
-	}
-	// Above the pointer when there is room for a card, below it otherwise: a
-	// card above the pointer never covers the rows it is about to visit.
-	above, below := a.cardY-gap, h-a.cardY-gap
-	fromBottom := above >= 90
+	const cardW, gap, margin = float32(340), float32(2), float32(8)
+	left := w - cardW - margin
+	above, below := r.Y-gap-margin, h-(r.Y+r.H)-gap-margin
+	fromBottom := above >= below
 	slide := float32(6)
 	if !fromBottom {
 		slide = -6
@@ -1014,14 +1092,14 @@ func (a *app) hoverCard(c *ui.Context, x Snippet) {
 	ui.Overlay(c, func() {
 		card := ui.Column(c.Key("hover-" + x.ID)).Absolute().Left(left).Width(cardW)
 		if fromBottom {
-			card = card.Bottom(h - above).MaxHeight(min32(above, 300))
+			card = card.Bottom(h - r.Y + gap).MaxHeight(above)
 		} else {
-			card = card.Top(a.cardY + gap).MaxHeight(min32(below, 260))
+			card = card.Top(r.Y + r.H + gap).MaxHeight(below)
 		}
 		card.Padding(12, 14).Gap(6).Radius(10).
 			Background(t.Surface).Border(1, t.Border).
 			Shadow(0, 6, 22, 0, ui.RGBA(0, 0, 0, 0.18)).
-			IgnoreInput(true).AttachedOrigin().
+			AttachedOrigin().
 			Transition(ui.ElementTransition{
 				Duration: 150 * time.Millisecond, ExitDuration: 100 * time.Millisecond,
 				Enter: &ui.Motion{Y: slide, Scale: 0.98},
@@ -1029,14 +1107,93 @@ func (a *app) hoverCard(c *ui.Context, x Snippet) {
 			}).
 			Children(func() {
 				ui.Row(c).Gap(8).Shrink(0).Children(func() {
-					ui.Text(c, x.Title).FontSize(11).TextColor(t.TextMuted).MaxLines(1).Grow(1)
-					ui.Text(c, fmt.Sprintf("%d 字", len([]rune(x.Body)))).FontSize(11).TextColor(t.TextMuted)
+					title, size := x.Title, fmt.Sprintf("%d 字", len([]rune(x.Body)))
+					if x.Image != "" {
+						title, size = "图片", fmt.Sprintf("%d×%d", x.W, x.H)
+					}
+					ui.Text(c, title).FontSize(11).TextColor(t.TextMuted).MaxLines(1).Grow(1)
+					ui.Text(c, size).FontSize(11).TextColor(t.TextMuted)
 				})
-				ui.Scroll(c).Shrink(1).Children(func() {
-					ui.Text(c, x.Body).FontSize(12.5).LineHeight(1.4)
+				ui.Scroll(c).Shrink(1).Scrollbars(true).Children(func() {
+					if x.Image != "" {
+						if b := a.picture(x.Image); b != nil {
+							ui.Image(c, b).Width(cardW - 28).Fit(ui.Contain)
+						}
+						return
+					}
+					ui.Text(c, x.Body).FontSize(12.5).LineHeight(1.4).Selectable()
 				})
 			})
+		a.cardHovered = card.Hovered()
 	})
+}
+
+// imagePath is where the picture file name is kept.
+func (a *app) imagePath(name string) string {
+	return filepath.Join(filepath.Dir(a.path), "images", name)
+}
+
+// maxImageBytes is the largest picture the history keeps.
+const maxImageBytes = 20 << 20
+
+// saveImage keeps a copied PNG in the images folder, named by its content so
+// that the same picture copied again is the same file.
+func (a *app) saveImage(data []byte) (name string, w, h int, ok bool) {
+	if len(data) == 0 || len(data) > maxImageBytes {
+		return "", 0, 0, false
+	}
+	cfg, err := png.DecodeConfig(bytes.NewReader(data))
+	if err != nil {
+		return "", 0, 0, false
+	}
+	sum := sha256.Sum256(data)
+	name = hex.EncodeToString(sum[:12]) + ".png"
+	p := a.imagePath(name)
+	if _, err := os.Stat(p); err != nil {
+		if os.MkdirAll(filepath.Dir(p), 0755) != nil || os.WriteFile(p, data, 0644) != nil {
+			return "", 0, 0, false
+		}
+	}
+	return name, cfg.Width, cfg.Height, true
+}
+
+// pruneImages deletes the picture files nothing refers to any more.
+func (a *app) pruneImages() {
+	used := usedImages(a.store)
+	dir := filepath.Join(filepath.Dir(a.path), "images")
+	entries, _ := os.ReadDir(dir)
+	for _, e := range entries {
+		if !used[e.Name()] {
+			os.Remove(filepath.Join(dir, e.Name()))
+			delete(a.thumbs, e.Name())
+			delete(a.pictures, e.Name())
+		}
+	}
+}
+
+// thumb is a picture small, for its row; nil if it cannot be read.
+func (a *app) thumb(name string) *ui.Bitmap {
+	return a.loadBitmap(&a.thumbs, name, 128)
+}
+
+// picture is a picture as the card shows it.
+func (a *app) picture(name string) *ui.Bitmap {
+	return a.loadBitmap(&a.pictures, name, 1024)
+}
+
+func (a *app) loadBitmap(cache *map[string]*ui.Bitmap, name string, side int) *ui.Bitmap {
+	if *cache == nil {
+		*cache = map[string]*ui.Bitmap{}
+	}
+	if b, ok := (*cache)[name]; ok {
+		return b
+	}
+	var b *ui.Bitmap
+	if data, err := os.ReadFile(a.imagePath(name)); err == nil {
+		b, _ = ui.DecodeBitmapScaled(data, side)
+	}
+	(*cache)[name] = b
+	return b
 }
 
 func min32(a, b float32) float32 {

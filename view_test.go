@@ -1,6 +1,12 @@
 package main
 
 import (
+	"bytes"
+	"fmt"
+	"image"
+	"image/color"
+	"image/png"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -577,5 +583,126 @@ func TestPanelPlaces(t *testing.T) {
 	}
 	if !validPosition("bottom") || validPosition("fixed") {
 		t.Error("validPosition")
+	}
+}
+
+func TestCmdDigitTwiceCopies(t *testing.T) {
+	a := testApp(t)
+	a.store.KeepOpen = true
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Key(ui.Cmd, ui.Key2)
+	tt.Frame()
+	if a.copied != "" {
+		t.Fatalf("the first ⌘2 copied %q; it should only choose", a.copied)
+	}
+	tt.Key(ui.Cmd, ui.Key2)
+	tt.Frame()
+	if a.copied != "第二条" {
+		t.Fatalf("the second ⌘2 copied %q", a.copied)
+	}
+}
+
+func TestEveryRowIsNumbered(t *testing.T) {
+	a := testApp(t)
+	for i := 0; i < 12; i++ {
+		a.store.History = append(a.store.History, Snippet{ID: fmt.Sprint("x", i), Body: fmt.Sprint("条目", i), Updated: time.Now().Add(-time.Hour)})
+	}
+	a.refresh()
+	tt := ui.NewTester(a.view, panelWidth, 2000)
+	if !tt.HasText("12") || !tt.HasText("15") {
+		t.Fatalf("rows past nine are not numbered: %q", tt.Texts())
+	}
+}
+
+func TestKeepingHasNoNotice(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Key(ui.Cmd, ui.KeyS)
+	tt.Frame()
+	if tt.HasText("已收藏到片段") {
+		t.Fatalf("keeping still shows a notice")
+	}
+}
+
+func TestCardSitsRightWhereverThePointerIs(t *testing.T) {
+	for _, dx := range []float32{20, 200} {
+		a := testApp(t)
+		tt := ui.NewTester(a.view, panelWidth, 420)
+		r, _ := tt.Find(oneLine(longBody))
+		tt.Move(r.X+dx, r.Y+r.H/2)
+		tt.Frame()
+		tt.Advance(defaultHoverDelay + 50*time.Millisecond)
+		tt.Advance(300 * time.Millisecond)
+		tt.Frame()
+		c := cardRect(t, tt)
+		if c.X < panelWidth-340-20 {
+			t.Errorf("pointer at +%.0f: card at x=%.0f, want it on the right", dx, c.X)
+		}
+	}
+}
+
+func TestCardStaysWhenThePointerGoesOntoIt(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	r, _ := tt.Find("第三条")
+	tt.Move(r.X+r.W/2, r.Y+r.H/2)
+	tt.Frame()
+	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
+	c, ok := tt.Find("3 字")
+	if !ok {
+		t.Fatalf("no card: %q", tt.Texts())
+	}
+	// Onto the card, across whatever rows lie between.
+	tt.Move(c.X, c.Y+c.H/2)
+	tt.Frame()
+	tt.Advance(600 * time.Millisecond)
+	tt.Frame()
+	if !tt.HasText("3 字") {
+		t.Fatalf("the card went as the pointer came onto it: %q", tt.Texts())
+	}
+}
+
+func TestImagesInTheHistory(t *testing.T) {
+	a := testApp(t)
+	var buf bytes.Buffer
+	img := image.NewRGBA(image.Rect(0, 0, 40, 20))
+	img.Set(1, 1, color.RGBA{255, 0, 0, 255})
+	png.Encode(&buf, img)
+	name, w, h, ok := a.saveImage(buf.Bytes())
+	if !ok || w != 40 || h != 20 {
+		t.Fatalf("saveImage: %q %d×%d %v", name, w, h, ok)
+	}
+	if !addImageHistory(&a.store, name, w, h, 100) || addImageHistory(&a.store, name, w, h, 100) {
+		t.Fatal("a picture should be added once")
+	}
+	a.refresh()
+	var wrote []byte
+	a.writeImage = func(b []byte) error { wrote = b; return nil }
+	a.store.KeepOpen = true
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	if !tt.HasText("图片 40×20") {
+		t.Fatalf("image row missing: %q", tt.Texts())
+	}
+	tt.Key(ui.Cmd, ui.KeyS) // keep it: the picture's file is shared
+	tt.Frame()
+	if len(a.store.Snippets) != 2 || a.store.Snippets[1].Image != name {
+		t.Fatalf("⌘S on a picture kept %+v", a.store.Snippets)
+	}
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if !bytes.Equal(wrote, buf.Bytes()) {
+		t.Fatalf("Enter on a picture wrote %d bytes", len(wrote))
+	}
+	a.remove(a.store.History[0].ID)
+	if _, err := os.Stat(a.imagePath(name)); err != nil {
+		t.Fatalf("the kept snippet's picture was deleted: %v", err)
+	}
+	a.switchTab(tabSnippets)
+	a.selectID(a.store.Snippets[1].ID)
+	a.remove(a.store.Snippets[1].ID)
+	if _, err := os.Stat(a.imagePath(name)); err == nil {
+		t.Fatal("a picture nothing refers to was kept")
 	}
 }

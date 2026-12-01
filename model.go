@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -15,6 +16,11 @@ type Snippet struct {
 	// Pinned keeps a history row at the top, and out of the trimming and
 	// the clearing of the history.
 	Pinned bool `json:",omitempty"`
+	// Image names a copied picture, a PNG file in the images folder beside
+	// the store; W and H are its size in pixels. Such an item has no Body.
+	Image string `json:"image,omitempty"`
+	W     int    `json:"w,omitempty"`
+	H     int    `json:"h,omitempty"`
 }
 type Store struct {
 	Snippets       []Snippet `json:"snippets"`
@@ -133,7 +139,7 @@ func matching(xs []Snippet, q string) []Snippet {
 	q = strings.ToLower(strings.TrimSpace(q))
 	out := make([]Snippet, 0)
 	for _, x := range xs {
-		hay := strings.ToLower(x.Title + " " + x.Body + " " + x.Tags)
+		hay := strings.ToLower(x.Title + " " + x.Body + " " + x.Tags + " " + imageLabel(x))
 		if q == "" || strings.Contains(hay, q) {
 			out = append(out, x)
 		}
@@ -160,6 +166,77 @@ func saveSnippet(s *Store, text string, now time.Time) bool {
 	return true
 }
 
+// addImageHistory puts the picture saved as file name, w×h pixels, at the
+// top of the history, unless the history holds it already: a picture is
+// known by its file, named by its content.
+func addImageHistory(s *Store, name string, w, h, max int) bool {
+	if name == "" {
+		return false
+	}
+	for _, x := range s.History {
+		if x.Image == name {
+			return false
+		}
+	}
+	now := time.Now()
+	s.History = append([]Snippet{{ID: "history-" + now.Format("20060102150405.000000000"), Title: "剪贴板图片", Image: name, W: w, H: h, Tags: "history", Updated: now}}, s.History...)
+	trimHistory(s, max)
+	return true
+}
+
+// trimHistory drops the oldest copies past max, the pinned staying.
+func trimHistory(s *Store, max int) {
+	for len(s.History) > max {
+		i := len(s.History) - 1
+		for i >= 0 && s.History[i].Pinned {
+			i--
+		}
+		if i < 0 {
+			break
+		}
+		s.History = append(s.History[:i], s.History[i+1:]...)
+	}
+}
+
+// keepItem keeps a history item among the snippets, at the end, unless one
+// already holds the same text or picture. It reports whether it added one.
+func keepItem(s *Store, x Snippet, now time.Time) bool {
+	if x.Image == "" {
+		return saveSnippet(s, x.Body, now)
+	}
+	for _, y := range s.Snippets {
+		if y.Image == x.Image {
+			return false
+		}
+	}
+	s.Snippets = append(s.Snippets, Snippet{
+		ID: "snip-" + now.Format("20060102150405.000000000"), Title: imageLabel(x),
+		Image: x.Image, W: x.W, H: x.H, Tags: "收藏", Updated: now,
+	})
+	return true
+}
+
+// imageLabel names a picture by its size; it is empty for text.
+func imageLabel(x Snippet) string {
+	if x.Image == "" {
+		return ""
+	}
+	return fmt.Sprintf("图片 %d×%d", x.W, x.H)
+}
+
+// usedImages is the set of picture files the store refers to.
+func usedImages(s Store) map[string]bool {
+	used := map[string]bool{}
+	for _, xs := range [][]Snippet{s.History, s.Snippets} {
+		for _, x := range xs {
+			if x.Image != "" {
+				used[x.Image] = true
+			}
+		}
+	}
+	return used
+}
+
 // snippetTitleOf names a saved text by its first line, cut short.
 func snippetTitleOf(text string) string {
 	line := strings.TrimSpace(strings.SplitN(text, "\n", 2)[0])
@@ -182,16 +259,7 @@ func addHistory(s *Store, text string, max int) bool {
 	now := time.Now()
 	s.History = append([]Snippet{{ID: "history-" + now.Format("20060102150405.000000000"), Title: "剪贴板历史", Body: text, Tags: "history", Updated: now}}, s.History...)
 	// Past the limit the oldest copies go, the pinned staying.
-	for len(s.History) > max {
-		i := len(s.History) - 1
-		for i >= 0 && s.History[i].Pinned {
-			i--
-		}
-		if i < 0 {
-			break
-		}
-		s.History = append(s.History[:i], s.History[i+1:]...)
-	}
+	trimHistory(s, max)
 	return true
 }
 
