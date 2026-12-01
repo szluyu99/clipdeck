@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -704,5 +705,18 @@ func TestImagesInTheHistory(t *testing.T) {
 	a.remove(a.store.Snippets[1].ID)
 	if _, err := os.Stat(a.imagePath(name)); err == nil {
 		t.Fatal("a picture nothing refers to was kept")
+	}
+}
+
+func TestLongCopiesAreCutForTheScreen(t *testing.T) {
+	long := strings.Repeat("长", 100000)
+	if r := rowLine(long); len(r) > 400 || !utf8.ValidString(r) {
+		t.Fatalf("row line of %d bytes, valid %v", len(r), utf8.ValidString(r))
+	}
+	if p, cut := previewText(long); !cut || len(p) > previewMax || !utf8.ValidString(p) {
+		t.Fatalf("preview of %d bytes, cut %v", len(p), cut)
+	}
+	if p, cut := previewText("short"); cut || p != "short" {
+		t.Fatalf("short preview %q %v", p, cut)
 	}
 }

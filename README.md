@@ -42,13 +42,33 @@ go test ./...
 go run .
 ```
 
-打包 `.app` 和 `.dmg`，需要用到 MyGo 的命令行工具：
+打包用的 MyGo 命令行工具已在 `go.mod` 里锁定版本，不用另外安装：
 
 ```bash
-git clone https://github.com/egoist/mygo ../mygo
-cd ../mygo && go run ./cmd/mygo build ../clipdeck
-# 产物：../clipdeck/dist/darwin-arm64/
+go tool mygo build                      # 本机平台，产物在 dist/
+go tool mygo build -platform darwin/universal,windows/amd64,linux/amd64
+go test -bench . -run xxx               # 性能基准：满 100 条历史时的一帧、搜索、记录一次复制
 ```
+
+## 下载与发版
+
+打包好的安装包在 [Releases](https://github.com/szluyu99/clipdeck/releases)：
+
+| 平台 | 文件 |
+|---|---|
+| macOS（Intel 和 Apple 芯片通用） | `clipdeck-<版本>.dmg` |
+| Windows | `clipdeck-setup-<版本>-<架构>.exe` 安装版，`ClipDeck-portable-<架构>.exe` 免安装版 |
+| Linux | `.deb`、`.rpm`、`.tar.gz` |
+
+应用没有签名：macOS 第一次打开时要右键点"打开"，或者执行 `xattr -cr /Applications/ClipDeck.app`；Windows 会弹出 SmartScreen 提示，点"仍要运行"。Windows 和 Linux 版还没在真机上测过，属于实验版本。
+
+发新版本的步骤：改 `mygo.json` 里的 `version`，提交，然后推送同名 tag。
+
+```bash
+git tag v0.2.0 && git push origin v0.2.0
+```
+
+[`.github/workflows/release.yml`](.github/workflows/release.yml) 先跑测试，再同时打包三个平台，上传到这个 tag 的 Release 并发布。在 Actions 页面手动运行这个工作流时，只打包不发布，产物可以在运行记录里下载。
 
 ## 许可
 

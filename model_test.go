@@ -29,3 +29,13 @@ func TestFilterAndRoundtrip(t *testing.T) {
 		t.Fatal("roundtrip")
 	}
 }
+
+func TestSearchIgnoresCase(t *testing.T) {
+	xs := []Snippet{{ID: "a", Body: "Hello World"}, {ID: "b", Body: "hello there"}, {ID: "c", Body: "你好 ÉCOLE"}}
+	if got := matching(xs, "HELLO"); len(got) != 2 {
+		t.Fatalf("HELLO matched %d", len(got))
+	}
+	if got := matching(xs, "école"); len(got) != 1 || got[0].ID != "c" {
+		t.Fatalf("école matched %v", got)
+	}
+}

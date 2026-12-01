@@ -1,0 +1,98 @@
+name: Release
+
+# Push a tag such as v0.2.0: every platform builds at the same time and its
+# installers go to the release of that tag, which is published once they all
+# uploaded.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch: # a run by hand builds, and keeps the files as artifacts
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go vet ./...
+      - run: go test ./...
+
+  draft-release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the tag against mygo.json
+        run: test "$GITHUB_REF_NAME" = "v$(jq -r .version mygo.json)"
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+              --draft --verify-tag --title "ClipDeck $GITHUB_REF_NAME" --generate-notes
+          fi
+
+  build:
+    needs: [test, draft-release]
+    if: always() && needs.test.result == 'success' && needs.draft-release.result != 'failure'
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Disk images need macOS; MyGo needs no cgo, so Linux makes the rest.
+          - { name: macOS, os: macos-latest, platform: "darwin/universal" }
+          - { name: Windows, os: ubuntu-latest, platform: "windows/amd64,windows/arm64" }
+          - { name: Linux, os: ubuntu-latest, platform: "linux/amd64,linux/arm64" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Install NSIS, for the Windows installers
+        if: matrix.name == 'Windows'
+        run: sudo apt-get update && sudo apt-get install -y nsis
+      - name: Build
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if [ "$GITHUB_REF_TYPE" != tag ]; then version="0.0.0-dev.${GITHUB_RUN_NUMBER}"; fi
+          go tool mygo build -platform "${{ matrix.platform }}" -version "$version" -o build .
+          ls -la build/*/
+      - name: Collect the installers
+        run: |
+          mkdir -p out
+          find build -maxdepth 2 -type f \( -name '*.dmg' -o -name '*-setup-*.exe' -o -name '*.deb' \
+            -o -name '*.rpm' -o -name '*.tar.gz' \) -exec cp {} out/ \;
+          # The Windows apps also go as they are, to run without installing.
+          for d in build/windows-*; do
+            [ -f "$d/ClipDeck.exe" ] && cp "$d/ClipDeck.exe" "out/ClipDeck-portable-${d#build/windows-}.exe"
+          done
+          ls -la out
+          test -n "$(ls out)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: out/*
+      - name: Upload to the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" out/* --clobber --repo "$GITHUB_REPOSITORY"
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false

@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode"
 )
 
 type Snippet struct {
@@ -137,10 +138,12 @@ func moveRows(xs []Snippet, rows []int, to int) []Snippet {
 // matching keeps the items matching q, in their order.
 func matching(xs []Snippet, q string) []Snippet {
 	q = strings.ToLower(strings.TrimSpace(q))
-	out := make([]Snippet, 0)
+	out := make([]Snippet, 0, len(xs))
+	if q == "" {
+		return append(out, xs...)
+	}
 	for _, x := range xs {
-		hay := strings.ToLower(x.Title + " " + x.Body + " " + x.Tags + " " + imageLabel(x))
-		if q == "" || strings.Contains(hay, q) {
+		if containsFold(x.Title, q) || containsFold(x.Body, q) || containsFold(x.Tags, q) || containsFold(imageLabel(x), q) {
 			out = append(out, x)
 		}
 	}
@@ -273,6 +276,21 @@ func validPosition(m string) bool {
 	for _, x := range positionModes {
 		if x == m {
 			return true
+		}
+	}
+	return false
+}
+
+// containsFold reports whether s holds q, a lower-case query, whatever the
+// case of s. Text without upper-case letters, as most copies are, is searched
+// as it is, without a lower-case copy of it.
+func containsFold(s, q string) bool {
+	if strings.Contains(s, q) {
+		return true
+	}
+	for _, r := range s {
+		if unicode.IsUpper(r) {
+			return strings.Contains(strings.ToLower(s), q)
 		}
 	}
 	return false

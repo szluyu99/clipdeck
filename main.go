@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/transfer"
@@ -59,6 +60,8 @@ type app struct {
 	cardItem      Snippet            // what the card shows
 	thumbs        map[string]*ui.Bitmap
 	pictures      map[string]*ui.Bitmap
+	rowsMade      rowsFor // what a.rows were made from
+	version       int     // counts the changes to the store, for refreshRows
 }
 
 // The two lists the panel shows: what was copied, latest first, and what was
@@ -68,7 +71,26 @@ const (
 	tabSnippets
 )
 
+// rowsFor is what the rows were made from: refreshRows makes them again
+// only when it changed.
+type rowsFor struct {
+	tab, history, snippets int
+	query                  string
+	version                int
+}
+
+// refreshRows makes the rows again if what they show changed since the last
+// frame; a frame where only the pointer moved keeps them.
+func (a *app) refreshRows() {
+	k := rowsFor{a.tab, len(a.store.History), len(a.store.Snippets), a.query, a.version}
+	if k == a.rowsMade {
+		return
+	}
+	a.refresh()
+}
+
 func (a *app) refresh() {
+	a.rowsMade = rowsFor{a.tab, len(a.store.History), len(a.store.Snippets), a.query, a.version}
 	if a.tab == tabSnippets {
 		a.rows = matching(a.store.Snippets, a.query)
 	} else {
@@ -178,7 +200,7 @@ func (a *app) hide() {
 		b := a.win.Bounds()
 		if !a.store.HasLast || a.store.LastX != b.X || a.store.LastY != b.Y {
 			a.store.LastX, a.store.LastY, a.store.HasLast = b.X, b.Y, true
-			saveStore(a.path, a.store)
+			a.save()
 		}
 	}
 	a.hideCard()
@@ -198,12 +220,20 @@ func (a *app) clearHistory() {
 	a.store.History = kept
 	a.confirmClear = false
 	a.hideCard()
-	saveStore(a.path, a.store)
+	a.save()
 	a.pruneImages()
 	a.refresh()
 	a.resizePanel()
 	a.notice = fmt.Sprintf("已清空 %d 条历史", n)
 	a.invalidate()
+}
+
+// save writes the store, after a change to it.
+func (a *app) save() {
+	a.version++
+	if err := saveStore(a.path, a.store); err != nil {
+		log.Printf("save: %v", err)
+	}
 }
 
 func (a *app) invalidate() {
@@ -311,7 +341,7 @@ func (a *app) keepSelected() {
 	}
 	// The count on the snippets tab says it was kept: no notice is needed.
 	if keepItem(&a.store, a.rows[a.selected], time.Now()) {
-		saveStore(a.path, a.store)
+		a.save()
 	}
 	if a.ctx != nil {
 		a.ctx.Invalidate()
@@ -333,7 +363,7 @@ func (a *app) remove(id string) {
 	} else {
 		a.store.History = removeID(a.store.History, id)
 	}
-	saveStore(a.path, a.store)
+	a.save()
 	a.pruneImages()
 	a.hideCard()
 	a.lastHoverID = ""
@@ -355,7 +385,7 @@ func (a *app) togglePin(id string) {
 			a.store.History[i].Pinned = !a.store.History[i].Pinned
 		}
 	}
-	saveStore(a.path, a.store)
+	a.save()
 	a.refresh()
 	a.selectID(id)
 	a.ensureVisible = true
@@ -376,7 +406,7 @@ func (a *app) moveSnippet(d int) {
 	xs[a.selected], xs[to] = xs[to], xs[a.selected]
 	a.selected = to
 	a.ensureVisible = true
-	saveStore(a.path, a.store)
+	a.save()
 	a.refresh()
 	a.invalidate()
 }
@@ -388,7 +418,7 @@ func (a *app) reorder(rows []int, to int) {
 	}
 	id := a.store.Snippets[rows[0]].ID
 	a.store.Snippets = moveRows(a.store.Snippets, rows, to)
-	saveStore(a.path, a.store)
+	a.save()
 	a.refresh()
 	a.selectID(id)
 	a.invalidate()
@@ -415,7 +445,7 @@ func (a *app) toggleHistory() {
 	if !a.store.HistoryEnabled {
 		a.store.History = nil
 	}
-	saveStore(a.path, a.store)
+	a.save()
 	a.refresh()
 	if a.ctx != nil {
 		a.ctx.Invalidate()
@@ -423,7 +453,7 @@ func (a *app) toggleHistory() {
 }
 func (a *app) view(c *ui.Context) {
 	a.ctx = c
-	a.refresh()
+	a.refreshRows()
 	t := c.Theme()
 	// The keys are asked at the window's level: the search field takes the
 	// arrows and Escape for itself, and would leave them unhandled.
@@ -571,14 +601,14 @@ func (a *app) view(c *ui.Context) {
 						if a.tab == tabHistory {
 							// A copy has no title of its own: its text is what
 							// tells it apart.
-							ui.Text(c, oneLine(x.Body)).MaxLines(1)
+							ui.Text(c, rowLine(x.Body)).MaxLines(1)
 							if n := strings.Count(strings.TrimSpace(x.Body), "\n"); n > 0 {
 								ui.Text(c, fmt.Sprintf("%d 行", n+1)).FontSize(11).TextColor(t.TextMuted)
 							}
 							return
 						}
 						a.snippetTitle(c, x)
-						ui.Text(c, oneLine(x.Body)).TextColor(t.TextMuted).MaxLines(1)
+						ui.Text(c, rowLine(x.Body)).TextColor(t.TextMuted).MaxLines(1)
 					})
 					chosen := i == a.selected && a.renaming == ""
 					ui.Row(c).Gap(2).Width(actionsWidth).Shrink(0).Justify(ui.End).AlignItems(ui.Center).Children(func() {
@@ -750,7 +780,7 @@ func (a *app) commitRename() {
 		}
 		a.store.Snippets[i].Title = title
 	}
-	saveStore(a.path, a.store)
+	a.save()
 	a.refresh()
 	a.wantFocus = true // back to the search field
 }
@@ -810,7 +840,7 @@ func (a *app) delayChoice() int {
 
 // settingsChanged keeps the settings and shows them on the panel.
 func (a *app) settingsChanged() {
-	saveStore(a.path, a.store)
+	a.save()
 	a.refresh()
 	a.invalidate()
 }
@@ -1026,7 +1056,7 @@ func main() {
 			}
 			if changed {
 				a.pruneImages()
-				saveStore(a.path, a.store)
+				a.save()
 				a.refresh()
 				if a.ctx != nil {
 					a.ctx.Invalidate()
@@ -1042,7 +1072,7 @@ func main() {
 			a.offClipboard()
 		}
 		mygo.GlobalShortcut.UnregisterAll()
-		saveStore(a.path, a.store)
+		a.save()
 	})
 	mygo.App.Run()
 }
@@ -1121,7 +1151,11 @@ func (a *app) drawCard(c *ui.Context) {
 						}
 						return
 					}
-					ui.Text(c, x.Body).FontSize(12.5).LineHeight(1.4).Selectable()
+					body, cut := previewText(x.Body)
+					ui.Text(c, body).FontSize(12.5).LineHeight(1.4).Selectable()
+					if cut {
+						ui.Text(c, "…… 预览只显示开头，复制后可得到全文").FontSize(11).TextColor(t.TextMuted)
+					}
 				})
 			})
 		a.cardHovered = card.Hovered()
@@ -1176,8 +1210,12 @@ func (a *app) thumb(name string) *ui.Bitmap {
 	return a.loadBitmap(&a.thumbs, name, 128)
 }
 
-// picture is a picture as the card shows it.
+// picture is a picture as the card shows it. A picture of the card is up to
+// 4 MB decoded: only the one the card shows is kept.
 func (a *app) picture(name string) *ui.Bitmap {
+	if _, ok := a.pictures[name]; !ok {
+		a.pictures = nil
+	}
 	return a.loadBitmap(&a.pictures, name, 1024)
 }
 
@@ -1227,6 +1265,31 @@ func ago(d time.Duration) string {
 		return fmt.Sprintf("%d 小时前", int(d.Hours()))
 	}
 	return fmt.Sprintf("%d 天前", int(d.Hours()/24))
+}
+
+// rowLine is the start of a text folded onto one line, as a row shows it:
+// a row shows one line, and laying out a whole long copy, a log of
+// megabytes, to show its start would take the frame.
+func rowLine(s string) string { return oneLine(head(s, 400)) }
+
+// previewMax is as much of a text as the card lays out.
+const previewMax = 20000
+
+// previewText is the start of a text the card shows, and whether it is cut.
+func previewText(s string) (string, bool) {
+	h := head(s, previewMax)
+	return h, len(h) < len(s)
+}
+
+// head is at most the first n bytes of s, cut between runes.
+func head(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	for n > 0 && !utf8.RuneStart(s[n]) {
+		n--
+	}
+	return s[:n]
 }
 
 // oneLine folds a text onto one line for a row.
