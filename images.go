@@ -68,14 +68,26 @@ func (a *app) makeThumb(name string, data []byte) {
 	if png.Encode(&buf, shrinkImage(src, thumbSide)) != nil {
 		return
 	}
-	// Written beside its name and moved onto it, so that a frame reading the
-	// small copy never finds half of one.
-	tmp := a.thumbPath(name) + ".tmp"
-	if os.WriteFile(tmp, buf.Bytes(), 0644) != nil {
+	// Written in a file of its own and moved onto the name: a frame reading
+	// the small copy never finds half of one, and two of them being made at
+	// once, as a copy and a frame of an older picture can be, never write in
+	// the same one.
+	p := a.thumbPath(name)
+	f, err := os.CreateTemp(filepath.Dir(p), filepath.Base(p)+".*.tmp")
+	if err != nil {
 		return
 	}
-	if os.Rename(tmp, a.thumbPath(name)) != nil {
-		os.Remove(tmp)
+	if _, err := f.Write(buf.Bytes()); err != nil {
+		f.Close()
+		os.Remove(f.Name())
+		return
+	}
+	if f.Close() != nil {
+		os.Remove(f.Name())
+		return
+	}
+	if os.Rename(f.Name(), p) != nil {
+		os.Remove(f.Name())
 	}
 }
 

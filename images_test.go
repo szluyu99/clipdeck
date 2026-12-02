@@ -6,6 +6,7 @@ import (
 	"image/color"
 	"image/png"
 	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -52,8 +53,8 @@ func TestSmallCopyIsKeptAndPruned(t *testing.T) {
 	if b := img.Bounds(); b.Dx() != 128 || b.Dy() != 64 {
 		t.Errorf("the small copy is %v, want 128 by 64", b)
 	}
-	if _, err := os.Stat(a.thumbPath(name) + ".tmp"); !os.IsNotExist(err) {
-		t.Error("the temporary file of the small copy stayed")
+	if left, _ := filepath.Glob(a.thumbPath(name) + "*.tmp"); len(left) > 0 {
+		t.Errorf("the temporary file of the small copy stayed: %v", left)
 	}
 
 	// A history that uses the picture keeps both files through a prune.
