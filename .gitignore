@@ -1,4 +1,5 @@
 /clipdeck
+/clipdeck.test
 /dist/
 .DS_Store
 *.test

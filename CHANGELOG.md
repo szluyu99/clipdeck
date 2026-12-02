@@ -1,0 +1,90 @@
+# What changed
+
+Every release is a tag; the packages are on the
+[releases page](https://github.com/szluyu99/clipdeck/releases). This file says what a version means
+when it comes up in an update prompt.
+
+## 0.6.0
+
+The first version to call itself a product rather than a prototype.
+
+- **An icon**, so it is not the blank page macOS draws for an unsigned binary: a stack of cards on
+  a teal-to-indigo square, at every size macOS asks for.
+- **Documentation in both languages**: [README.md](README.md) in English,
+  [README.zh-CN.md](README.zh-CN.md) in Chinese, and [CONTRIBUTING.md](CONTRIBUTING.md) for anyone
+  who wants to change it.
+- **`--help`-like metadata**: a description, a licence, a publisher and a homepage in `mygo.json`,
+  which go into the bundle and the Linux packages.
+- Nothing about how the app works has changed since 0.5.1.
+
+## 0.5.1
+
+- **A frame of the open panel is twelve times cheaper**: 3.9 ms → 0.32 ms, and 1154 allocations →
+  49. Each row carried a colour transition, which laid the row out again on every frame for a
+  background that changes only when the choice moves; now only the two rows whose colour is
+  changing animate. The panel's fixed words are said once per language rather than once per row.
+
+## 0.5.0
+
+- **The code is split by what it does.** `main.go` went from 1574 lines to 133; the parts are in
+  files named after them.
+- **Chinese and English**, from catalogs in `locales/`, with a language row in the settings.
+- A row's text and age are worked out when the list changes rather than on every frame.
+
+## 0.4.3
+
+- The preview card covers the rows at the right of the panel, and pointing at it no longer chose
+  the row underneath it. Moving to another row puts the card away at once.
+
+## 0.4.2
+
+- The copy sound rings for a copy taken into the history from another app, not only for one made
+  from the panel; a copy the app itself made does not ring twice.
+
+## 0.4.1
+
+- **Fixed: every panel shortcut stopped working.** The check that kept the panel's keys away from a
+  window that had just closed asked whether the panel had the focus, which a panel that floats above
+  other apps never has.
+- The settings window is no longer behind the panel, which floats above every window: the panel
+  goes while the settings show, and comes back where it was.
+- A snippet is edited in the panel itself (⌘E), not in a window over it, and Escape reaches the
+  editor before the fields do.
+- The copy's sound is the system's alert rather than AppKit's beep, which is silent when the app is
+  not in front — as it is when the panel closes behind a copy.
+
+## 0.4.0
+
+- The settings no longer close the panel.
+- Snippets are edited with ⌘E: title and text together.
+- Enter can paste into the app the panel was opened over, with ⌘↩ for the other action.
+- The panel can be resized and remembers its size.
+- A row of snippets shows how old it is, where it used to show a marker from the data file.
+
+## 0.3.1
+
+- The occupancy numbers are gone: a settings group, a timer and a file per platform to read the
+  memory of the process, for numbers nobody used. The app requires `mygo` and nothing else.
+- Pictures, their small copies and the caches are in `images.go`; a picture's small copy is made
+  without `golang.org/x/image` (134 KB off the binary).
+- The store is written beside its name and moved onto it.
+
+## 0.3.0
+
+- Settings moved out of the panel into a window of their own.
+- **Fixed: Escape while recording a shortcut closed the settings**, and the shortcut could not be
+  taken back to the default.
+- A menu bar icon, on by default and a switch in the settings.
+- Buttons keep their words: a control that ran out of room used to show "清空…".
+
+## 0.2.0
+
+- Pictures in the history, with small copies for the rows.
+- The preview card is pinned beside the row, scrolls, and stays when the pointer goes onto it.
+- Every row is numbered, and ⌘N on the chosen row copies it.
+- A release workflow for all three platforms.
+
+## 0.1.0
+
+The first version: clipboard history, snippets, search, a global shortcut, and a panel that opens
+where you want it.

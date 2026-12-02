@@ -1,113 +1,148 @@
 # ClipDeck
 
-ClipDeck 是 macOS 上的剪贴板历史和片段工具，用 [MyGo](https://github.com/egoist/mygo) 的原生 UI 写成。它参考了 Maccy 的核心用法：按快捷键唤出面板，搜索后复制。整个程序是一个纯 Go 的单文件应用，没有用 cgo。
+[![Release](https://img.shields.io/github/v/release/szluyu99/clipdeck?label=release)](https://github.com/szluyu99/clipdeck/releases)
+[![Go](https://img.shields.io/badge/Go-1.27+-00ADD8?logo=go)](https://go.dev)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-## 功能
+Clipboard history and snippets for macOS, drawn by [MyGo](https://github.com/egoist/mygo)'s native UI.
+Press a shortcut, search what you copied, press Enter. One Go binary, no cgo, no Electron.
 
-- **剪贴板历史**：自动记录复制过的文本和图片，最多 100 条。历史条目可以置顶，置顶的条目不会被自动淘汰，也不会被「清空历史」删掉。
-- **片段**：常用文本可以长期保存。按 ⌘E（或行尾的笔）面板就地变成编辑器，标题和正文一起改，⌘S 保存、Esc 取消；可以拖动排序，也可以用按钮或快捷键排序。
-- **搜索**：按标题、正文和标签搜索。
-- **悬浮预览**：只有条目显示不全时才出现，比如多行文本、超出一行的长文本、图片。鼠标停一会儿，面板右侧显示完整内容或原图；鼠标可以移到预览上滚动查看。等待时间可以在设置里调整。
-- **出现位置**：可选屏幕上方、屏幕中间、屏幕下方、跟随鼠标，或者上次的位置。面板空白处都可以拖动。
-- **钉住**：点面板右上角的图钉，点别的地方面板也不会收起，复制后也保留。
-- **菜单栏图标**：菜单栏有一个剪贴板图标，点开能显示面板、进设置、退出；快捷键万一被别的应用占住，也能从这里打开面板。可以在设置里关掉。
-- **设置**：可以自定义唤起快捷键（按 Esc 取消，按「恢复默认」拿回 ⌘⇧Space）、最多保存多少条历史、开机启动、是否显示菜单栏图标、按回车是只复制还是复制并粘贴、复制音效。
-- **面板与设置不打架**：打开设置时面板先收起（它是浮在所有窗口之上的，留着会挡住设置），设置关掉后面板原位回来，搜索框接着能用。
-- **复制方式**：单击复制或双击复制；复制后可以选择关闭面板，也可以保持打开。
-- **粘贴到刚才的应用**（可选）：回车直接把内容粘到唤起面板之前的那个应用里，省一次 ⌘V；需要系统「辅助功能」权限。面板底部一直写着回车会做什么，另一个动作是 ⌘⏎。
-- **面板可以缩放**：宽高都能拖，最窄 420 点（再窄行就挤了），大小会记住。
+**[中文文档](README.zh-CN.md)**
 
-## 快捷键
+<!-- TODO(screenshot): a still of the panel with the hover preview open -->
 
-| 操作 | 快捷键 |
+## What it does
+
+- **Clipboard history** — text and pictures are recorded as you copy them, up to a limit you set
+  (100 by default). An item can be pinned, and pinned items are never trimmed nor cleared.
+- **Snippets** — lines you keep to use again. Press ⌘E (or the pen at the end of a row) and the
+  panel becomes an editor: title and text together, ⌘S to save, Esc to put it away. Drag to
+  reorder, or move with ⌘[ and ⌘].
+- **Search** — across titles and text; ⌘F puts the caret back in the field.
+- **Preview on hover** — only when a row does not show all of it: several lines, a line cut short,
+  a picture. The card opens beside the row and can be scrolled; the delay is a setting.
+- **Where it opens** — top, middle or bottom of the screen, at the pointer, or where you last
+  dragged it. Drag any blank part of the panel to move it; drag its edge to resize it.
+- **The panel says what Enter does** — "⏎ Copy · ⌘⏎ Copy and paste" in its footer, which follows
+  the setting; ⌘⏎ always does the other of the two.
+- **Paste into the app you came from** (optional) — Enter pastes as well as copies, saving a ⌘V.
+  Needs the Accessibility permission; the panel says why if the paste did not land.
+- **A sound for a copy**, so a panel that closes behind it is heard as well as seen.
+- **Menu bar icon** — opens the panel, the settings, and the way out. The way in when another app
+  holds your shortcut.
+- **Two languages** — Chinese and English, following the system or chosen in the settings.
+
+## Install
+
+Download from [Releases](https://github.com/szluyu99/clipdeck/releases):
+
+| Platform | File |
 |---|---|
-| 唤出 / 收起面板 | ⌘⇧Space（可在设置里改） |
-| 复制 / 复制并粘贴 | ⏎（按设置在两者之间选一个） |
-| 另一个动作 | ⌘⏎ |
-| 编辑片段（面板就地变编辑器） | ⌘E / ⌘R |
-| 菜单栏图标 | 点一下打开菜单，可以显示面板（可在设置里关掉） |
-| 收起面板 | Esc / ⌘W |
-| 移动选中项 | ↑ / ↓ |
-| 选中第 N 行（已选中时再按一次即复制） | ⌘1 – ⌘9 |
-| 复制选中项 | Enter |
-| 切换历史 / 片段 | Tab |
-| 回到搜索框 | ⌘F |
-| 收藏历史条目为片段 | ⌘S |
-| 置顶 / 取消置顶（历史） | ⌘P |
-| 删除 | ⌘D |
-| 片段上移 / 下移 | ⌘[ / ⌘] |
-| 设置 | ⌘, |
+| macOS (Intel and Apple silicon) | `clipdeck-<version>.dmg` |
+| Windows | `clipdeck-setup-<version>-<arch>.exe`, or `ClipDeck-portable-<arch>.exe` |
+| Linux | `.deb`, `.rpm`, `.tar.gz` |
 
-## 数据
+The app is not signed. On first open macOS asks you to right-click → Open, or run
+`xattr -cr /Applications/ClipDeck.app`. Windows shows a SmartScreen prompt: "More info" → "Run
+anyway". **Windows and Linux builds are cross-compiled and have not been tried on real machines**;
+macOS is the platform this was written for.
 
-所有数据只存在本机：`~/Library/Application Support/ClipDeck/snippets.json`，图片存在同目录的 `images/` 下。设置里可以直接打开这个文件夹。每张图片旁边有一份 128 像素的小图（`<名字>.png.small`），列表和缩略图读这份小图，不用每次把原图解码一遍。
+Setting it up: launch it once, then press your shortcut (⌘⇧Space unless you changed it). The app
+stays in the menu bar and records what you copy from then on.
 
-## 开发
+## Shortcuts
 
-需要 Go 1.27 及以上版本。
+Every shortcut below the first can be changed or reached with the pointer; only the first is the
+way in.
+
+| What | Keys |
+|---|---|
+| Show or put away the panel | ⌘⇧Space (a setting) |
+| Copy, or copy and paste | ⏎ (whichever the settings choose) |
+| The other of those two | ⌘⏎ |
+| Edit a snippet in the panel | ⌘E or ⌘R |
+| Put the panel away | Esc or ⌘W |
+| Move the choice | ↑ / ↓ |
+| Choose row N; press again to copy it | ⌘1 – ⌘9 |
+| Switch between history and snippets | Tab |
+| Back to the search field | ⌘F |
+| Keep a copy as a snippet | ⌘S |
+| Pin or unpin (history) | ⌘P |
+| Delete | ⌘D |
+| Move a snippet up or down | ⌘[ / ⌘] |
+| Settings | ⌘, |
+
+## Where your data lives
+
+Everything stays on this machine:
+`~/Library/Application Support/ClipDeck/snippets.json`, with pictures in `images/` beside it. The
+settings open that folder for you.
+
+Each picture keeps a 128-pixel copy beside it (`<name>.png.small`) which is what the rows draw, so a
+row never decodes a screenshot to show a thumbnail. The store is written beside its name and moved
+onto it, so a crash mid-copy cannot leave half a file that reads as no history at all.
+
+## How it is built
+
+Go 1.27 or later.
 
 ```bash
-go test ./...
-go run .
+go test ./...          # unit tests, headless: the panel is built by ui.NewTester
+go run .                # run it from source
 ```
 
-打包用的 MyGo 命令行工具已在 `go.mod` 里锁定版本，不用另外安装：
+The MyGo CLI is pinned in `go.mod` as a Go tool, so there is nothing to install:
 
 ```bash
-go tool mygo build                      # 本机平台，产物在 dist/
+go tool mygo build                       # this platform, into dist/
 go tool mygo build -platform darwin/universal,windows/amd64,linux/amd64
-go test -bench . -run xxx               # 性能基准：满 100 条历史时的一帧、搜索、记录一次复制
+go test -bench . -run xxx                # a frame of a full panel, a search, a recorded copy
+go tool mygo generate .                  # after changing a catalog
 ```
 
-## 下载与发版
+### Layout of the code
 
-打包好的安装包在 [Releases](https://github.com/szluyu99/clipdeck/releases)：
-
-| 平台 | 文件 |
+| File | What it holds |
 |---|---|
-| macOS（Intel 和 Apple 芯片通用） | `clipdeck-<版本>.dmg` |
-| Windows | `clipdeck-setup-<版本>-<架构>.exe` 安装版，`ClipDeck-portable-<架构>.exe` 免安装版 |
-| Linux | `.deb`、`.rpm`、`.tar.gz` |
+| [main.go](main.go) | the entry point, the app's fields, startup |
+| [panel.go](panel.go) | the panel's window, where it opens, its size, show and hide |
+| [view.go](view.go) | what the panel draws: tabs, rows, the footer |
+| [rows.go](rows.go) | the list: filtering, refreshing, the one line a row shows, ages |
+| [card.go](card.go) | the preview card |
+| [copy.go](copy.go) | copying, pasting, the sound |
+| [store.go](store.go) | reading and writing the store, clearing, the shortcut |
+| [settings.go](settings.go) | the settings window |
+| [editor.go](editor.go) | the snippet editor, in the panel |
+| [images.go](images.go) | pictures, their small copies, pruning |
+| [hotkey.go](hotkey.go) | shortcuts: reading them, writing them out |
+| [menubar.go](menubar.go) | the menu bar icon |
+| [language.go](language.go) | the language picker |
+| [labels.go](labels.go) | the panel's words, said once per language |
+| `sound_*.go`, `paste_*.go` | per platform: the system's alert, typing into another app |
 
-应用没有签名：macOS 第一次打开时要右键点"打开"，或者执行 `xattr -cr /Applications/ClipDeck.app`；Windows 会弹出 SmartScreen 提示，点"仍要运行"。Windows 和 Linux 版还没在真机上测过，属于实验版本。
+### Languages
 
-发新版本的步骤：改 `mygo.json` 里的 `version`，提交，然后推送同名 tag。
+The interface's words live in [locales/](locales/): one ARB-style JSON per language,
+[zh-Hans.json](locales/zh-Hans.json) (the source) and [en.json](locales/en.json). Change a wording
+in those files, then `go tool mygo generate .` writes `locales/catalog_gen.go`, whose accessors are
+committed so that `go build` and `go test` need no tool.
+
+A message with no arguments is cached by the catalog; one with arguments is formatted each time, so
+the panel says the fixed words once per language rather than once per row (see
+[labels.go](labels.go)).
+
+## Releasing
+
+Bump `version` in [mygo.json](mygo.json), commit, then push a tag of the same name:
 
 ```bash
-git tag v0.2.0 && git push origin v0.2.0
+git tag v0.5.1 && git push origin v0.5.1
 ```
 
-[`.github/workflows/release.yml`](.github/workflows/release.yml) 先跑测试，再同时打包三个平台，上传到这个 tag 的 Release 并发布。在 Actions 页面手动运行这个工作流时，只打包不发布，产物可以在运行记录里下载。
+[`.github/workflows/release.yml`](.github/workflows/release.yml) runs the tests, then builds all
+three platforms at once and uploads the packages to that tag's release. Run by hand, it builds
+without publishing, and the packages are in the run's artifacts.
 
-## 许可
+## Licence
 
-MIT
-
-## 多语言
-
-界面文字都在 [locales/](locales/) 下，每种语言一个 ARB 风格的 JSON：[zh-Hans.json](locales/zh-Hans.json)（源语言）和 [en.json](locales/en.json)。改文案只改这两个文件，`locales/catalog_gen.go` 是 `go tool mygo generate .` 生成的访问器，跟着一起提交。
-
-设置里的「语言」可以选「跟随系统」、简体中文或 English，选择会记住；也可以用 `MYGO_LOCALE=en` 只对一次运行生效。整个应用一起切换，包括 MyGo 提供的菜单和控件。
-
-```bash
-go tool mygo generate .   # 改过 JSON 之后重新生成
-```
-
-## 代码结构
-
-| 文件 | 内容 |
-|---|---|
-| [main.go](main.go) | 程序入口、`app` 的字段、启动流程 |
-| [panel.go](panel.go) | 面板的窗口、出现位置、尺寸、显示与收起 |
-| [view.go](view.go) | 面板的画面：标签页、列表行、底栏 |
-| [rows.go](rows.go) | 列表的数据：过滤、刷新、折叠成一行、相对时间 |
-| [card.go](card.go) | 悬浮预览卡片 |
-| [copy.go](copy.go) | 复制、粘贴、音效 |
-| [store.go](store.go) | 读写配置、清空历史、快捷键注册 |
-| [settings.go](settings.go) | 设置窗口 |
-| [editor.go](editor.go) | 面板内的片段编辑器 |
-| [images.go](images.go) | 图片、缩略图、清理 |
-| [hotkey.go](hotkey.go) | 快捷键的组合与显示 |
-| [menubar.go](menubar.go) | 菜单栏图标 |
-| [language.go](language.go) | 语言选择 |
-| `sound_*.go` `paste_*.go` | 按平台分开：系统提示音、向别的应用粘贴 |
+MIT. [MyGo](https://github.com/egoist/mygo) is MIT too.
