@@ -112,6 +112,9 @@ func main() {
 	// Updates, checked in the background once a day and offered in a window of
 	// native UI, as the rest of the app is.
 	mygo.Use(native.Plugin)
+	// A directory of files to read updates from, in place of the releases, for
+	// trying the whole way without publishing one.
+	useLocalFeed()
 	// One ClipDeck at a time. A second launch hands its command line to the
 	// first and exits, rather than running beside it: two instances record every
 	// copy twice, and each fights the other for the global shortcut, so the

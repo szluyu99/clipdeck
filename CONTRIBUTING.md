@@ -76,6 +76,26 @@ matching secret: losing it strands them, and anyone who has it can ship code to 
 notes an update shows are the version's section of [CHANGELOG.md](CHANGELOG.md), which is why a
 version needs its `## x.y.z` section before it is tagged.
 
+### Trying an update without publishing one
+
+The whole update path — the check, the window, the notes, the download, the signature, the
+relaunch — runs against a directory instead of the releases when `CLIPDECK_UPDATE_FEED` names one:
+
+```sh
+MYGO_UPDATER_PRIVATE_KEY="$(cat ~/Library/Application\ Support/mygo/update-keys/mygo-update.key)" \
+  go tool mygo build -skip-dmg -o /tmp/feed          # a build with signed update files
+CLIPDECK_UPDATE_FEED=/tmp/feed/darwin-arm64 \
+  ./dist/darwin-arm64/ClipDeck.app/Contents/MacOS/ClipDeck
+```
+
+Raise `version` in the manifest the build wrote (`/tmp/feed/darwin-arm64/update-darwin-arm64.json`)
+and "Check for Updates…" offers that version, with its notes, as it would offer a release. Change
+the notes in `CHANGELOG.md` to see different ones.
+
+The manifest is named for the platform the app was built for, which the app works out for itself: a
+universal macOS app asks for `darwin-universal`, a build of one architecture for its own. Set
+`CLIPDECK_UPDATE_TARGET` to say otherwise.
+
 ## Licence
 
 By contributing you agree your work is under the [MIT licence](LICENSE).
