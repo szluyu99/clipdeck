@@ -1,0 +1,49 @@
+package main
+
+import (
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+)
+
+const longBody = "第一行很长的内容 alpha beta gamma\n第二行 delta epsilon\n第三行 zeta eta theta 结尾标记XYZ"
+
+func testApp(t *testing.T) *app {
+	t.Helper()
+	now := time.Now()
+	a := &app{path: filepath.Join(t.TempDir(), "s.json")}
+	a.store = Store{
+		History: []Snippet{
+			{ID: "h1", Title: "剪贴板历史一", Body: longBody, Updated: now},
+			{ID: "h2", Title: "剪贴板历史二", Body: "第二条", Updated: now.Add(-time.Minute)},
+			{ID: "h3", Title: "剪贴板历史三", Body: "第三条", Updated: now.Add(-2 * time.Minute)},
+		},
+		Snippets: []Snippet{{ID: "s1", Title: "Git status", Body: "git status --short", Updated: now.Add(-time.Hour)}},
+	}
+	a.inlineThumbs = true // no frame waits for a picture's small copy
+	a.write = func(text string) error { a.copied = text; return nil }
+	a.refresh()
+	return a
+}
+
+// cardShown reports whether the hover card shows: it alone keeps the line
+// breaks of the text, where the row folds it onto one line.
+// cardShown reports whether the card is up, by the copy it holds rather than
+// by the words drawn: the rows draw two lines of a copy of several lines now,
+// so a second line in the panel is no longer the card's alone.
+func cardShown(a *app) bool { return a.cardItem.ID != "" }
+
+func hover(t *testing.T, tt *ui.Tester, title string) {
+	t.Helper()
+	r, ok := tt.Find(title)
+	if !ok {
+		t.Fatalf("row %q missing: %q", title, tt.Texts())
+	}
+	tt.Move(r.X+r.W/2, r.Y+r.H/2)
+	tt.Frame()
+	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
+}
