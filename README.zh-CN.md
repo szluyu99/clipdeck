@@ -9,8 +9,6 @@ macOS 上的剪贴板历史和片段工具，用 [MyGo](https://github.com/egois
 
 **[English](README.md)**
 
-<!-- TODO(screenshot)：面板带悬浮预览的截图 -->
-
 ## 它做什么
 
 - **剪贴板历史**：复制过的文本和图片自动记录，上限自己定（默认 100 条）。条目可以置顶，

@@ -9,8 +9,6 @@ Press a shortcut, search what you copied, press Enter. One Go binary, no cgo, no
 
 **[中文文档](README.zh-CN.md)**
 
-<!-- TODO(screenshot): a still of the panel with the hover preview open -->
-
 ## What it does
 
 - **Clipboard history** — text and pictures are recorded as you copy them, up to a limit you set
