@@ -17,7 +17,9 @@ type app struct {
 	store         Store
 	rows          []Snippet
 	query         string
-	tab           int // tabHistory or tabSnippets
+	tab           int  // tabHistory or tabSnippets
+	kind          int  // filterAll, filterText or filterImages
+	bothKinds     bool // the list holds text and pictures both, so the filter says something
 	selected      int
 	ctx           *ui.Context
 	path          string

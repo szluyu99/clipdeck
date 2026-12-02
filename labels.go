@@ -22,6 +22,7 @@ type labels struct {
 	cardPicture, cardCut                    string
 	editorTitle, save, cancel, editHint     string
 	fieldTitle, fieldBody                   string
+	filterHint                              string
 }
 
 // said returns the words of the panel in the language it shows, saying them
@@ -60,6 +61,7 @@ func (a *app) said(c *ui.Context) *labels {
 		editHint:      locales.EditHint(),
 		fieldTitle:    locales.FieldTitle(),
 		fieldBody:     locales.FieldBody(),
+		filterHint:    locales.FilterHint(),
 	}
 	return &a.labels
 }

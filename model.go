@@ -127,17 +127,16 @@ func saveStore(path string, s Store) error {
 	return nil
 }
 
-// filterSnippets keeps the items matching q, the pinned first, then latest
-// first.
-func filterSnippets(xs []Snippet, q string) []Snippet {
-	out := matching(xs, q)
-	sort.SliceStable(out, func(i, j int) bool {
-		if out[i].Pinned != out[j].Pinned {
-			return out[i].Pinned
+// sortHistory puts a history in the order it shows: the pinned first, then the
+// latest first.
+func sortHistory(xs []Snippet) []Snippet {
+	sort.SliceStable(xs, func(i, j int) bool {
+		if xs[i].Pinned != xs[j].Pinned {
+			return xs[i].Pinned
 		}
-		return out[i].Updated.After(out[j].Updated)
+		return xs[i].Updated.After(xs[j].Updated)
 	})
-	return out
+	return xs
 }
 
 // removeID takes the item id out of xs.

@@ -13,13 +13,14 @@ import (
 type rowsFor struct {
 	tab, history, snippets int
 	query                  string
+	kind                   int
 	version                int
 }
 
 // refreshRows makes the rows again if what they show changed since the last
 // frame; a frame where only the pointer moved keeps them.
 func (a *app) refreshRows() {
-	k := rowsFor{a.tab, len(a.store.History), len(a.store.Snippets), a.query, a.version}
+	k := rowsFor{a.tab, len(a.store.History), len(a.store.Snippets), a.query, a.kind, a.version}
 	if k == a.rowsMade {
 		return
 	}
@@ -27,11 +28,19 @@ func (a *app) refreshRows() {
 }
 
 func (a *app) refresh() {
-	a.rowsMade = rowsFor{a.tab, len(a.store.History), len(a.store.Snippets), a.query, a.version}
+	a.rowsMade = rowsFor{a.tab, len(a.store.History), len(a.store.Snippets), a.query, a.kind, a.version}
+	list := a.store.History
 	if a.tab == tabSnippets {
-		a.rows = matching(a.store.Snippets, a.query)
+		list = a.store.Snippets
+	}
+	// The filter is worth showing only when the list it filters holds both
+	// kinds: one kind alone shows the same rows whichever is chosen.
+	a.bothKinds = hasBothKinds(list)
+	kept := filterByKind(list, a.query, a.kind)
+	if a.tab == tabSnippets {
+		a.rows = kept
 	} else {
-		a.rows = filterSnippets(a.store.History, a.query)
+		a.rows = sortHistory(kept)
 	}
 	if len(a.rows) == 0 {
 		a.selected = -1
@@ -293,3 +302,17 @@ func head(s string, n int) string {
 
 // oneLine folds a text onto one line for a row.
 func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
+
+// numberWidth is the width a row's number takes at 11 points: about six points
+// a digit, and a little more than a short number needs so that the rows keep
+// their text in one line as the list grows into three digits.
+func numberWidth(n int) int {
+	switch {
+	case n < 10:
+		return 20
+	case n < 100:
+		return 26
+	default:
+		return 32
+	}
+}

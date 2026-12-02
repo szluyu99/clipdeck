@@ -1,0 +1,142 @@
+package main
+
+import (
+	"github.com/egoist/mygo/ui"
+
+	"github.com/szluyu99/clipdeck/locales"
+)
+
+// What a list shows of a copy: both kinds, the text alone, or the pictures
+// alone. A clipboard history with a few screenshots among a hundred lines of
+// text is hard to look through for the picture you want, and the other way
+// round too.
+const (
+	filterAll = iota
+	filterText
+	filterImages
+)
+
+var filterKinds = []int{filterAll, filterText, filterImages}
+
+// keepKind reports whether x is of the kind the filter asks for.
+func keepKind(x Snippet, kind int) bool {
+	switch kind {
+	case filterText:
+		return x.Image == ""
+	case filterImages:
+		return x.Image != ""
+	}
+	return true
+}
+
+// filterByKind keeps the items of the kind and matching the query.
+func filterByKind(xs []Snippet, q string, kind int) []Snippet {
+	out := matching(xs, q)
+	if kind == filterAll {
+		return out
+	}
+	kept := out[:0]
+	for _, x := range out {
+		if keepKind(x, kind) {
+			kept = append(kept, x)
+		}
+	}
+	return kept
+}
+
+// hasBothKinds reports whether xs holds text and pictures both, which is when
+// the filter has anything to say: a list of one kind alone shows the same rows
+// whichever kind is chosen.
+func hasBothKinds(xs []Snippet) bool {
+	text, image := false, false
+	for _, x := range xs {
+		if x.Image != "" {
+			image = true
+		} else if x.Body != "" {
+			text = true
+		}
+		if text && image {
+			return true
+		}
+	}
+	return false
+}
+
+// filterLabels names the kinds, in the language the app shows.
+func filterLabels() []string {
+	return []string{locales.FilterAll(), locales.FilterText(), locales.FilterImages()}
+}
+
+// filterChoice is the index of the kind chosen, for ui.Segmented.
+func (a *app) filterChoice() int {
+	for i, k := range filterKinds {
+		if k == a.kind {
+			return i
+		}
+	}
+	return 0
+}
+
+// setFilterChoice takes the index a segmented control reports.
+func (a *app) setFilterChoice(choice int) {
+	if choice < 0 || choice >= len(filterKinds) {
+		return
+	}
+	a.kind = filterKinds[choice]
+	a.selected = 0
+	a.hideCard()
+	a.refresh()
+	a.resizePanel()
+	a.invalidate()
+}
+
+// filterBar shows the kinds when the list holds both, as plain click targets:
+// arrow keys must keep moving the choice in the list, not move a control.
+func (a *app) filterBar(c *ui.Context, said *labels) {
+	if !a.bothKinds {
+		return
+	}
+	t := c.Theme()
+	ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
+		labels := filterLabels()
+		for i, k := range filterKinds {
+			kind := k
+			// A box with a label of its own, not bare text: the surface tells
+			// assistive technology which text is a target, and a text that is
+			// only draggable is one nobody can press from a reader.
+			box := ui.Box(c).Height(20).Padding(0, 6).Radius(5).
+				Focusable().Label(labels[i] + " " + buttonRole(k)).
+				KeepFocus()
+			color := t.TextMuted
+			if a.kind == k {
+				color = t.Accent
+				box = box.Background(t.Accent.Alpha(.12))
+			}
+			if box.Hovered() && a.kind != k {
+				color = t.Text
+			}
+			box.Children(func() {
+				text := ui.Text(c, labels[i]).FontSize(12).TextColor(color)
+				if a.kind == k {
+					text.Bold()
+				}
+			})
+			if box.Clicked() && a.kind != kind {
+				a.kind = kind
+				a.selected = 0
+				a.hideCard()
+				a.refresh()
+				a.resizePanel()
+				a.invalidate()
+			}
+		}
+		ui.Spacer(c).Grow(1)
+		ui.Text(c, said.filterHint).FontSize(11).TextColor(t.TextMuted)
+	})
+}
+
+// buttonRole is what a filter button says of itself to a reader: the kind it
+// shows, and that pressing it shows that kind.
+func buttonRole(kind int) string {
+	return locales.FilterButton()
+}

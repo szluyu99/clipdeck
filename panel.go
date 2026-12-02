@@ -16,13 +16,14 @@ const (
 )
 
 const (
-	panelWidth     = 560 // the width the panel is made with
-	minPanelWidth  = 420 // the narrowest it lets itself be dragged: narrower and the rows have no room
-	minPanelHeight = 164 // the height of an empty panel
-	rowHeight      = 46
-	maxVisibleRows = 5 // how many rows a panel that sizes itself shows
-	maxPanelHeight = 1200
-	maxPanelWidth  = 1200
+	panelWidth      = 560 // the width the panel is made with
+	minPanelWidth   = 420 // the narrowest it lets itself be dragged: narrower and the rows have no room
+	minPanelHeight  = 164 // the height of an empty panel
+	rowHeight       = 46
+	filterBarHeight = 26 // the kinds of a list that holds text and pictures both
+	maxVisibleRows  = 5  // how many rows a panel that sizes itself shows
+	maxPanelHeight  = 1200
+	maxPanelWidth   = 1200
 )
 
 // panelHeight is the height a panel that sizes itself takes: its rows, up to
@@ -32,7 +33,11 @@ func (a *app) panelHeight() int {
 	if rows > maxVisibleRows {
 		rows = maxVisibleRows
 	}
-	return minPanelHeight + rows*rowHeight
+	h := minPanelHeight + rows*rowHeight
+	if a.bothKinds && a.editing.ID == "" {
+		h += filterBarHeight
+	}
+	return h
 }
 
 // panelSize is the size the panel takes: the one the user dragged it to, or

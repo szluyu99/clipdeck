@@ -122,5 +122,10 @@
   "importTooNew": "This backup is from a newer version (format {version})",
   "menuBackup": "Backup…",
   "sectionBackup": "Backup",
-  "checkForUpdates": "Check for Updates…"
+  "checkForUpdates": "Check for Updates…",
+  "filterAll": "All",
+  "filterText": "Text",
+  "filterImages": "Pictures",
+  "filterHint": "one kind",
+  "filterButton": "button"
 }

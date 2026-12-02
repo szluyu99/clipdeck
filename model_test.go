@@ -17,7 +17,7 @@ func TestAddHistoryDeduplicatesAndTrims(t *testing.T) {
 
 func TestFilterAndRoundtrip(t *testing.T) {
 	s := Store{Snippets: seed()}
-	got := filterSnippets(s.Snippets, "ssh")
+	got := filterByKind(s.Snippets, "ssh", filterAll)
 	if len(got) != 1 || got[0].ID != "ssh-prod" {
 		t.Fatal(got)
 	}

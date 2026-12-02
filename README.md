@@ -17,6 +17,9 @@ Press a shortcut, search what you copied, press Enter. One Go binary, no cgo, no
   panel becomes an editor: title and text together, ⌘S to save, Esc to put it away. Drag to
   reorder, or move with ⌘[ and ⌘].
 - **Search** — across titles and text; ⌘F puts the caret back in the field.
+- **Text or pictures alone** — when a list holds both, a row of kinds sits above it: All, Text,
+  Pictures. A history of a hundred lines with a few screenshots among them is hard to look through
+  for the picture you want.
 - **Preview on hover** — only when a row does not show all of it: several lines, a line cut short,
   a picture. The card opens beside the row and can be scrolled; the delay is a setting.
 - **Where it opens** — top, middle or bottom of the screen, at the pointer, or where you last

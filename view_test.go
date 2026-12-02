@@ -1334,3 +1334,45 @@ func TestTheChoiceAnimatesItsColour(t *testing.T) {
 		t.Errorf("the row on its way out is %d, the choice %d", a.wasChosen, a.selected)
 	}
 }
+
+// TestRowNumbersStayOnOneLine covers the third digit: a row's number is one
+// word, and "200" must not be broken between its digits, which a box too
+// narrow for it did.
+func TestRowNumbersStayOnOneLine(t *testing.T) {
+	// The room a number is given grows with it, and three digits are given
+	// enough: at 11 points a digit is about six wide, and the old fixed
+	// twenty cut "200" in two.
+	if numberWidth(9) >= numberWidth(100) {
+		t.Errorf("a three-digit number gets no more room than a one-digit one")
+	}
+	for _, n := range []int{99, 100, 200, 999} {
+		if numberWidth(n) < 26 {
+			t.Errorf("row %d is given %d points, too little for its digits", n, numberWidth(n))
+		}
+	}
+
+	// And the row says it on one line, whatever the number: a text that may
+	// wrap breaks a number between its digits.
+	a := testApp(t)
+	a.store.History = nil
+	for i := 0; i < 205; i++ {
+		a.store.History = append(a.store.History, Snippet{
+			ID: fmt.Sprint("h", i), Body: fmt.Sprintf("copy %d", i),
+			Updated: time.Now().Add(-time.Duration(i) * time.Minute),
+		})
+	}
+	a.refresh()
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	// The panel shows the first rows; their numbers are laid out in one line
+	// each, and none of them is the wrapped half of another.
+	for _, num := range []string{"1", "2", "3"} {
+		r, ok := tt.Find(num)
+		if !ok {
+			continue // not every row is in view
+		}
+		if r.H > 20 {
+			t.Errorf("the number %q is %.0f points tall, more than one line", num, r.H)
+		}
+	}
+}

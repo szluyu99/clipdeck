@@ -1755,3 +1755,73 @@ func CheckForUpdates() string { return In(i18n.Locale()).CheckForUpdates() }
 func (msgs Messages) CheckForUpdates() string {
 	return Catalog.Format(msgs.locale, "checkForUpdates", nil)
 }
+
+// FilterAll says "全部"
+// in the language the app shows.
+//
+// The filter that shows both kinds.
+func FilterAll() string { return In(i18n.Locale()).FilterAll() }
+
+// FilterAll says "全部"
+// in the language of msgs.
+//
+// The filter that shows both kinds.
+func (msgs Messages) FilterAll() string {
+	return Catalog.Format(msgs.locale, "filterAll", nil)
+}
+
+// FilterText says "文字"
+// in the language the app shows.
+//
+// The filter that shows text alone.
+func FilterText() string { return In(i18n.Locale()).FilterText() }
+
+// FilterText says "文字"
+// in the language of msgs.
+//
+// The filter that shows text alone.
+func (msgs Messages) FilterText() string {
+	return Catalog.Format(msgs.locale, "filterText", nil)
+}
+
+// FilterImages says "图片"
+// in the language the app shows.
+//
+// The filter that shows pictures alone.
+func FilterImages() string { return In(i18n.Locale()).FilterImages() }
+
+// FilterImages says "图片"
+// in the language of msgs.
+//
+// The filter that shows pictures alone.
+func (msgs Messages) FilterImages() string {
+	return Catalog.Format(msgs.locale, "filterImages", nil)
+}
+
+// FilterHint says "只看一种"
+// in the language the app shows.
+//
+// The footer of the filter bar.
+func FilterHint() string { return In(i18n.Locale()).FilterHint() }
+
+// FilterHint says "只看一种"
+// in the language of msgs.
+//
+// The footer of the filter bar.
+func (msgs Messages) FilterHint() string {
+	return Catalog.Format(msgs.locale, "filterHint", nil)
+}
+
+// FilterButton says "按钮"
+// in the language the app shows.
+//
+// Said after a filter's name, for a reader: 'All button'.
+func FilterButton() string { return In(i18n.Locale()).FilterButton() }
+
+// FilterButton says "按钮"
+// in the language of msgs.
+//
+// Said after a filter's name, for a reader: 'All button'.
+func (msgs Messages) FilterButton() string {
+	return Catalog.Format(msgs.locale, "filterButton", nil)
+}

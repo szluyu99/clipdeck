@@ -1,7 +1,7 @@
 package main
 
 import (
-	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -146,6 +146,7 @@ func (a *app) view(c *ui.Context) {
 		if f.Submitted() {
 			a.copy()
 		}
+		a.filterBar(c, said)
 		a.hovering = false
 		var hovered Snippet
 		var hoveredOK bool
@@ -183,7 +184,11 @@ func (a *app) view(c *ui.Context) {
 			row.Children(func() {
 				// The number ⌘ and it choose the row by.
 				// Every row is numbered; ⌘1…⌘9 reach the first nine.
-				ui.Text(c, fmt.Sprint(i+1)).FontSize(11).TextColor(t.TextMuted).Width(20).Shrink(0)
+				// The number is one word: a fixed width that a third digit
+				// outgrows would break "200" between its digits, so the box
+				// is as wide as the number is and never wraps.
+				ui.Text(c, strconv.Itoa(i+1)).FontSize(11).TextColor(t.TextMuted).
+					SingleLine().Width(float32(numberWidth(i + 1))).Shrink(0)
 				ui.Column(c).Gap(3).Grow(1).Shrink(1).MinWidth(0).Children(func() {
 					if x.Image != "" {
 						ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {

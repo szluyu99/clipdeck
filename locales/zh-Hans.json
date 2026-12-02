@@ -647,5 +647,25 @@
   "checkForUpdates": "检查更新…",
   "@checkForUpdates": {
     "description": "The menu item that checks for updates."
+  },
+  "filterAll": "全部",
+  "@filterAll": {
+    "description": "The filter that shows both kinds."
+  },
+  "filterText": "文字",
+  "@filterText": {
+    "description": "The filter that shows text alone."
+  },
+  "filterImages": "图片",
+  "@filterImages": {
+    "description": "The filter that shows pictures alone."
+  },
+  "filterHint": "只看一种",
+  "@filterHint": {
+    "description": "The footer of the filter bar."
+  },
+  "filterButton": "按钮",
+  "@filterButton": {
+    "description": "Said after a filter's name, for a reader: 'All button'."
   }
 }
