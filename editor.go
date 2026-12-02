@@ -4,55 +4,41 @@ import (
 	"strings"
 	"time"
 
-	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 )
 
-// openEditor shows the window that edits a snippet's title and its text, which
-// is what a snippet is kept for: a line that the user comes back to and
-// changes, rather than one they keep again from the history and delete.
+// Editing a snippet happens in the panel itself, as changing its title always
+// did: the rows give way to the title and the text, which is where the user is
+// looking, and no window of a window's size opens for a line of text.
+
+// editHeight is how tall the panel becomes to edit: enough for a paragraph,
+// and not so tall that it leaves the screen.
+const editHeight = 420
+
+// openEditor puts the panel into editing the snippet x.
 func (a *app) openEditor(x Snippet) {
 	a.editing = x
 	a.editTitle = x.Title
 	a.editBody = x.Body
 	a.editFocus = true
-	if a.win == nil {
-		return // under go test there are no windows
+	a.hideCard()
+	if a.win != nil && !a.win.IsDestroyed() {
+		w, h := a.panelSize()
+		a.setPanelSize(w, max(h, editHeight))
 	}
-	if a.editWin == nil || a.editWin.IsDestroyed() {
-		a.newEditorWindow()
-	}
-	if a.editWin == nil {
-		return
-	}
-	a.editWin.Show()
-	a.editWin.Focus()
+	a.invalidate()
 }
 
-func (a *app) newEditorWindow() {
-	w := mygo.NewWindow(mygo.WindowOptions{
-		Title: "编辑片段", Width: 480, Height: 420,
-		MinWidth: 380, MinHeight: 300, Hidden: true, Content: ui.View(a.editorView),
-	})
-	// Closing the window puts the edit away, so that the panel has the keys
-	// back, and the next one opens with the snippet it is asked for.
-	w.OnClose(func(e *mygo.CloseEvent) {
-		e.PreventDefault()
-		a.closeEditor()
-	})
-	a.editWin = w
-}
-
-// closeEditor puts the window away, the snippet as it was.
+// closeEditor puts the panel back to its rows, the snippet as it was.
 func (a *app) closeEditor() {
-	if a.editWin != nil && !a.editWin.IsDestroyed() {
-		a.editWin.Hide()
-	}
 	a.editing = Snippet{}
-	a.focusPanel()
+	a.editFocus = false
+	a.resizePanel()
+	a.wantFocus = true
+	a.invalidate()
 }
 
-// saveEditor keeps what the window shows into the snippet it edits.
+// saveEditor keeps what the panel shows into the snippet it edits.
 func (a *app) saveEditor() {
 	id := a.editing.ID
 	title := strings.TrimSpace(a.editTitle)
@@ -79,41 +65,66 @@ func (a *app) saveEditor() {
 	a.save()
 	a.refresh()
 	a.closeEditor()
-	a.invalidate()
+	a.selectID(id)
 }
 
-// editorView is the window's content: the title, the text, and the buttons
-// that keep them or put them away.
-func (a *app) editorView(c *ui.Context) {
-	t := c.Theme()
-	if c.Shortcut(0, ui.KeyEscape) {
+// editKeys takes the keys of the editor's fields before the fields do, which
+// would otherwise keep Escape and ⌘S for themselves: the editor would have no
+// way out but its buttons.
+func (a *app) editKeys(k ui.TextKey) bool {
+	switch {
+	case k.Key == ui.KeyEscape && k.Mods == 0:
 		a.closeEditor()
-		return
+		return true
+	case k.Key == ui.KeyS && k.Mods&ui.Cmd != 0:
+		a.saveEditor()
+		return true
+	case k.Key == ui.KeyEnter && k.Mods&ui.Cmd != 0:
+		a.saveEditor()
+		return true
 	}
+	return false
+}
+
+// editorKeys takes the editor's keys: ⌘S keeps it, Escape puts it away.
+func (a *app) editorKeys(c *ui.Context) {
 	if c.Shortcut(ui.Cmd, ui.KeyS) || c.Shortcut(ui.Cmd, ui.KeyEnter) {
 		a.saveEditor()
 		return
 	}
-	ui.Column(c).Fill().Padding(16).Gap(10).Children(func() {
-		ui.Text(c, "标题").FontSize(11).Bold().TextColor(t.TextMuted)
-		ui.TextInput(c, &a.editTitle).Fill().Label("标题").FontSize(13)
-		if a.editing.Image != "" {
-			// A picture has no text to edit; its title names it.
+	if c.Shortcut(0, ui.KeyEscape) {
+		a.closeEditor()
+	}
+}
+
+// editorView is the panel while it edits a snippet: its title, its text, and
+// what keeps them or puts them away.
+func (a *app) editorView(c *ui.Context) {
+	t := c.Theme()
+	ui.Column(c).Fill().Gap(8).Children(func() {
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, "编辑片段").FontSize(15).Bold()
 			ui.Spacer(c).Grow(1)
-		} else {
-			ui.Text(c, "内容").FontSize(11).Bold().TextColor(t.TextMuted)
-			body := ui.TextArea(c, &a.editBody).Fill().Font("monospace").FontSize(13).Label("内容")
-			if a.editFocus {
-				body.Focus()
-				a.editFocus = false
+			if ui.Button(c, "取消").MinWidth(64).Shrink(0).Clicked() {
+				a.closeEditor()
 			}
-		}
-		ui.Row(c).Gap(8).Justify(ui.End).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, "⌘S 保存 · Esc 取消").FontSize(11).TextColor(t.TextMuted)
-			ui.Button(c, "取消").MinWidth(72).Shrink(0).OnClick(a.closeEditor)
-			if ui.Button(c, "保存").MinWidth(72).Shrink(0).Clicked() {
+			if ui.Button(c, "保存").MinWidth(64).Shrink(0).Clicked() {
 				a.saveEditor()
 			}
 		})
+		ui.TextInput(c, &a.editTitle).Label("标题").FontSize(13).OnTextKey(a.editKeys)
+		if a.editing.Image != "" {
+			// A picture has no text to edit; its title names it.
+			ui.Column(c).Fill().Center().Children(func() {
+				ui.Text(c, imageLabel(a.editing)).TextColor(t.TextMuted)
+			})
+			return
+		}
+		body := ui.TextArea(c, &a.editBody).Fill().Font("monospace").FontSize(13).Label("内容").OnTextKey(a.editKeys)
+		if a.editFocus {
+			body.Focus()
+			a.editFocus = false
+		}
+		ui.Text(c, "⌘S 保存 · Esc 取消").FontSize(11).TextColor(t.TextMuted)
 	})
 }

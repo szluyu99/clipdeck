@@ -28,10 +28,6 @@ type app struct {
 	ensureVisible bool
 	lastHoverID   string    // the row the pointer was last seen on
 	kbdMoved      bool      // the keys moved the choice since the pointer did
-	renaming      string    // the snippet whose title is being edited
-	draft         string    // the title as it is typed
-	renameFocused bool      // the rename field had the focus last frame
-	renameAsk     bool      // the rename field should take the focus
 	pending       []func()  // row actions, run once the list is built
 	hoverKey      string    // the row the pointer rests on
 	hoverSince    time.Time // when it came to rest there
@@ -64,8 +60,9 @@ type app struct {
 	winHeight     int
 	settingsHide  func() // hides the settings window; nil is MyGo's
 	inlineThumbs  bool   // make the small copies of pictures as they are copied, as the tests do
-	editWin       *mygo.Window
-	editing       Snippet // the snippet the editor shows
+	panelWasUp    bool
+	keysBack      time.Time
+	editing       Snippet // the snippet the panel is editing
 	editTitle     string
 	editBody      string
 	editFocus     bool // the editor's body takes the keys as it opens
@@ -275,44 +272,32 @@ func (a *app) togglePinned() {
 	a.invalidate()
 }
 
-// blurred hides the panel as the user goes elsewhere, unless it is pinned, or
-// unless one of the app's own windows took the focus: going to the settings is
-// not leaving the panel, and the panel is where the user comes back to.
+// blurred hides the panel as the user goes elsewhere, unless it is pinned or a
+// snippet is being edited, which a stray click must not put away.
 func (a *app) blurred() {
-	if a.pinned || a.win == nil || !a.win.IsVisible() {
-		return
-	}
-	if a.settingsShown() || a.editorShown() {
+	if a.pinned || a.editing.ID != "" || a.win == nil || !a.win.IsVisible() {
 		return
 	}
 	a.hide()
 }
 
+// keysQuiet is how long the panel lets the keys of a window that closed go by:
+// the Escape that closed the settings is not the panel's.
+const keysQuiet = 250 * time.Millisecond
+
 // panelKeys says whether the keys reaching the panel are the panel's own: not
-// while the settings or the editor are in front of it, and not while it has no
-// focus of its own, as when the window those keys closed has just gone.
+// while the settings window is up, and not right after one of the app's own
+// windows closed on a key.
 func (a *app) panelKeys() bool {
-	if a.settingsShown() || a.editorShown() {
+	if a.settingsShown() {
 		return false
 	}
-	if a.win == nil || a.win.IsDestroyed() {
-		return true // under go test there is no window to ask
-	}
-	return a.win.IsFocused()
+	return time.Now().After(a.keysBack)
 }
 
 // settingsShown says whether the settings window is on screen.
 func (a *app) settingsShown() bool {
 	return a.settingsWin != nil && a.settingsWin.IsVisible() && !a.settingsWin.IsDestroyed()
-}
-
-// settingsBlurred hides the panel when the user leaves the settings for
-// another app: the panel came up with them, and goes with them.
-func (a *app) settingsBlurred() {
-	if !a.settingsShown() || a.pinned || a.win == nil || !a.win.IsVisible() {
-		return
-	}
-	a.hide()
 }
 
 // setHotkey asks the system for the keys of acc in place of the ones in
@@ -501,7 +486,7 @@ func (a *app) copyWith(paste bool) {
 func (a *app) afterCopy(paste bool) {
 	a.notice = ""
 	if a.store.CopySound {
-		mygo.Shell.Beep()
+		beep()
 	}
 	if paste {
 		if err := a.paste(); err != nil {
@@ -665,14 +650,14 @@ func (a *app) view(c *ui.Context) {
 	// arrows and Escape for itself, and would leave them unhandled. They are
 	// only this window's while the settings or the editor are not in front of
 	// it: a visible window hears a key that is not meant for it.
-	renaming := a.renaming != ""
-	keys := a.panelKeys()
-	if keys && !renaming && (c.Shortcut(0, ui.KeyEscape) || c.Shortcut(ui.Cmd, ui.KeyW)) {
+	editing := a.editing.ID != ""
+	keys := a.panelKeys() && !editing
+	if keys && !editing && (c.Shortcut(0, ui.KeyEscape) || c.Shortcut(ui.Cmd, ui.KeyW)) {
 		a.hide()
 	}
 	// ⌘1…⌘9 choose the row of that number.
 	for n, k := range digitKeys {
-		if keys && !renaming && c.Shortcut(ui.Cmd, k) && n < len(a.rows) {
+		if keys && !editing && c.Shortcut(ui.Cmd, k) && n < len(a.rows) {
 			if a.selected == n {
 				// ⌘ and the number of the chosen row copy it, as Enter does.
 				a.later(a.copy)
@@ -684,11 +669,12 @@ func (a *app) view(c *ui.Context) {
 			a.hideCard()
 		}
 	}
-	if keys && !renaming && c.Shortcut(ui.Cmd, ui.KeyR) {
-		a.startRename()
+	if keys && c.Shortcut(ui.Cmd, ui.KeyR) && a.selected >= 0 && a.selected < len(a.rows) && a.tab == tabSnippets {
+		x := a.rows[a.selected]
+		a.later(func() { a.openEditor(x) })
 	}
-	// ⌘E edits the chosen snippet's title and text, in a window of its own.
-	if keys && !renaming && a.tab == tabSnippets && c.Shortcut(ui.Cmd, ui.KeyE) && a.selected >= 0 && a.selected < len(a.rows) {
+	// ⌘E edits the chosen snippet's title and text, in the panel itself.
+	if keys && a.tab == tabSnippets && c.Shortcut(ui.Cmd, ui.KeyE) && a.selected >= 0 && a.selected < len(a.rows) {
 		x := a.rows[a.selected]
 		a.later(func() { a.openEditor(x) })
 	}
@@ -698,16 +684,16 @@ func (a *app) view(c *ui.Context) {
 	// ⌘↩ does the other of what Enter does: the copy is the app's default
 	// action, pasting the one the settings may ask for.
 	// A key held down asks again every frame: ⌘↩ is one copy.
-	if keys && !renaming && c.Shortcut(ui.Cmd, ui.KeyEnter) && time.Since(a.copiedAt) > 250*time.Millisecond {
+	if keys && !editing && c.Shortcut(ui.Cmd, ui.KeyEnter) && time.Since(a.copiedAt) > 250*time.Millisecond {
 		a.copyWith(!a.store.PasteAfterCopy)
 	}
-	if keys && !renaming && c.Shortcut(0, ui.KeyDown) {
+	if keys && !editing && c.Shortcut(0, ui.KeyDown) {
 		a.move(1)
 	}
-	if keys && !renaming && c.Shortcut(0, ui.KeyUp) {
+	if keys && !editing && c.Shortcut(0, ui.KeyUp) {
 		a.move(-1)
 	}
-	if keys && !renaming && (c.Shortcut(0, ui.KeyTab) || c.Shortcut(ui.Shift, ui.KeyTab)) {
+	if keys && !editing && (c.Shortcut(0, ui.KeyTab) || c.Shortcut(ui.Shift, ui.KeyTab)) {
 		a.switchTab(1 - a.tab)
 	}
 	if keys && c.Shortcut(ui.Cmd, ui.KeyS) {
@@ -715,21 +701,29 @@ func (a *app) view(c *ui.Context) {
 	}
 	// ⌘D deletes the chosen row: the search field keeps every Backspace for
 	// itself, ⌘⌫ included, so a letter it lets through does it.
-	if keys && !renaming && c.Shortcut(ui.Cmd, ui.KeyD) {
+	if keys && !editing && c.Shortcut(ui.Cmd, ui.KeyD) {
 		a.removeSelected()
 	}
-	if keys && !renaming && c.Shortcut(ui.Cmd, ui.KeyP) && a.selected >= 0 && a.selected < len(a.rows) {
+	if keys && !editing && c.Shortcut(ui.Cmd, ui.KeyP) && a.selected >= 0 && a.selected < len(a.rows) {
 		a.togglePin(a.rows[a.selected].ID)
 	}
 	// ⌘[ and ⌘] move the chosen snippet: the search field keeps the arrows
 	// with a modifier, as ⌥↑, for its caret.
-	if keys && !renaming && c.Shortcut(ui.Cmd, ui.KeyBracketLeft) {
+	if keys && !editing && c.Shortcut(ui.Cmd, ui.KeyBracketLeft) {
 		a.moveSnippet(-1)
 	}
-	if keys && !renaming && c.Shortcut(ui.Cmd, ui.KeyBracketRight) {
+	if keys && !editing && c.Shortcut(ui.Cmd, ui.KeyBracketRight) {
 		a.moveSnippet(1)
 	}
 	a.flush()
+	if a.editing.ID != "" {
+		// The panel becomes the editor, its rows waiting behind it.
+		a.editorKeys(c)
+		if a.editing.ID != "" {
+			ui.Column(c).Fill().Padding(14).Gap(8).Children(func() { a.editorView(c) })
+		}
+		return
+	}
 	var f ui.Element
 	// The whole panel moves it, wherever nothing else takes the press:
 	// its margins, the header and the bottom bar, between their controls.
@@ -773,7 +767,7 @@ func (a *app) view(c *ui.Context) {
 		})
 		// The search field takes the keys as the panel opens, and again when
 		// ⌘F asks for it.
-		if (a.wantFocus || !a.opened) && a.renaming == "" {
+		if a.wantFocus || !a.opened {
 			f.Focus()
 			a.wantFocus = false
 			a.opened = true
@@ -790,7 +784,7 @@ func (a *app) view(c *ui.Context) {
 			})
 		}
 		a.list.Reorder = nil
-		if a.tab == tabSnippets && a.query == "" && a.renaming == "" {
+		if a.tab == tabSnippets && a.query == "" {
 			a.list.Reorder = func(rows []int, to int) { a.later(func() { a.reorder(rows, to) }) }
 		}
 		var hoveredWants bool
@@ -821,11 +815,7 @@ func (a *app) view(c *ui.Context) {
 								if a.tab == tabSnippets && x.Title != "" {
 									title = x.Title
 								}
-								if a.tab == tabSnippets && a.renaming == x.ID {
-									a.snippetTitle(c, x)
-								} else {
-									ui.Text(c, title).MaxLines(1)
-								}
+								ui.Text(c, title).MaxLines(1)
 							})
 							return
 						}
@@ -838,10 +828,10 @@ func (a *app) view(c *ui.Context) {
 							}
 							return
 						}
-						a.snippetTitle(c, x)
+						ui.Text(c, x.Title).Bold().MaxLines(1)
 						a.rowCut = ui.Text(c, rowLine(x.Body)).TextColor(t.TextMuted).MaxLines(1).Truncated()
 					})
-					chosen := i == a.selected && a.renaming == ""
+					chosen := i == a.selected
 					ui.Row(c).Gap(2).Width(actionsWidth).Shrink(0).Justify(ui.End).AlignItems(ui.Center).Children(func() {
 						if a.tab == tabHistory {
 							if x.Pinned && !chosen {
@@ -873,13 +863,13 @@ func (a *app) view(c *ui.Context) {
 								}
 							}
 							a.rowAction(c, penIcon, "编辑（⌘E）", t.Accent, t.TextMuted, func() {
-								a.later(func() { a.selectID(id); a.openEditor(x) })
+								a.later(func() { a.selectID(id); a.openEditor(a.rows[a.selected]) })
 							})
 							a.rowAction(c, trashIcon, "删除（⌘D）", t.Danger, t.TextMuted, func() { a.later(func() { a.remove(id) }) })
 						}
 					})
 				})
-			if a.renaming != x.ID {
+			{
 				double, single := row.DoubleClicked(), row.Clicked()
 				switch {
 				case a.store.CopyOnDouble && double:
@@ -971,59 +961,6 @@ func (a *app) view(c *ui.Context) {
 	})
 }
 
-// snippetTitle shows a snippet's title, or a field editing it while it is
-// renamed: Enter or leaving the field keeps it, Escape leaves it as it was.
-func (a *app) snippetTitle(c *ui.Context, x Snippet) {
-	if a.renaming != x.ID {
-		ui.Text(c, x.Title).Bold().MaxLines(1)
-		return
-	}
-	in := ui.TextInput(c.Key("rename-"+x.ID), &a.draft).Label("片段标题").FontSize(13)
-	if a.renameAsk {
-		in.Focus()
-		a.renameAsk = false
-	}
-	switch {
-	case in.Submitted():
-		a.commitRename()
-	case in.Shortcut(0, ui.KeyEscape):
-		a.renaming = ""
-	case !in.Focused() && a.renameFocused:
-		a.commitRename()
-	}
-	a.renameFocused = in.Focused()
-}
-
-// startRename edits the chosen snippet's title.
-func (a *app) startRename() {
-	if a.tab != tabSnippets || a.selected < 0 || a.selected >= len(a.rows) {
-		return
-	}
-	x := a.rows[a.selected]
-	a.renaming, a.draft, a.renameFocused, a.renameAsk = x.ID, x.Title, false, true
-	a.hideCard()
-}
-
-// commitRename keeps the title typed; an empty one goes back to the text's
-// first line.
-func (a *app) commitRename() {
-	id := a.renaming
-	a.renaming = ""
-	for i := range a.store.Snippets {
-		if a.store.Snippets[i].ID != id {
-			continue
-		}
-		title := strings.TrimSpace(a.draft)
-		if title == "" {
-			title = snippetTitleOf(a.store.Snippets[i].Body)
-		}
-		a.store.Snippets[i].Title = title
-	}
-	a.save()
-	a.refresh()
-	a.wantFocus = true // back to the search field
-}
-
 // rowAction is a quiet icon button at the end of the chosen row: muted, and
 // tinted under the pointer.
 func (a *app) rowAction(c *ui.Context, icon *ui.SVG, label string, tint, rest ui.Color, fn func()) {
@@ -1102,32 +1039,32 @@ func (a *app) settingsEscape(c *ui.Context) {
 }
 
 // closeSettings hides the settings window, the recording going with it, and
-// gives the keys back to the panel, which waited for it.
+// brings the panel back where it was, which is where the user goes next.
 func (a *app) closeSettings() {
 	a.recording = false
 	a.confirmClear = false
+	a.keysBack = time.Now().Add(keysQuiet)
 	if a.settingsHide != nil {
 		a.settingsHide()
-		a.focusPanel()
-		return
-	}
-	if a.settingsWin != nil {
+	} else if a.settingsWin != nil {
 		a.settingsWin.Hide()
 	}
-	a.focusPanel()
-}
-
-// focusPanel takes the keys back to the panel, when it is still up.
-func (a *app) focusPanel() {
-	if a.win != nil && a.win.IsVisible() && !a.win.IsDestroyed() {
-		a.win.Focus()
-		a.wantFocus = true
+	if a.panelWasUp {
+		a.panelWasUp = false
+		a.resumePanel()
 	}
 }
 
-// editorShown says whether the window that edits a snippet is on screen.
-func (a *app) editorShown() bool {
-	return a.editWin != nil && a.editWin.IsVisible() && !a.editWin.IsDestroyed()
+// resumePanel shows the panel where it was, as the window over it closes,
+// with the search field taking the keys again.
+func (a *app) resumePanel() {
+	if a.win == nil || a.win.IsDestroyed() {
+		return
+	}
+	a.opened = false
+	a.win.Show()
+	a.win.Focus()
+	a.wantFocus = true
 }
 
 // settingsView is the settings window: grouped rows, each a label with its
@@ -1237,6 +1174,9 @@ func (a *app) settingsView(c *ui.Context) {
 					if ui.Switch(c, &on).Label("复制音效").Changed() {
 						a.store.CopySound = on
 						a.settingsChanged()
+						if on {
+							beep() // the sound is heard as it is turned on
+						}
 					}
 				})
 				item("复制方式", "双击复制时，单击只选中条目", func() {
@@ -1296,6 +1236,13 @@ func (a *app) openSettings() {
 		return
 	}
 	a.confirmClear = false
+	// The panel floats above every other window, the settings included: it
+	// goes while the settings show, so that they can be read and moved, and
+	// comes back as they close.
+	a.panelWasUp = a.win != nil && !a.win.IsDestroyed() && a.win.IsVisible()
+	if a.panelWasUp {
+		a.hide()
+	}
 	a.settingsWin.Show()
 	a.settingsWin.Focus()
 }

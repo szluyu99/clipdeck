@@ -323,46 +323,53 @@ func TestPointerChoosesAndKeysHideThePreview(t *testing.T) {
 	}
 }
 
-func TestRenameASnippet(t *testing.T) {
+// TestEditASnippetInThePanel covers ⌘E: the panel becomes the editor of the
+// snippet, its title and its text, and comes back to its rows after.
+func TestEditASnippetInThePanel(t *testing.T) {
 	a := testApp(t)
 	tt := ui.NewTester(a.view, panelWidth, 420)
 	tt.Frame()
 	tt.Key(0, ui.KeyTab)
 	tt.Frame()
-	tt.Key(ui.Cmd, ui.KeyR)
+	tt.Key(ui.Cmd, ui.KeyE)
 	tt.Frame()
 	tt.Frame()
-	if a.renaming != "s1" {
-		t.Fatalf("⌘R did not start renaming: %q", a.renaming)
+	if a.editing.ID != "s1" {
+		t.Fatalf("⌘E did not open the editor: %q", a.editing.ID)
 	}
-	tt.Key(ui.Cmd, ui.KeyA)
-	tt.Type("查看改动")
-	tt.Key(0, ui.KeyEnter)
+	for _, want := range []string{"编辑片段", "保存", "取消"} {
+		if !tt.HasText(want) {
+			t.Fatalf("the editor lacks %q: %q", want, tt.Texts())
+		}
+	}
+	a.editTitle = "查看改动"
+	a.editBody = "git diff --stat"
 	tt.Frame()
-	if a.renaming != "" || a.store.Snippets[0].Title != "查看改动" {
-		t.Fatalf("rename: renaming %q, title %q", a.renaming, a.store.Snippets[0].Title)
+	tt.Key(ui.Cmd, ui.KeyS)
+	tt.Frame()
+	if a.editing.ID != "" {
+		t.Errorf("⌘S left the editor open")
 	}
-	if a.copied != "" {
-		t.Errorf("Enter in the rename field copied %q", a.copied)
-	}
-	if got := loadStore(a.path); got.Snippets[0].Title != "查看改动" {
-		t.Errorf("the new title was not saved: %q", got.Snippets[0].Title)
+	if got := loadStore(a.path); got.Snippets[0].Title != "查看改动" || got.Snippets[0].Body != "git diff --stat" {
+		t.Errorf("the snippet is %+v", got.Snippets[0])
 	}
 	if !tt.HasText("查看改动") {
-		t.Errorf("the list does not show the new title: %q", tt.Texts())
+		t.Errorf("the rows do not show the new title: %q", tt.Texts())
 	}
-	// Escape leaves the title as it was.
-	tt.Key(ui.Cmd, ui.KeyR)
+
+	// Escape puts the editor away, the snippet as it was.
+	tt.Key(ui.Cmd, ui.KeyE)
 	tt.Frame()
 	tt.Frame()
-	tt.Type("xyz")
+	a.editBody = "not kept"
+	tt.Frame()
 	tt.Key(0, ui.KeyEscape)
 	tt.Frame()
-	if a.renaming != "" || a.store.Snippets[0].Title != "查看改动" {
-		t.Errorf("Escape: renaming %q, title %q", a.renaming, a.store.Snippets[0].Title)
+	if a.editing.ID != "" {
+		t.Errorf("Escape left the editor open")
 	}
-	if a.win != nil && !a.win.IsVisible() {
-		t.Errorf("Escape while renaming closed the panel")
+	if got := loadStore(a.path).Snippets[0].Body; got != "git diff --stat" {
+		t.Errorf("Escape kept %q", got)
 	}
 }
 
@@ -1175,5 +1182,23 @@ func TestSnippetsShowTheirAge(t *testing.T) {
 	}
 	if !tt.HasText("1 小时前") {
 		t.Errorf("the row does not say how old the snippet is: %q", tt.Texts())
+	}
+}
+
+// TestPanelKeysWaitForAWindowToClose covers the keys of a window that just
+// closed: the Escape that closed the settings is not the panel's, which would
+// otherwise close behind it.
+func TestPanelKeysWaitForAWindowToClose(t *testing.T) {
+	a := testApp(t)
+	if !a.panelKeys() {
+		t.Error("the panel takes no keys at all")
+	}
+	a.keysBack = time.Now().Add(50 * time.Millisecond)
+	if a.panelKeys() {
+		t.Error("the panel takes the key that closed the window over it")
+	}
+	a.keysBack = time.Time{}
+	if !a.panelKeys() {
+		t.Error("the panel never takes the keys again")
 	}
 }
