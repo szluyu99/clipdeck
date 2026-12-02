@@ -75,6 +75,7 @@ type app struct {
 	imagesAt      time.Time // when the pictures' folder was last counted
 	imagesVersion int       // the store it was counted for
 	tray          *mygo.Tray
+	winHeight     int    // the height the panel was last given
 	settingsHide  func() // hides the settings window; nil is MyGo's
 }
 
@@ -136,7 +137,15 @@ func (a *app) resizePanel() {
 	if a.win == nil {
 		return
 	}
-	a.win.SetSize(panelWidth, a.panelHeight())
+	// Only when the height changed: setting the size of a window makes the
+	// renderer take its surface anew, which a frame of the same rows does not
+	// need.
+	h := a.panelHeight()
+	if a.winHeight == h {
+		return
+	}
+	a.winHeight = h
+	a.win.SetSize(panelWidth, h)
 }
 
 // panelOrigin places a w×h panel by the pointer p as a menu opens: its
