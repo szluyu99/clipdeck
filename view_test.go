@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
@@ -26,12 +27,13 @@ func testApp(t *testing.T) *app {
 	a := &app{path: filepath.Join(t.TempDir(), "s.json")}
 	a.store = Store{
 		History: []Snippet{
-			{ID: "h1", Title: "剪贴板历史一", Body: longBody, Tags: "history", Updated: now},
-			{ID: "h2", Title: "剪贴板历史二", Body: "第二条", Tags: "history", Updated: now.Add(-time.Minute)},
-			{ID: "h3", Title: "剪贴板历史三", Body: "第三条", Tags: "history", Updated: now.Add(-2 * time.Minute)},
+			{ID: "h1", Title: "剪贴板历史一", Body: longBody, Updated: now},
+			{ID: "h2", Title: "剪贴板历史二", Body: "第二条", Updated: now.Add(-time.Minute)},
+			{ID: "h3", Title: "剪贴板历史三", Body: "第三条", Updated: now.Add(-2 * time.Minute)},
 		},
-		Snippets: []Snippet{{ID: "s1", Title: "Git status", Body: "git status --short", Tags: "git", Updated: now.Add(-time.Hour)}},
+		Snippets: []Snippet{{ID: "s1", Title: "Git status", Body: "git status --short", Updated: now.Add(-time.Hour)}},
 	}
+	a.inlineThumbs = true // no frame waits for a picture's small copy
 	a.write = func(text string) error { a.copied = text; return nil }
 	a.refresh()
 	return a
@@ -1051,5 +1053,127 @@ func TestMenuBarSetting(t *testing.T) {
 	tt.Frame()
 	if !tt.HasText("出现在菜单栏") {
 		t.Errorf("the settings lack the menu bar row: %q", tt.Texts())
+	}
+}
+
+// TestEnterCopiesOrPastes covers the two actions the panel offers: Enter does
+// what the settings say, and ⌘↩ the other one.
+func TestEnterCopiesOrPastes(t *testing.T) {
+	a := testApp(t)
+	pasted := 0
+	a.pasteTo = func() error { pasted++; return nil }
+	a.store.PasteAfterCopy = false
+	a.selected = 0
+	a.copy()
+	if pasted != 0 {
+		t.Errorf("a plain copy pasted %d times", pasted)
+	}
+	if a.copied == "" {
+		t.Error("nothing was copied")
+	}
+
+	a.store.PasteAfterCopy = true
+	a.copiedAt = time.Time{}
+	a.copy()
+	if pasted != 1 {
+		t.Errorf("the copy pasted %d times, want 1", pasted)
+	}
+
+	// The other way round, from the keys: ⌘↩ copies without pasting.
+	a.copiedAt = time.Time{}
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	tt.Key(ui.Cmd, ui.KeyEnter)
+	tt.Frame()
+	if pasted != 1 {
+		t.Errorf("⌘↩ pasted as well: %d", pasted)
+	}
+}
+
+// TestCopySaysWhyItDidNotPaste covers a paste the system does not allow: the
+// copy stands, the panel stays, and the notice says what happened.
+func TestCopySaysWhyItDidNotPaste(t *testing.T) {
+	a := testApp(t)
+	a.pasteTo = func() error { return errors.New("需要辅助功能权限") }
+	a.store.PasteAfterCopy = true
+	a.selected = 0
+	a.copy()
+	if a.copied == "" {
+		t.Error("a copy the paste could not follow was not made")
+	}
+	if !strings.Contains(a.notice, "没粘贴") {
+		t.Errorf("the notice says %q", a.notice)
+	}
+}
+
+// TestThePanelMayBeResized covers the size of the panel: the one it is made
+// with, the one the user dragged it to, and the narrowest it lets itself be.
+func TestThePanelMayBeResized(t *testing.T) {
+	a := testApp(t)
+	if w, h := a.panelSize(); w != panelWidth || h != a.panelHeight() {
+		t.Errorf("the panel is %d by %d, want its own height at %d", w, h, panelWidth)
+	}
+	a.store.PanelW, a.store.PanelH = 830, 520
+	if w, h := a.panelSize(); w != 830 || h != 520 {
+		t.Errorf("the panel ignores its size: %d by %d", w, h)
+	}
+	a.store.PanelW, a.store.PanelH = 120, 520
+	if w, _ := a.panelSize(); w != minPanelWidth {
+		t.Errorf("a panel dragged to %d keeps it", w)
+	}
+}
+
+// TestTheEditorKeepsTheSnippet covers editing a snippet's text, which is what
+// a kept line is for: its title and its body change without keeping it again.
+func TestTheEditorKeepsTheSnippet(t *testing.T) {
+	a := testApp(t)
+	a.store.Snippets = []Snippet{{ID: "s1", Title: "Git status", Body: "git status --short"}}
+	a.tab = tabSnippets
+	a.refresh()
+	a.editing = a.store.Snippets[0]
+	a.editTitle = "State of the tree"
+	a.editBody = "git status\n"
+	a.saveEditor()
+	got := loadStore(a.path)
+	if len(got.Snippets) != 1 || got.Snippets[0].Title != "State of the tree" || got.Snippets[0].Body != "git status" {
+		t.Errorf("the snippet is %+v", got.Snippets)
+	}
+
+	// Emptying the text keeps the one it had: a snippet is not deleted by
+	// clearing a field.
+	a.editing = got.Snippets[0]
+	a.editTitle = "Renamed"
+	a.editBody = "   "
+	a.saveEditor()
+	if s := loadStore(a.path).Snippets[0]; s.Title != "Renamed" || s.Body != "git status" {
+		t.Errorf("clearing the text left %+v", s)
+	}
+
+	// A snippet with no title takes one from its text.
+	a.editing = loadStore(a.path).Snippets[0]
+	a.editTitle = ""
+	a.editBody = "a new line"
+	a.saveEditor()
+	if s := loadStore(a.path).Snippets[0]; s.Title != "a new line" {
+		t.Errorf("the title is %q", s.Title)
+	}
+}
+
+// TestSnippetsShowTheirAge covers the right of a snippet's row: when it was
+// last touched, where the app used to show the marker of where it came from.
+func TestSnippetsShowTheirAge(t *testing.T) {
+	a := testApp(t)
+	// The chosen row shows what can be done to it instead of its details:
+	// the one below it is the one that says how old it is.
+	a.store.Snippets = append(a.store.Snippets, Snippet{ID: "s2", Title: "Deploy", Body: "make deploy", Updated: time.Now().Add(-time.Hour)})
+	a.tab = tabSnippets
+	a.refresh()
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	if tt.HasText("收藏") {
+		t.Errorf("the row still shows the marker: %q", tt.Texts())
+	}
+	if !tt.HasText("1 小时前") {
+		t.Errorf("the row does not say how old the snippet is: %q", tt.Texts())
 	}
 }

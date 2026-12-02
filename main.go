@@ -60,8 +60,17 @@ type app struct {
 	hotkeyErr     string  // why the last hotkey did not register
 	recording     bool    // the settings wait for a new hotkey
 	tray          *mygo.Tray
-	winHeight     int    // the height the panel was last given
+	winWidth      int // the size the panel was last given by the app
+	winHeight     int
 	settingsHide  func() // hides the settings window; nil is MyGo's
+	inlineThumbs  bool   // make the small copies of pictures as they are copied, as the tests do
+	editWin       *mygo.Window
+	editing       Snippet // the snippet the editor shows
+	editTitle     string
+	editBody      string
+	editFocus     bool // the editor's body takes the keys as it opens
+	copiedAt      time.Time
+	pasteTo       func() error // types the paste; nil is the system's
 }
 
 // The two lists the panel shows: what was copied, latest first, and what was
@@ -104,12 +113,17 @@ func (a *app) refresh() {
 }
 
 const (
-	panelWidth     = 560
-	minPanelHeight = 164
+	panelWidth     = 560 // the width the panel is made with
+	minPanelWidth  = 420 // the narrowest it lets itself be dragged: narrower and the rows have no room
+	minPanelHeight = 164 // the height of an empty panel
 	rowHeight      = 46
-	maxVisibleRows = 5
+	maxVisibleRows = 5 // how many rows a panel that sizes itself shows
+	maxPanelHeight = 1200
+	maxPanelWidth  = 1200
 )
 
+// panelHeight is the height a panel that sizes itself takes: its rows, up to
+// the five that fit their size, and the header and the footer around them.
 func (a *app) panelHeight() int {
 	rows := len(a.rows)
 	if rows > maxVisibleRows {
@@ -118,19 +132,56 @@ func (a *app) panelHeight() int {
 	return minPanelHeight + rows*rowHeight
 }
 
+// panelSize is the size the panel takes: the one the user dragged it to, or
+// the width it is made with and the height its rows need.
+func (a *app) panelSize() (int, int) {
+	w, h := a.store.PanelW, a.store.PanelH
+	if w <= 0 {
+		w = panelWidth
+	}
+	if h <= 0 {
+		h = a.panelHeight()
+	}
+	return max(w, minPanelWidth), h
+}
+
+// resizePanel gives the panel the size its rows need, while the user has not
+// dragged it to one of their own.
 func (a *app) resizePanel() {
-	if a.win == nil {
+	if a.win == nil || a.store.PanelH > 0 {
 		return
 	}
-	// Only when the height changed: setting the size of a window makes the
-	// renderer take its surface anew, which a frame of the same rows does not
-	// need.
-	h := a.panelHeight()
-	if a.winHeight == h {
+	w, h := a.panelSize()
+	// Only when it changed: setting the size of a window makes the renderer
+	// take its surface anew, which a frame of the same rows does not need.
+	if a.winHeight == h && a.winWidth == w {
 		return
 	}
-	a.winHeight = h
-	a.win.SetSize(panelWidth, h)
+	a.setPanelSize(w, h)
+}
+
+// setPanelSize sizes the panel, remembering that the app did it, so that the
+// window telling of a resize is the user's.
+func (a *app) setPanelSize(w, h int) {
+	a.winWidth, a.winHeight = w, h
+	a.win.SetSize(w, h)
+}
+
+// keepPanelSize stores the size the user dragged the panel to, which it then
+// opens at.
+func (a *app) keepPanelSize() {
+	if a.win == nil || a.win.IsDestroyed() {
+		return
+	}
+	w, h := a.win.Size()
+	if w == a.winWidth && h == a.winHeight {
+		return // the app sized it, not the user
+	}
+	if w == a.store.PanelW && h == a.store.PanelH {
+		return
+	}
+	a.store.PanelW, a.store.PanelH = max(w, minPanelWidth), h
+	a.save()
 }
 
 // panelOrigin places a w×h panel by the pointer p as a menu opens: its
@@ -165,8 +216,10 @@ func (a *app) show() {
 	a.refresh()
 	a.resizePanel()
 	a.opened = false // the search field takes the keys again
+	w, h := a.panelSize()
+	a.setPanelSize(w, h)
 	p := mygo.Screen.CursorScreenPoint()
-	o := panelPlace(a.store, p, panelWidth, a.panelHeight(), func(p mygo.Point) mygo.Rectangle {
+	o := panelPlace(a.store, p, w, h, func(p mygo.Point) mygo.Rectangle {
 		return mygo.Screen.DisplayNearestPoint(p).WorkArea
 	})
 	a.win.SetPosition(o.X, o.Y)
@@ -222,9 +275,41 @@ func (a *app) togglePinned() {
 	a.invalidate()
 }
 
-// blurred hides the panel as the user goes elsewhere, unless it is pinned.
+// blurred hides the panel as the user goes elsewhere, unless it is pinned, or
+// unless one of the app's own windows took the focus: going to the settings is
+// not leaving the panel, and the panel is where the user comes back to.
 func (a *app) blurred() {
 	if a.pinned || a.win == nil || !a.win.IsVisible() {
+		return
+	}
+	if a.settingsShown() || a.editorShown() {
+		return
+	}
+	a.hide()
+}
+
+// panelKeys says whether the keys reaching the panel are the panel's own: not
+// while the settings or the editor are in front of it, and not while it has no
+// focus of its own, as when the window those keys closed has just gone.
+func (a *app) panelKeys() bool {
+	if a.settingsShown() || a.editorShown() {
+		return false
+	}
+	if a.win == nil || a.win.IsDestroyed() {
+		return true // under go test there is no window to ask
+	}
+	return a.win.IsFocused()
+}
+
+// settingsShown says whether the settings window is on screen.
+func (a *app) settingsShown() bool {
+	return a.settingsWin != nil && a.settingsWin.IsVisible() && !a.settingsWin.IsDestroyed()
+}
+
+// settingsBlurred hides the panel when the user leaves the settings for
+// another app: the panel came up with them, and goes with them.
+func (a *app) settingsBlurred() {
+	if !a.settingsShown() || a.pinned || a.win == nil || !a.win.IsVisible() {
 		return
 	}
 	a.hide()
@@ -354,14 +439,32 @@ func (a *app) ensurePanel() {
 	if a.win != nil {
 		log.Printf("the panel window is gone: making it anew")
 	}
-	w := mygo.NewWindow(mygo.WindowOptions{Title: "ClipDeck", Width: panelWidth, Height: minPanelHeight + 4*rowHeight, MinWidth: panelWidth, MaxWidth: panelWidth, MinHeight: minPanelHeight, MaxHeight: minPanelHeight + maxVisibleRows*rowHeight, Hidden: true, Frameless: true, Panel: true, CornerRadius: 12, Content: ui.View(a.view)})
+	startW, startH := a.panelSize()
+	w := mygo.NewWindow(mygo.WindowOptions{
+		Title: "ClipDeck", Width: startW, Height: startH,
+		// The user may drag the panel to the size they want: only as narrow
+		// as its rows still fit, and as tall as the screen holds.
+		MinWidth: minPanelWidth, MinHeight: minPanelHeight,
+		MaxWidth: maxPanelWidth, MaxHeight: maxPanelHeight,
+		Hidden: true, Frameless: true, Panel: true, CornerRadius: 12, Content: ui.View(a.view)})
 	w.OnBlur(a.blurred)
+	w.OnResize(a.keepPanelSize)
 	a.win = w
 }
+
+// copy is the panel's default action: the copy, and the paste the settings ask
+// for after it.
 func (a *app) copy() {
+	a.copyWith(a.store.PasteAfterCopy)
+}
+
+// copyWith copies the chosen row, and pastes it into the app the panel was
+// opened over when paste says so.
+func (a *app) copyWith(paste bool) {
 	if a.selected < 0 || a.selected >= len(a.rows) {
 		return
 	}
+
 	x := a.rows[a.selected]
 	text := x.Body
 	write := a.write
@@ -385,16 +488,52 @@ func (a *app) copy() {
 		a.notice = "复制失败：" + err.Error()
 	} else {
 		a.copied = text
-		a.notice = ""
-		if a.store.KeepOpen || a.pinned {
-			a.notice = "已复制"
-		} else {
-			a.hide()
-		}
+		a.copiedAt = time.Now()
+		a.afterCopy(paste)
 	}
 	if a.ctx != nil {
 		a.ctx.Invalidate()
 	}
+}
+
+// afterCopy says what a copy does next: the sound the settings ask for, then
+// the paste, or the panel left open or put away as its settings say.
+func (a *app) afterCopy(paste bool) {
+	a.notice = ""
+	if a.store.CopySound {
+		mygo.Shell.Beep()
+	}
+	if paste {
+		if err := a.paste(); err != nil {
+			// The copy stands, and the panel stays to say what happened to
+			// the paste: a notice on a panel that closed behind the copy
+			// would be read by nobody.
+			a.notice = "已复制，没粘贴：" + err.Error()
+			a.invalidate()
+		}
+		return
+	}
+	if a.store.KeepOpen || a.pinned {
+		a.notice = "已复制"
+		a.invalidate()
+		return
+	}
+	a.hide()
+}
+
+// paste puts the panel away and types ⌘V into the app that has the keys again,
+// which is the one the panel was opened over.
+func (a *app) paste() error {
+	if a.pasteTo == nil {
+		if err := canPaste(); err != nil {
+			return err
+		}
+	}
+	a.hide()
+	if a.pasteTo != nil {
+		return a.pasteTo()
+	}
+	return pasteCommandV()
 }
 
 // switchTab shows the other list, its first row chosen.
@@ -523,14 +662,17 @@ func (a *app) view(c *ui.Context) {
 	a.refreshRows()
 	t := c.Theme()
 	// The keys are asked at the window's level: the search field takes the
-	// arrows and Escape for itself, and would leave them unhandled.
+	// arrows and Escape for itself, and would leave them unhandled. They are
+	// only this window's while the settings or the editor are not in front of
+	// it: a visible window hears a key that is not meant for it.
 	renaming := a.renaming != ""
-	if !renaming && (c.Shortcut(0, ui.KeyEscape) || c.Shortcut(ui.Cmd, ui.KeyW)) {
+	keys := a.panelKeys()
+	if keys && !renaming && (c.Shortcut(0, ui.KeyEscape) || c.Shortcut(ui.Cmd, ui.KeyW)) {
 		a.hide()
 	}
 	// ⌘1…⌘9 choose the row of that number.
 	for n, k := range digitKeys {
-		if !renaming && c.Shortcut(ui.Cmd, k) && n < len(a.rows) {
+		if keys && !renaming && c.Shortcut(ui.Cmd, k) && n < len(a.rows) {
 			if a.selected == n {
 				// ⌘ and the number of the chosen row copy it, as Enter does.
 				a.later(a.copy)
@@ -542,38 +684,49 @@ func (a *app) view(c *ui.Context) {
 			a.hideCard()
 		}
 	}
-	if !renaming && c.Shortcut(ui.Cmd, ui.KeyR) {
+	if keys && !renaming && c.Shortcut(ui.Cmd, ui.KeyR) {
 		a.startRename()
 	}
-	if c.Shortcut(ui.Cmd, ui.KeyF) {
+	// ⌘E edits the chosen snippet's title and text, in a window of its own.
+	if keys && !renaming && a.tab == tabSnippets && c.Shortcut(ui.Cmd, ui.KeyE) && a.selected >= 0 && a.selected < len(a.rows) {
+		x := a.rows[a.selected]
+		a.later(func() { a.openEditor(x) })
+	}
+	if keys && c.Shortcut(ui.Cmd, ui.KeyF) {
 		a.wantFocus = true
 	}
-	if !renaming && c.Shortcut(0, ui.KeyDown) {
+	// ⌘↩ does the other of what Enter does: the copy is the app's default
+	// action, pasting the one the settings may ask for.
+	// A key held down asks again every frame: ⌘↩ is one copy.
+	if keys && !renaming && c.Shortcut(ui.Cmd, ui.KeyEnter) && time.Since(a.copiedAt) > 250*time.Millisecond {
+		a.copyWith(!a.store.PasteAfterCopy)
+	}
+	if keys && !renaming && c.Shortcut(0, ui.KeyDown) {
 		a.move(1)
 	}
-	if !renaming && c.Shortcut(0, ui.KeyUp) {
+	if keys && !renaming && c.Shortcut(0, ui.KeyUp) {
 		a.move(-1)
 	}
-	if !renaming && (c.Shortcut(0, ui.KeyTab) || c.Shortcut(ui.Shift, ui.KeyTab)) {
+	if keys && !renaming && (c.Shortcut(0, ui.KeyTab) || c.Shortcut(ui.Shift, ui.KeyTab)) {
 		a.switchTab(1 - a.tab)
 	}
-	if c.Shortcut(ui.Cmd, ui.KeyS) {
+	if keys && c.Shortcut(ui.Cmd, ui.KeyS) {
 		a.keepSelected()
 	}
 	// ⌘D deletes the chosen row: the search field keeps every Backspace for
 	// itself, ⌘⌫ included, so a letter it lets through does it.
-	if !renaming && c.Shortcut(ui.Cmd, ui.KeyD) {
+	if keys && !renaming && c.Shortcut(ui.Cmd, ui.KeyD) {
 		a.removeSelected()
 	}
-	if !renaming && c.Shortcut(ui.Cmd, ui.KeyP) && a.selected >= 0 && a.selected < len(a.rows) {
+	if keys && !renaming && c.Shortcut(ui.Cmd, ui.KeyP) && a.selected >= 0 && a.selected < len(a.rows) {
 		a.togglePin(a.rows[a.selected].ID)
 	}
 	// ⌘[ and ⌘] move the chosen snippet: the search field keeps the arrows
 	// with a modifier, as ⌥↑, for its caret.
-	if !renaming && c.Shortcut(ui.Cmd, ui.KeyBracketLeft) {
+	if keys && !renaming && c.Shortcut(ui.Cmd, ui.KeyBracketLeft) {
 		a.moveSnippet(-1)
 	}
-	if !renaming && c.Shortcut(ui.Cmd, ui.KeyBracketRight) {
+	if keys && !renaming && c.Shortcut(ui.Cmd, ui.KeyBracketRight) {
 		a.moveSnippet(1)
 	}
 	a.flush()
@@ -697,8 +850,8 @@ func (a *app) view(c *ui.Context) {
 							if !chosen {
 								ui.Text(c, ago(time.Since(x.Updated))).FontSize(11).TextColor(t.TextMuted)
 							}
-						} else if x.Tags != "" && !chosen {
-							ui.Badge(c, x.Tags)
+						} else if !chosen {
+							ui.Text(c, ago(time.Since(x.Updated))).FontSize(11).TextColor(t.TextMuted)
 						}
 						// The chosen row shows what can be done to it, in the place
 						// of its details.
@@ -719,8 +872,8 @@ func (a *app) view(c *ui.Context) {
 									a.rowAction(c, downIcon, "下移（⌘]）", t.Accent, t.TextMuted, func() { a.later(func() { a.selectID(id); a.moveSnippet(1) }) })
 								}
 							}
-							a.rowAction(c, penIcon, "重命名（⌘R）", t.Accent, t.TextMuted, func() {
-								a.later(func() { a.selectID(id); a.startRename() })
+							a.rowAction(c, penIcon, "编辑（⌘E）", t.Accent, t.TextMuted, func() {
+								a.later(func() { a.selectID(id); a.openEditor(x) })
 							})
 							a.rowAction(c, trashIcon, "删除（⌘D）", t.Danger, t.TextMuted, func() { a.later(func() { a.remove(id) }) })
 						}
@@ -800,10 +953,17 @@ func (a *app) view(c *ui.Context) {
 			ui.Spacer(c).Grow(1)
 			hint := a.notice
 			if hint == "" {
-				if a.tab == tabHistory {
-					hint = "Tab 切换 · ⌘S 收藏 · ⌘P 置顶 · ⌘D 删除"
+				// What Enter does is the settings' choice; the other one is a
+				// key away, and the hint says both.
+				if a.store.PasteAfterCopy {
+					hint = "⏎ 粘贴 · ⌘⏎ 只复制"
 				} else {
-					hint = "Tab 切换 · ⌘R 改名 · ⌘[ ⌘] 排序 · ⌘D 删除"
+					hint = "⏎ 复制 · ⌘⏎ 复制并粘贴"
+				}
+				if a.tab == tabHistory {
+					hint += " · ⌘S 收藏 · ⌘P 置顶 · ⌘D 删除"
+				} else {
+					hint += " · ⌘E 编辑 · ⌘[ ⌘] 排序 · ⌘D 删除"
 				}
 			}
 			ui.Text(c, hint).FontSize(11).TextColor(t.TextMuted)
@@ -941,17 +1101,33 @@ func (a *app) settingsEscape(c *ui.Context) {
 	}
 }
 
-// closeSettings hides the settings window, the recording going with it.
+// closeSettings hides the settings window, the recording going with it, and
+// gives the keys back to the panel, which waited for it.
 func (a *app) closeSettings() {
 	a.recording = false
 	a.confirmClear = false
 	if a.settingsHide != nil {
 		a.settingsHide()
+		a.focusPanel()
 		return
 	}
 	if a.settingsWin != nil {
 		a.settingsWin.Hide()
 	}
+	a.focusPanel()
+}
+
+// focusPanel takes the keys back to the panel, when it is still up.
+func (a *app) focusPanel() {
+	if a.win != nil && a.win.IsVisible() && !a.win.IsDestroyed() {
+		a.win.Focus()
+		a.wantFocus = true
+	}
+}
+
+// editorShown says whether the window that edits a snippet is on screen.
+func (a *app) editorShown() bool {
+	return a.editWin != nil && a.editWin.IsVisible() && !a.editWin.IsDestroyed()
 }
 
 // settingsView is the settings window: grouped rows, each a label with its
@@ -1039,6 +1215,30 @@ func (a *app) settingsView(c *ui.Context) {
 				})
 			})
 			section("复制", func() {
+				item("按回车时", "「粘贴到刚才的应用」需要辅助功能权限；粘贴时面板总是收起", func() {
+					way := 0
+					if a.store.PasteAfterCopy {
+						way = 1
+					}
+					ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+						if ui.Segmented(c, &way, "只复制", "复制并粘贴").Label("按回车时").Changed() {
+							a.store.PasteAfterCopy = way == 1
+							a.settingsChanged()
+						}
+						if a.store.PasteAfterCopy {
+							if err := canPaste(); err != nil {
+								ui.Button(c, "去授权").MinWidth(72).Shrink(0).OnClick(openAccessibilitySettings)
+							}
+						}
+					})
+				})
+				item("复制音效", "复制成功时响一下系统的提示音，面板收起了也听得见", func() {
+					on := a.store.CopySound
+					if ui.Switch(c, &on).Label("复制音效").Changed() {
+						a.store.CopySound = on
+						a.settingsChanged()
+					}
+				})
 				item("复制方式", "双击复制时，单击只选中条目", func() {
 					way := 0
 					if a.store.CopyOnDouble {
@@ -1370,3 +1570,9 @@ func head(s string, n int) string {
 
 // oneLine folds a text onto one line for a row.
 func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
+
+// openAccessibilitySettings takes the user to where the system's Accessibility
+// permission is given, which pasting into another app is not allowed without.
+func openAccessibilitySettings() {
+	mygo.Shell.OpenExternal("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
+}

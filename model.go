@@ -12,8 +12,8 @@ import (
 )
 
 type Snippet struct {
-	ID, Title, Body, Tags string
-	Updated               time.Time
+	ID, Title, Body string
+	Updated         time.Time
 	// Pinned keeps a history row at the top, and out of the trimming and
 	// the clearing of the history.
 	Pinned bool `json:",omitempty"`
@@ -44,6 +44,16 @@ type Store struct {
 	// HideMenuBar takes the icon of ClipDeck out of the menu bar, where it
 	// is otherwise, a way to the panel when the shortcut cannot be had.
 	HideMenuBar bool `json:"hide_menu_bar,omitempty"`
+	// CopySound plays the system's alert when a copy is made, so that copying
+	// a panel that closes behind it is heard as well as seen.
+	CopySound bool `json:"copy_sound,omitempty"`
+	// PasteAfterCopy pastes into the app the panel was opened over, instead of
+	// leaving the copy on the clipboard for the user to paste.
+	PasteAfterCopy bool `json:"paste_after_copy,omitempty"`
+	// PanelW and PanelH are the size the user gave the panel; zero, the panel
+	// takes the width it is made with and the height its rows need.
+	PanelW int `json:"panel_width,omitempty"`
+	PanelH int `json:"panel_height,omitempty"`
 }
 
 // menuBar says whether the menu bar shows the icon of ClipDeck.
@@ -74,9 +84,9 @@ func (s Store) maxHistory() int {
 func seed() []Snippet {
 	now := time.Now()
 	return []Snippet{
-		{ID: "git-status", Title: "Git status", Body: "git status --short", Tags: "git,dev", Updated: now},
-		{ID: "commit", Title: "Commit staged changes", Body: "git add . && git commit -m \"<message>\"", Tags: "git,dev", Updated: now},
-		{ID: "ssh-prod", Title: "SSH production", Body: "ssh user@example.com", Tags: "ops", Updated: now},
+		{ID: "git-status", Title: "Git status", Body: "git status --short", Updated: now},
+		{ID: "commit", Title: "Commit staged changes", Body: "git add . && git commit -m \"<message>\"", Updated: now},
+		{ID: "ssh-prod", Title: "SSH production", Body: "ssh user@example.com", Updated: now},
 	}
 }
 func loadStore(path string) Store {
@@ -186,7 +196,7 @@ func matching(xs []Snippet, q string) []Snippet {
 		return append(out, xs...)
 	}
 	for _, x := range xs {
-		if containsFold(x.Title, q) || containsFold(x.Body, q) || containsFold(x.Tags, q) || containsFold(imageLabel(x), q) {
+		if containsFold(x.Title, q) || containsFold(x.Body, q) || containsFold(imageLabel(x), q) {
 			out = append(out, x)
 		}
 	}
@@ -207,7 +217,7 @@ func saveSnippet(s *Store, text string, now time.Time) bool {
 	}
 	s.Snippets = append(s.Snippets, Snippet{
 		ID: "snip-" + now.Format("20060102150405.000000000"), Title: snippetTitleOf(text),
-		Body: text, Tags: "收藏", Updated: now,
+		Body: text, Updated: now,
 	})
 	return true
 }
@@ -225,7 +235,7 @@ func addImageHistory(s *Store, name string, w, h, max int) bool {
 		}
 	}
 	now := time.Now()
-	s.History = append([]Snippet{{ID: "history-" + now.Format("20060102150405.000000000"), Title: "剪贴板图片", Image: name, W: w, H: h, Tags: "history", Updated: now}}, s.History...)
+	s.History = append([]Snippet{{ID: "history-" + now.Format("20060102150405.000000000"), Title: "剪贴板图片", Image: name, W: w, H: h, Updated: now}}, s.History...)
 	trimHistory(s, max)
 	return true
 }
@@ -257,7 +267,7 @@ func keepItem(s *Store, x Snippet, now time.Time) bool {
 	}
 	s.Snippets = append(s.Snippets, Snippet{
 		ID: "snip-" + now.Format("20060102150405.000000000"), Title: imageLabel(x),
-		Image: x.Image, W: x.W, H: x.H, Tags: "收藏", Updated: now,
+		Image: x.Image, W: x.W, H: x.H, Updated: now,
 	})
 	return true
 }
@@ -303,7 +313,7 @@ func addHistory(s *Store, text string, max int) bool {
 		}
 	}
 	now := time.Now()
-	s.History = append([]Snippet{{ID: "history-" + now.Format("20060102150405.000000000"), Title: "剪贴板历史", Body: text, Tags: "history", Updated: now}}, s.History...)
+	s.History = append([]Snippet{{ID: "history-" + now.Format("20060102150405.000000000"), Title: "剪贴板历史", Body: text, Updated: now}}, s.History...)
 	// Past the limit the oldest copies go, the pinned staying.
 	trimHistory(s, max)
 	return true

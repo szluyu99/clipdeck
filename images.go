@@ -52,7 +52,11 @@ func (a *app) saveImage(data []byte) (name string, w, h int, ok bool) {
 		}
 		// Making it means decoding the whole picture, tens of megabytes for a
 		// screenshot: it is made beside the copy, not in the way of it.
-		go a.makeThumb(name, data)
+		if a.inlineThumbs {
+			a.makeThumb(name, data)
+		} else {
+			go a.makeThumb(name, data)
+		}
 	}
 	return name, cfg.Width, cfg.Height, true
 }
