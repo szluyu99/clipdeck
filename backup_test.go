@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
+	"github.com/szluyu99/clipdeck/locales"
 )
 
 // backupApp is the app with snippets, a history and settings worth keeping.
@@ -188,5 +190,49 @@ func TestTheSettingsOfferABackup(t *testing.T) {
 		if !tt.HasText(want) {
 			t.Errorf("the settings lack %q", want)
 		}
+	}
+}
+
+// TestTheSettingsRunTheirRowsAtOnce covers a click in the settings: what the
+// row asks for runs as the frame that heard it ends, not when the panel next
+// draws. A hidden panel may never draw, and the user would sit waiting for a
+// dialog that is queued behind a window they cannot see.
+func TestTheSettingsRunTheirRowsAtOnce(t *testing.T) {
+	a := testApp(t)
+	asked := 0
+	a.saveAs = func(title, name string) (string, error) {
+		asked++
+		return filepath.Join(t.TempDir(), "out.json"), nil
+	}
+	tt := ui.NewTester(a.settingsView, 620, 1400)
+	tt.Frame()
+	if err := tt.Click(locales.ExportButton()); err != nil {
+		t.Fatalf("no export button: %v", err)
+	}
+	tt.Frame()
+	if asked != 1 {
+		t.Fatalf("the export dialog was asked for %d times in the frame that heard the click, want 1", asked)
+	}
+	// And nothing is left waiting for another window to draw.
+	if len(a.pending) != 0 {
+		t.Errorf("%d actions are still queued", len(a.pending))
+	}
+}
+
+// TestThePanelStillRunsItsRows covers the same for the panel, which is where
+// the queue came from: a row's button runs as its frame ends.
+func TestThePanelStillRunsItsRows(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	tt.Key(0, ui.KeyTab)
+	tt.Frame()
+	tt.Key(ui.Cmd, ui.KeyE) // opens the editor, through later
+	tt.Frame()
+	if a.editing.ID == "" {
+		t.Error("the editor did not open")
+	}
+	if len(a.pending) != 0 {
+		t.Errorf("%d actions are still queued", len(a.pending))
 	}
 }

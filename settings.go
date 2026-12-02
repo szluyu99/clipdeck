@@ -243,6 +243,12 @@ func (a *app) settingsView(c *ui.Context) {
 			})
 		})
 	})
+	// What the rows asked for, now that they are built: a backup's dialogs, and
+	// the rest, which would otherwise wait for the panel to draw.
+	a.flush()
+	if len(a.pending) > 0 {
+		c.Invalidate()
+	}
 }
 
 // openSettings shows the settings window, making it anew if it was closed

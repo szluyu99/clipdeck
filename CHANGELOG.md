@@ -4,6 +4,14 @@ Every release is a tag; the packages are on the
 [releases page](https://github.com/szluyu99/clipdeck/releases). This file says what a version means
 when it comes up in an update prompt.
 
+## 0.7.1
+
+- **Fixed: the export and import dialogs waited for the panel.** A button in the settings queued
+  its work for the end of the frame, as the panel's rows do — but only the panel ever ran that
+  queue, so the dialog opened when the panel next drew, which with the panel hidden and the
+  settings in front could be much later, or never. Both windows now run what their rows ask for as
+  their frame ends.
+
 ## 0.7.0
 
 - **Updates itself.** Once a day, in the background, clipdeck asks GitHub whether there is a newer

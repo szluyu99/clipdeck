@@ -77,8 +77,13 @@ func (a *app) invalidate() {
 	}
 }
 
-// later runs fn once the list is built: what a row's buttons do changes the
-// rows, which the list is still building when it hears the click.
+// later runs fn once the frame that heard the click is built: what a row's
+// buttons do changes the rows, which the list is still building when it hears
+// the click.
+//
+// A frame runs what it was given as it ends, whichever window drew it: the
+// panel and the settings both say their rows this way, and one that forgot
+// would hold its row's work until the other window drew.
 func (a *app) later(fn func()) { a.pending = append(a.pending, fn) }
 
 func (a *app) flush() {
