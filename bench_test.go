@@ -70,8 +70,7 @@ func BenchmarkCopyRecorded(b *testing.B) {
 	}
 }
 
-// BenchmarkSettingsFrame is a frame of the open settings: the numbers of the
-// occupancy are measured again as it draws, every two seconds.
+// BenchmarkSettingsFrame is a frame of the open settings window.
 func BenchmarkSettingsFrame(b *testing.B) {
 	a := fullApp(b)
 	tt := ui.NewTester(a.settingsView, 620, 620)

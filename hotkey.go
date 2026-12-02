@@ -4,6 +4,7 @@ import (
 	"log"
 	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/egoist/mygo"
@@ -18,7 +19,7 @@ func keyAccel(k ui.Key) string {
 	case k >= ui.Key0 && k <= ui.Key9:
 		return string(rune('0' + k - ui.Key0))
 	case k >= ui.KeyF1 && k <= ui.KeyF12:
-		return "F" + itoa(int(k-ui.KeyF1)+1)
+		return "F" + strconv.Itoa(int(k-ui.KeyF1)+1)
 	}
 	switch k {
 	case ui.KeySpace:
@@ -67,13 +68,6 @@ func keyAccel(k ui.Key) string {
 		return "="
 	}
 	return ""
-}
-
-func itoa(n int) string {
-	if n < 10 {
-		return string(rune('0' + n))
-	}
-	return string(rune('0'+n/10)) + string(rune('0'+n%10))
 }
 
 // accelFor makes the accelerator of a key pressed with mods, for

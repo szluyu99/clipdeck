@@ -839,21 +839,63 @@ func TestHotkeyRecording(t *testing.T) {
 	}
 }
 
-func TestSettingsShowUsage(t *testing.T) {
+// TestSettingsGroups covers what the settings offer, and that the occupancy
+// numbers that were here are gone.
+func TestSettingsGroups(t *testing.T) {
 	a := testApp(t)
 	a.save()
-	tt := ui.NewTester(a.settingsView, 520, 1200)
+	tt := ui.NewTester(a.settingsView, 620, 900)
 	tt.Frame()
-	for _, s := range []string{"内存", "历史与片段", "图片", "最多保存", "唤起快捷键"} {
+	for _, s := range []string{"唤起快捷键", "出现在菜单栏", "最多保存", "清空历史", "复制方式", "出现位置", "悬浮预览"} {
 		if !tt.HasText(s) {
 			t.Errorf("the settings lack %q: %q", s, tt.Texts())
 		}
 	}
-	if tt.HasText("记录剪贴板历史") {
-		t.Errorf("the history switch is still there")
+	for _, s := range []string{"内存", "占用", "图片文件", "刷新"} {
+		if tt.HasText(s) {
+			t.Errorf("the settings still show %q", s)
+		}
 	}
-	if got := sizeText(1536); got != "1.5 KB" {
-		t.Errorf("sizeText(1536) = %q", got)
+}
+
+// TestShrinkImage covers the small copy of a picture: its size, its aspect,
+// its colors averaged, and its transparency kept.
+func TestShrinkImage(t *testing.T) {
+	src := image.NewNRGBA(image.Rect(0, 0, 8, 4))
+	for y := 0; y < 4; y++ {
+		for x := 0; x < 8; x++ {
+			c := color.NRGBA{A: 0xff}
+			if x >= 4 {
+				c = color.NRGBA{R: 0xff, G: 0xff, B: 0xff, A: 0xff}
+			}
+			src.Set(x, y, c)
+		}
+	}
+	got := shrinkImage(src, 4)
+	if b := got.Bounds(); b.Dx() != 4 || b.Dy() != 2 {
+		t.Fatalf("shrinkImage made %v, want 4 by 2", b)
+	}
+	if c := got.NRGBAAt(0, 0); c.R != 0 || c.A != 0xff {
+		t.Errorf("the black half came out as %+v", c)
+	}
+	if c := got.NRGBAAt(3, 1); c.R != 0xff || c.A != 0xff {
+		t.Errorf("the white half came out as %+v", c)
+	}
+	// A column of opaque red and three of nothing is a quarter alpha, and the
+	// color of what is there stays red.
+	clear := image.NewNRGBA(image.Rect(0, 0, 4, 4))
+	for y := 0; y < 4; y++ {
+		clear.Set(0, y, color.NRGBA{R: 0xff, A: 0xff})
+	}
+	c := shrinkImage(clear, 2).NRGBAAt(0, 0)
+	if c.A < 0x78 || c.A > 0x88 {
+		t.Errorf("half a pixel of opaque red came out with alpha %d", c.A)
+	}
+	if c.R < 0xf8 {
+		t.Errorf("the red of the opaque column came out as %d", c.R)
+	}
+	if c.G != 0 || c.B != 0 {
+		t.Errorf("the pixels that were not red came out as %+v", c)
 	}
 }
 

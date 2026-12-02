@@ -1,22 +1,12 @@
 package main
 
 import (
-	"bytes"
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
-	"image"
-	"image/png"
 	"log"
 	"os"
-	"path/filepath"
-	"runtime/debug"
 	"strings"
-	"sync"
 	"time"
 	"unicode/utf8"
-
-	scaling "golang.org/x/image/draw" // the pictures of rows, made small
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/transfer"
@@ -24,7 +14,6 @@ import (
 )
 
 type app struct {
-	mu            sync.Mutex
 	store         Store
 	rows          []Snippet
 	query         string
@@ -70,10 +59,6 @@ type app struct {
 	rowCut        bool    // the row being built cut its text short
 	hotkeyErr     string  // why the last hotkey did not register
 	recording     bool    // the settings wait for a new hotkey
-	stats         usageStats
-	statsAt       time.Time
-	imagesAt      time.Time // when the pictures' folder was last counted
-	imagesVersion int       // the store it was counted for
 	tray          *mygo.Tray
 	winHeight     int    // the height the panel was last given
 	settingsHide  func() // hides the settings window; nil is MyGo's
@@ -1001,14 +986,6 @@ func (a *app) settingsView(c *ui.Context) {
 	section := func(title string, rows func()) {
 		group(title, func() { first = true; rows() })
 	}
-	if now := c.Now(); a.statsAt.IsZero() {
-		// The numbers are measured as the window opens, and again when the
-		// app has something new to count: drawing this window costs the
-		// renderer far more than reading three numbers, and a timer that
-		// draws it every two seconds costs more than it says.
-		a.measure(now)
-		a.statsAt = now
-	}
 	ui.Scroll(c).Fill().Children(func() {
 		ui.Column(c).Padding(20, 22).Gap(18).Children(func() {
 			section("通用", func() {
@@ -1105,38 +1082,6 @@ func (a *app) settingsView(c *ui.Context) {
 					}
 				})
 			})
-			section("占用", func() {
-				st := a.stats
-				mem := "—"
-				if st.Memory > 0 {
-					mem = sizeText(int64(st.Memory))
-				}
-				item("内存", "整块进程占的内存，括号里是历次测量里最高的一次；刚启动和刚复制图片时会高一些", func() {
-					text := mem
-					if st.Peak > st.Memory && st.Peak > 0 {
-						text = fmt.Sprintf("%s（最高 %s）", mem, sizeText(int64(st.Peak)))
-					}
-					ui.Text(c, text).FontSize(13).TextColor(t.TextMuted)
-					if ui.Button(c, "刷新").MinWidth(60).Shrink(0).Clicked() {
-						a.measure(c.Now())
-						a.statsAt = c.Now()
-						c.Invalidate()
-					}
-				})
-				item("历史与片段", fmt.Sprintf("%d 条历史，%d 个片段", len(a.store.History), len(a.store.Snippets)), func() {
-					ui.Text(c, sizeText(st.StoreBytes)).FontSize(13).TextColor(t.TextMuted)
-				})
-				item("图片", fmt.Sprintf("%d 张图片文件；删除或清空历史时一并清理", st.Images), func() {
-					ui.Text(c, sizeText(st.ImageBytes)).FontSize(13).TextColor(t.TextMuted)
-				})
-				item("数据文件夹", filepath.Dir(a.path), func() {
-					if ui.Button(c, "打开").MinWidth(60).Shrink(0).Clicked() {
-						if err := mygo.Shell.OpenPath(filepath.Dir(a.path)); err != nil {
-							a.notice = "打开失败：" + err.Error()
-						}
-					}
-				})
-			})
 		})
 	})
 }
@@ -1151,7 +1096,6 @@ func (a *app) openSettings() {
 		return
 	}
 	a.confirmClear = false
-	a.statsAt = time.Time{} // the numbers are measured as it opens
 	a.settingsWin.Show()
 	a.settingsWin.Focus()
 }
@@ -1253,7 +1197,6 @@ func main() {
 				a.pruneImages()
 				a.save()
 				a.refresh()
-				a.measure(time.Now()) // a copy is when the memory grows
 				if a.ctx != nil {
 					a.ctx.Invalidate()
 				}
@@ -1376,169 +1319,6 @@ func (a *app) drawCard(c *ui.Context) {
 }
 
 // imagePath is where the picture file name is kept.
-func (a *app) imagePath(name string) string {
-	return filepath.Join(filepath.Dir(a.path), "images", name)
-}
-
-// thumbPath is the small copy of a picture, kept beside it: a row draws a
-// picture 128 pixels wide at most, and reading the whole one for a 48 by 30
-// row would decode megabytes every time it comes into sight.
-func (a *app) thumbPath(name string) string {
-	return a.imagePath(name) + smallSuffix
-}
-
-// smallSuffix names the small copy of a picture.
-const smallSuffix = ".small"
-
-// thumbSide is the longer side of that copy, in pixels: a row's picture is 48
-// points wide, which a screen of 2 pixels a point shows as 96.
-const thumbSide = 128
-
-// maxImageBytes is the largest picture the history keeps.
-const maxImageBytes = 20 << 20
-
-// saveImage keeps a copied PNG in the images folder, named by its content so
-// that the same picture copied again is the same file.
-func (a *app) saveImage(data []byte) (name string, w, h int, ok bool) {
-	if len(data) == 0 || len(data) > maxImageBytes {
-		return "", 0, 0, false
-	}
-	cfg, err := png.DecodeConfig(bytes.NewReader(data))
-	if err != nil {
-		return "", 0, 0, false
-	}
-	sum := sha256.Sum256(data)
-	name = hex.EncodeToString(sum[:12]) + ".png"
-	p := a.imagePath(name)
-	if _, err := os.Stat(p); err != nil {
-		if os.MkdirAll(filepath.Dir(p), 0755) != nil || os.WriteFile(p, data, 0644) != nil {
-			return "", 0, 0, false
-		}
-		// The small copy is drawn from the whole picture, which for a
-		// screenshot is tens of megabytes to decode: it is made beside the
-		// copy, not in the way of it.
-		go a.makeThumb(name, data)
-	}
-	return name, cfg.Width, cfg.Height, true
-}
-
-// makeThumb writes the small copy of a picture the app just kept, one decode
-// of it rather than one per frame it shows in.
-func (a *app) makeThumb(name string, data []byte) {
-	src, _, err := image.Decode(bytes.NewReader(data))
-	if err != nil {
-		return
-	}
-	b := src.Bounds()
-	w, h := thumbSide, thumbSide
-	if b.Dx() > b.Dy() {
-		h = max(b.Dy()*thumbSide/b.Dx(), 1)
-	} else {
-		w = max(b.Dx()*thumbSide/b.Dy(), 1)
-	}
-	dst := image.NewNRGBA(image.Rect(0, 0, w, h))
-	scaling.ApproxBiLinear.Scale(dst, dst.Bounds(), src, b, scaling.Src, nil)
-	var buf bytes.Buffer
-	if png.Encode(&buf, dst) != nil {
-		return
-	}
-	// Written beside its name and moved onto it, so that a frame reading the
-	// small copy never finds half of one.
-	tmp := a.thumbPath(name) + ".tmp"
-	if os.WriteFile(tmp, buf.Bytes(), 0644) != nil {
-		return
-	}
-	if os.Rename(tmp, a.thumbPath(name)) != nil {
-		return
-	}
-	// A picture of a few megapixels is tens of megabytes decoded, which the
-	// process would keep as empty pages afterwards: they go back to the system
-	// now, while the app is idle anyway.
-	a.releaseMemory()
-}
-
-// pruneImages deletes the picture files nothing refers to any more, and gives
-// the pages of the ones the app read back to the system.
-func (a *app) pruneImages() {
-	used := usedImages(a.store)
-	dir := filepath.Join(filepath.Dir(a.path), "images")
-	entries, _ := os.ReadDir(dir)
-	removed := false
-	for _, e := range entries {
-		n := e.Name()
-		name := strings.TrimSuffix(n, smallSuffix)
-		if used[name] {
-			continue
-		}
-		if os.Remove(filepath.Join(dir, n)) == nil {
-			removed = true
-		}
-		delete(a.thumbs, name)
-		delete(a.pictures, name)
-	}
-	if removed {
-		a.releaseMemory()
-	}
-}
-
-// thumb is a picture small, for its row; nil if it cannot be read. Only so
-// many are kept decoded: a thousand pictures of 128 pixels a side would be
-// 64 MB of them.
-func (a *app) thumb(name string) *ui.Bitmap {
-	if a.thumbs == nil {
-		a.thumbs = map[string]*ui.Bitmap{}
-	}
-	if b, ok := a.thumbs[name]; ok {
-		return b
-	}
-	if len(a.thumbs) >= thumbCache {
-		a.thumbs = map[string]*ui.Bitmap{}
-	}
-	var b *ui.Bitmap
-	if data, err := os.ReadFile(a.thumbPath(name)); err == nil {
-		b, _ = ui.DecodeBitmapScaled(data, thumbSide)
-	} else if data, err := os.ReadFile(a.imagePath(name)); err == nil {
-		b, _ = ui.DecodeBitmapScaled(data, thumbSide)
-		a.makeThumb(name, data) // for the next frames
-	}
-	a.thumbs[name] = b
-	return b
-}
-
-// thumbCache is how many rows' pictures are kept decoded.
-const thumbCache = 64
-
-// picture is a picture as the card shows it. A picture of the card is up to
-// 4 MB decoded: only the one the card shows is kept.
-func (a *app) picture(name string) *ui.Bitmap {
-	if _, ok := a.pictures[name]; !ok {
-		a.pictures = map[string]*ui.Bitmap{}
-	}
-	if b, ok := a.pictures[name]; ok {
-		return b
-	}
-	var b *ui.Bitmap
-	if data, err := os.ReadFile(a.imagePath(name)); err == nil {
-		b, _ = ui.DecodeBitmapScaled(data, 1024)
-	}
-	a.pictures[name] = b
-	return b
-}
-
-// releaseMemory gives the pages of what the app read and dropped back to the
-// system, so that a picture copied once does not stay in the footprint for
-// the rest of the run.
-func (a *app) releaseMemory() {
-	debug.FreeOSMemory()
-}
-
-func min32(a, b float32) float32 {
-	if a < b {
-		return a
-	}
-	return b
-}
-
 // emptyText says why the list is empty.
 func (a *app) emptyText() string {
 	switch {

@@ -103,7 +103,18 @@ func saveStore(path string, s Store) error {
 	if e != nil {
 		return e
 	}
-	return os.WriteFile(path, b, 0644)
+	// Written beside its name and moved onto it: the file is written on every
+	// copy, and one caught half written would read as no file at all, which
+	// starts the store over with the examples.
+	tmp := path + ".tmp"
+	if e := os.WriteFile(tmp, b, 0644); e != nil {
+		return e
+	}
+	if e := os.Rename(tmp, path); e != nil {
+		os.Remove(tmp)
+		return e
+	}
+	return nil
 }
 
 // filterSnippets keeps the items matching q, the pinned first, then latest
