@@ -68,6 +68,7 @@ type app struct {
 	editFocus     bool // the editor's body takes the keys as it opens
 	copiedAt      time.Time
 	pasteTo       func() error // types the paste; nil is the system's
+	ringFn        func()       // plays the copy's sound; nil is the system's
 }
 
 // The two lists the panel shows: what was copied, latest first, and what was
@@ -486,7 +487,7 @@ func (a *app) copyWith(paste bool) {
 func (a *app) afterCopy(paste bool) {
 	a.notice = ""
 	if a.store.CopySound {
-		beep()
+		a.ring()
 	}
 	if paste {
 		if err := a.paste(); err != nil {
@@ -519,6 +520,29 @@ func (a *app) paste() error {
 		return a.pasteTo()
 	}
 	return pasteCommandV()
+}
+
+// copyEcho is how long after a copy of its own the app takes a change of the
+// clipboard to be that copy, and not one the user made elsewhere.
+const copyEcho = 500 * time.Millisecond
+
+// ring plays what tells the user a copy was made.
+func (a *app) ring() {
+	if a.ringFn != nil {
+		a.ringFn()
+		return
+	}
+	beep()
+}
+
+// recorded rings for a copy taken into the history from elsewhere: the user
+// pressed ⌘C in another app, and the app has it now. A copy the app made
+// itself rang as it was made, and does not ring twice.
+func (a *app) recorded() {
+	if !a.store.CopySound || time.Since(a.copiedAt) < copyEcho {
+		return
+	}
+	a.ring()
 }
 
 // switchTab shows the other list, its first row chosen.
@@ -1169,13 +1193,13 @@ func (a *app) settingsView(c *ui.Context) {
 						}
 					})
 				})
-				item("复制音效", "复制成功时响一下系统的提示音，面板收起了也听得见", func() {
+				item("复制音效", "复制时响一下系统的提示音：在别的应用里复制、存进历史时响，在面板里复制也响", func() {
 					on := a.store.CopySound
 					if ui.Switch(c, &on).Label("复制音效").Changed() {
 						a.store.CopySound = on
 						a.settingsChanged()
 						if on {
-							beep() // the sound is heard as it is turned on
+							a.ring() // the sound is heard as it is turned on
 						}
 					}
 				})
@@ -1344,6 +1368,7 @@ func main() {
 				a.pruneImages()
 				a.save()
 				a.refresh()
+				a.recorded()
 				if a.ctx != nil {
 					a.ctx.Invalidate()
 				}

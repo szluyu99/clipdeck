@@ -1202,3 +1202,42 @@ func TestPanelKeysWaitForAWindowToClose(t *testing.T) {
 		t.Error("the panel never takes the keys again")
 	}
 }
+
+// TestTheSoundOfACopy covers what rings: a copy taken into the history from
+// another app, and a copy made from the panel, each once.
+func TestTheSoundOfACopy(t *testing.T) {
+	a := testApp(t)
+	rings := 0
+	a.ringFn = func() { rings++ }
+
+	a.store.CopySound = false
+	a.recorded()
+	if rings != 0 {
+		t.Errorf("a copy rang %d times with the sound off", rings)
+	}
+
+	a.store.CopySound = true
+	a.recorded() // a copy made elsewhere
+	if rings != 1 {
+		t.Errorf("a copy from another app rang %d times, want 1", rings)
+	}
+
+	// The app's own copy rang as it was made: the change of the clipboard it
+	// leaves behind is that copy, not another one.
+	a.selected = 0
+	a.copy()
+	if rings != 2 {
+		t.Errorf("the panel's copy rang %d times, want 2", rings)
+	}
+	a.recorded()
+	if rings != 2 {
+		t.Errorf("the clipboard the panel wrote rang again: %d", rings)
+	}
+
+	// Long after, a copy in another app is a copy again.
+	a.copiedAt = time.Now().Add(-time.Second)
+	a.recorded()
+	if rings != 3 {
+		t.Errorf("a later copy rang %d times, want 3", rings)
+	}
+}
