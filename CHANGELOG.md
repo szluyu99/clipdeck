@@ -4,6 +4,21 @@ Every release is a tag; the packages are on the
 [releases page](https://github.com/szluyu99/clipdeck/releases). This file says what a version means
 when it comes up in an update prompt.
 
+## 0.7.0
+
+- **Updates itself.** Once a day, in the background, clipdeck asks GitHub whether there is a newer
+  release; when there is, it shows what changed and offers to install it, skip it or be reminded
+  later. "Check for Updates…" in the app menu asks now. Updates are signed, so the app installs
+  only what came from this repository.
+- **One ClipDeck at a time.** Launching it again — from the Dock, from a disk image, from the
+  Applications folder — hands the launch to the copy already running and shows its panel, instead
+  of running a second one: two instances record every copy twice, and each fights the other for the
+  global shortcut, so it seems to work one press in two.
+- **Backups.** The settings export the snippets and the settings into one JSON file, and import
+  them back: on another Mac, or after a mistake. Importing merges rather than replaces — a snippet
+  you already have is kept once, and your history is never touched, because the history is what you
+  copied rather than what you built.
+
 ## 0.6.0
 
 The first version to call itself a product rather than a prototype.

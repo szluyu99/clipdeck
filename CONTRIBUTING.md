@@ -60,6 +60,22 @@ Some habits this code has, which a pull request should follow:
 - [ ] `gofmt -l .` is empty.
 - [ ] If it touches a frame, the benchmarks did not get worse (say so in the pull request).
 
+## Releases and the update key
+
+Builds sign their update manifests with `MYGO_UPDATER_PRIVATE_KEY`, which lives in the repository's
+secrets and nowhere else. Without it a build still makes installers, but nothing can update into
+it, so a release made without it reaches only people who download by hand.
+
+```sh
+MYGO_UPDATER_PRIVATE_KEY="$(cat ~/Library/Application\ Support/mygo/update-keys/mygo-update.key)" \
+  go tool mygo build
+```
+
+The public key is in [`mygo.json`](mygo.json). Installed apps accept only updates signed with the
+matching secret: losing it strands them, and anyone who has it can ship code to them. The release
+notes an update shows are the version's section of [CHANGELOG.md](CHANGELOG.md), which is why a
+version needs its `## x.y.z` section before it is tagged.
+
 ## Licence
 
 By contributing you agree your work is under the [MIT licence](LICENSE).

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/updater/native"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/szluyu99/clipdeck/locales"
@@ -60,8 +61,10 @@ type app struct {
 	tray          *mygo.Tray
 	winWidth      int // the size the panel was last given by the app
 	winHeight     int
-	settingsHide  func() // hides the settings window; nil is MyGo's
-	inlineThumbs  bool   // make the small copies of pictures as they are copied, as the tests do
+	settingsHide  func()                                   // hides the settings window; nil is MyGo's
+	inlineThumbs  bool                                     // make the small copies of pictures as they are copied, as the tests do
+	saveAs        func(title, name string) (string, error) // asks where a backup goes; nil is the system's
+	openAs        func(title string) (string, error)       // asks for a backup; nil is the system's
 	panelWasUp    bool
 	keysBack      time.Time
 	editing       Snippet // the snippet the panel is editing
@@ -86,6 +89,16 @@ type app struct {
 
 func main() {
 	mygo.App.SetName("ClipDeck")
+	// Updates, checked in the background once a day and offered in a window of
+	// native UI, as the rest of the app is.
+	mygo.Use(native.Plugin)
+	// One ClipDeck at a time. A second launch hands its command line to the
+	// first and exits, rather than running beside it: two instances record every
+	// copy twice, and each fights the other for the global shortcut, so the
+	// shortcut seems to work once in two presses.
+	if !mygo.App.RequestSingleInstanceLock() {
+		return
+	}
 	dir, e := mygo.App.Path(mygo.PathUserData)
 	if e != nil {
 		log.Fatal(e)
@@ -101,6 +114,7 @@ func main() {
 		mygo.App.SetMenu(mygo.NewMenu([]*mygo.MenuItem{
 			{Label: "ClipDeck", Submenu: []*mygo.MenuItem{
 				{Role: mygo.RoleAbout},
+				updaterMenuItem(),
 				mygo.Separator(),
 				{Label: locales.SettingsMenu(), Accelerator: "CmdOrCtrl+,", Click: func(*mygo.MenuItem, *mygo.Window) { a.openSettings() }},
 				mygo.Separator(),
@@ -113,6 +127,8 @@ func main() {
 			{Role: mygo.RoleEditMenu},
 			{Role: mygo.RoleWindowMenu},
 		}))
+		// A launch while this one runs is someone asking for the panel.
+		mygo.App.OnSecondInstance(func([]string, string) { a.ensurePanel(); a.show() })
 		a.offClipboard = mygo.Clipboard.OnChanged(func() {
 			text := strings.TrimSpace(mygo.Clipboard.ReadText())
 			changed := false

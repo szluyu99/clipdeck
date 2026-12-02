@@ -238,6 +238,9 @@ func (a *app) settingsView(c *ui.Context) {
 					}
 				})
 			})
+			section(locales.SectionBackup(), func() {
+				a.backupControls(c, item)
+			})
 		})
 	})
 }

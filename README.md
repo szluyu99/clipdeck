@@ -29,6 +29,12 @@ Press a shortcut, search what you copied, press Enter. One Go binary, no cgo, no
 - **Menu bar icon** — opens the panel, the settings, and the way out. The way in when another app
   holds your shortcut.
 - **Two languages** — Chinese and English, following the system or chosen in the settings.
+- **Updates itself** — a check a day in the background, signed updates from this repository's
+  releases, and "Check for Updates…" in the app menu to ask now.
+- **Backups** — export the snippets and the settings to one JSON file, import them on another Mac
+  or after a mistake. The history is never in a backup: it is what you copied, not what you built.
+- **One at a time** — launching it again hands the launch to the copy already running and shows its
+  panel, rather than running a second one beside it.
 
 ## Install
 

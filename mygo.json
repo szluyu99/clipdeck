@@ -1,7 +1,7 @@
 {
   "name": "ClipDeck",
   "identifier": "dev.luzhenyu.clipdeck",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "i18n": {
     "dir": "locales",
     "source": "zh-Hans"
@@ -10,5 +10,9 @@
   "description": "Clipboard history and snippets for macOS, drawn by MyGo's native UI.",
   "publisher": "luzhenyu",
   "license": "MIT",
-  "homepage": "https://github.com/szluyu99/clipdeck"
+  "homepage": "https://github.com/szluyu99/clipdeck",
+  "updates": {
+    "publicKey": "HK81c9oJzrf+JcgNOn44YztbV7OrvvPKxgg15yEYT24=",
+    "github": "szluyu99/clipdeck"
+  }
 }

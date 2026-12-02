@@ -1,0 +1,192 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// backupApp is the app with snippets, a history and settings worth keeping.
+func backupApp(t *testing.T) *app {
+	t.Helper()
+	a := testApp(t)
+	a.store.History = []Snippet{{ID: "h1", Body: "a copied password: hunter2", Updated: time.Now()}}
+	a.store.Snippets = []Snippet{
+		{ID: "s1", Title: "Git status", Body: "git status --short", Updated: time.Now()},
+		{ID: "s2", Title: "Deploy", Body: "make deploy", Updated: time.Now()},
+	}
+	a.store.Hotkey = "Ctrl+V"
+	a.store.CopySound = true
+	a.store.MaxHistory = 500
+	return a
+}
+
+// TestTheBackupHoldsTheSnippetsAndTheSettings covers what is written: the
+// snippets and the settings, and not the history, which is what was copied
+// rather than what the user built.
+func TestTheBackupHoldsTheSnippetsAndTheSettings(t *testing.T) {
+	a := backupApp(t)
+	path := filepath.Join(t.TempDir(), "b.json")
+	if err := writeBackup(path, makeBackup(a.store, time.Now())); err != nil {
+		t.Fatal(err)
+	}
+	got, err := readBackup(path)
+	if err != nil {
+		t.Fatalf("a backup of our own did not read back: %v", err)
+	}
+	if got.Format != backupFormat || got.Version != backupVersion {
+		t.Errorf("the backup says %q %d", got.Format, got.Version)
+	}
+	if len(got.Snippets) != 2 {
+		t.Errorf("%d snippets in the backup, want 2", len(got.Snippets))
+	}
+	if got.Settings.Hotkey != "Ctrl+V" || !got.Settings.CopySound || got.Settings.MaxHistory != 500 {
+		t.Errorf("the settings are %+v", got.Settings)
+	}
+	// The history is not in the file: a password copied once stays out of it.
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), "hunter2") {
+		t.Error("the history is in the backup")
+	}
+}
+
+// TestABackupIsRefusedUnlessItIsOne covers a file that is not a backup, one
+// from a newer format, and one that is not JSON at all: each says why rather
+// than being read as nothing.
+func TestABackupIsRefusedUnlessItIsOne(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, body string) string {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(body), 0644); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	cases := []struct{ name, body, want string }{
+		{"other.json", `{"something":"else"}`, "不是 ClipDeck 的备份"},
+		{"newer.json", `{"format":"clipdeck-backup","version":99}`, "更新的版本"},
+		{"garbage.json", `not json at all`, "不是 ClipDeck 的备份"},
+	}
+	for _, c := range cases {
+		_, err := readBackup(write(c.name, c.body))
+		if err == nil {
+			t.Errorf("%s was read as a backup", c.name)
+			continue
+		}
+		if !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s says %q, want %q", c.name, err, c.want)
+		}
+	}
+}
+
+// TestImportAddsSnippetsOnce covers merging: the snippets a copy does not have
+// are added, the ones it has are not doubled, and the settings come with them.
+func TestImportAddsSnippetsOnce(t *testing.T) {
+	a := backupApp(t)
+	other := makeBackup(Store{
+		Snippets: []Snippet{
+			{ID: "s1", Title: "Git status", Body: "git status --short"}, // already here
+			{ID: "s9", Title: "Log", Body: "git log --oneline"},         // new
+			{ID: "s9", Title: "Log again", Body: "git log --oneline"},   // a duplicate within the backup
+		},
+		Hotkey:     "Cmd+Shift+K",
+		MaxHistory: 200,
+	}, time.Now())
+
+	added := mergeBackup(&a.store, other, time.Now())
+	if added != 1 {
+		t.Errorf("importing added %d snippets, want 1", added)
+	}
+	if len(a.store.Snippets) != 3 {
+		t.Errorf("%d snippets after the import, want 3", len(a.store.Snippets))
+	}
+	if a.store.Hotkey != "Cmd+Shift+K" || a.store.MaxHistory != 200 {
+		t.Errorf("the settings did not come with the snippets: %+v", a.store.settings())
+	}
+	// The history of this copy is its own: a backup does not carry one.
+	if len(a.store.History) != 1 {
+		t.Errorf("the import touched the history: %d", len(a.store.History))
+	}
+	// The snippet that came in has an identifier of this copy's own, so that
+	// the list can tell the two apart.
+	for _, x := range a.store.Snippets {
+		if x.Body == "git log --oneline" && x.ID == "s9" {
+			t.Error("the imported snippet kept the identifier of the other copy")
+		}
+	}
+}
+
+// TestExportAndImportSayWhatTheyDid covers the two actions as the user meets
+// them: a dialog, a file, and a notice saying what became of it.
+func TestExportAndImportSayWhatTheyDid(t *testing.T) {
+	a := backupApp(t)
+	path := filepath.Join(t.TempDir(), "ClipDeck-2026-01-05.json")
+	saved := ""
+	a.saveAs = func(title, name string) (string, error) {
+		saved = name
+		return path, nil
+	}
+	a.exportBackup()
+	if _, err := os.Stat(path); err != nil {
+		t.Fatalf("no backup was written: %v", err)
+	}
+	if !strings.HasSuffix(saved, ".json") {
+		t.Errorf("the dialog was offered %q", saved)
+	}
+	if !strings.Contains(a.notice, "已导出") {
+		t.Errorf("the notice says %q", a.notice)
+	}
+
+	// Importing it into an app that holds nothing gives its two snippets back.
+	other := testApp(t)
+	other.store.Snippets = nil
+	other.refresh()
+	other.openAs = func(string) (string, error) { return path, nil }
+	other.importBackup()
+	if len(other.store.Snippets) != 2 {
+		t.Errorf("the import left %d snippets, want 2", len(other.store.Snippets))
+	}
+	if !strings.Contains(other.notice, "已导入") {
+		t.Errorf("the notice says %q", other.notice)
+	}
+	if got := loadStore(other.path); len(got.Snippets) != 2 {
+		t.Errorf("the import was not saved: %d snippets", len(got.Snippets))
+	}
+}
+
+// TestTheDialogsBeingPutAwayDoNothing covers the user closing the dialog: no
+// file is written, nothing is imported, and no notice complains about it.
+func TestTheDialogsBeingPutAwayDoNothing(t *testing.T) {
+	a := backupApp(t)
+	a.store.Snippets = nil
+	a.refresh()
+	a.saveAs = func(title, name string) (string, error) { return "", nil }
+	a.openAs = func(string) (string, error) { return "", nil }
+	a.exportBackup()
+	a.importBackup()
+	if a.notice != "" {
+		t.Errorf("putting the dialog away said %q", a.notice)
+	}
+	if len(a.store.Snippets) != 0 {
+		t.Errorf("putting the dialog away imported %d snippets", len(a.store.Snippets))
+	}
+}
+
+// TestTheSettingsOfferABackup covers the two rows the settings show.
+func TestTheSettingsOfferABackup(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.settingsView, 620, 1400)
+	tt.Frame()
+	for _, want := range []string{"备份", "导出备份", "导入备份"} {
+		if !tt.HasText(want) {
+			t.Errorf("the settings lack %q", want)
+		}
+	}
+}

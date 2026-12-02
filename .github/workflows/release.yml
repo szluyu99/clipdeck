@@ -61,16 +61,24 @@ jobs:
         if: matrix.name == 'Windows'
         run: sudo apt-get update && sudo apt-get install -y nsis
       - name: Build
+        env:
+          # Signs the update manifests that installed apps check. Without it
+          # the build still makes installers, but nothing can update itself.
+          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
         run: |
           version="${GITHUB_REF_NAME#v}"
           if [ "$GITHUB_REF_TYPE" != tag ]; then version="0.0.0-dev.${GITHUB_RUN_NUMBER}"; fi
+          if [ -z "$MYGO_UPDATER_PRIVATE_KEY" ]; then
+            echo "::warning::MYGO_UPDATER_PRIVATE_KEY is not set: this build cannot be updated into"
+          fi
           go tool mygo build -platform "${{ matrix.platform }}" -version "$version" -o build .
           ls -la build/*/
       - name: Collect the installers
         run: |
           mkdir -p out
           find build -maxdepth 2 -type f \( -name '*.dmg' -o -name '*-setup-*.exe' -o -name '*.deb' \
-            -o -name '*.rpm' -o -name '*.tar.gz' \) -exec cp {} out/ \;
+            -o -name '*.rpm' -o -name '*.tar.gz' -o -name 'update-*.json' -o -name '*.delta' \
+            -o -name '*-darwin-*.tar.gz' -o -name '*-linux-*.tar.gz' -o -name '*-windows-*.zip' \) -exec cp {} out/ \;
           # The Windows apps also go as they are, to run without installing.
           for d in build/windows-*; do
             [ -f "$d/ClipDeck.exe" ] && cp "$d/ClipDeck.exe" "out/ClipDeck-portable-${d#build/windows-}.exe"

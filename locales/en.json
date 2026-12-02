@@ -105,5 +105,22 @@
   "rowLanguage": "Language",
   "detailLanguage": "The language of the whole app, MyGo's menus and controls included",
   "languageSystem": "Follow the system",
-  "pasteOnlyMacOS": "Only macOS can paste into another app"
+  "pasteOnlyMacOS": "Only macOS can paste into another app",
+  "rowExport": "Export a backup",
+  "detailExport": "Snippets and settings into one JSON file; the history stays out",
+  "exportButton": "Export…",
+  "exportTitle": "Export a backup",
+  "exported": "Exported {n, plural, one {# snippet} other {# snippets}} to {name}",
+  "exportFailed": "Could not export: {error}",
+  "rowImport": "Import a backup",
+  "detailImport": "Adds the snippets of a backup and restores its settings; snippets you already have are kept once",
+  "importButton": "Import…",
+  "importTitle": "Import a backup",
+  "imported": "Imported {n, plural, one {# snippet} other {# snippets}}",
+  "importFailed": "Could not import: {error}",
+  "importNotABackup": "This is not a ClipDeck backup",
+  "importTooNew": "This backup is from a newer version (format {version})",
+  "menuBackup": "Backup…",
+  "sectionBackup": "Backup",
+  "checkForUpdates": "Check for Updates…"
 }

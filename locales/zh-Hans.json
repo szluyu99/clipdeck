@@ -545,5 +545,107 @@
   "pasteOnlyMacOS": "只有 macOS 支持粘贴到其他应用",
   "@pasteOnlyMacOS": {
     "description": "The paste, on a platform that cannot type for another app."
+  },
+  "rowExport": "导出备份",
+  "@rowExport": {
+    "description": "The row that writes a backup."
+  },
+  "detailExport": "片段和设置存成一个 JSON 文件；历史不包含在内",
+  "@detailExport": {
+    "description": "The explanation of a backup."
+  },
+  "exportButton": "导出…",
+  "@exportButton": {
+    "description": "The button that writes a backup."
+  },
+  "exportTitle": "导出备份",
+  "@exportTitle": {
+    "description": "The save dialog of a backup."
+  },
+  "exported": "已导出 {n} 个片段到 {name}",
+  "@exported": {
+    "description": "The notice after a backup was written.",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "12"
+      },
+      "name": {
+        "type": "String",
+        "example": "ClipDeck-2026-01-05.json"
+      }
+    }
+  },
+  "exportFailed": "导出失败：{error}",
+  "@exportFailed": {
+    "description": "The notice of a backup that failed.",
+    "placeholders": {
+      "error": {
+        "type": "String",
+        "example": "no room on the disk"
+      }
+    }
+  },
+  "rowImport": "导入备份",
+  "@rowImport": {
+    "description": "The row that reads a backup."
+  },
+  "detailImport": "从备份里加片段并恢复设置；已有的片段不会重复",
+  "@detailImport": {
+    "description": "The explanation of importing."
+  },
+  "importButton": "导入…",
+  "@importButton": {
+    "description": "The button that reads a backup."
+  },
+  "importTitle": "导入备份",
+  "@importTitle": {
+    "description": "The open dialog of a backup."
+  },
+  "imported": "已导入 {n} 个片段",
+  "@imported": {
+    "description": "The notice after a backup was read.",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "importFailed": "导入失败：{error}",
+  "@importFailed": {
+    "description": "The notice of an import that failed.",
+    "placeholders": {
+      "error": {
+        "type": "String",
+        "example": "not a backup of ClipDeck"
+      }
+    }
+  },
+  "importNotABackup": "不是 ClipDeck 的备份",
+  "@importNotABackup": {
+    "description": "Why an import was refused."
+  },
+  "importTooNew": "这个备份来自更新的版本（第 {version} 版）",
+  "@importTooNew": {
+    "description": "Why an import was refused.",
+    "placeholders": {
+      "version": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "menuBackup": "备份…",
+  "@menuBackup": {
+    "description": "The menu item that opens the settings at the backup rows."
+  },
+  "sectionBackup": "备份",
+  "@sectionBackup": {
+    "description": "The group of the backup's settings."
+  },
+  "checkForUpdates": "检查更新…",
+  "@checkForUpdates": {
+    "description": "The menu item that checks for updates."
   }
 }

@@ -1517,3 +1517,241 @@ func PasteOnlyMacOS() string { return In(i18n.Locale()).PasteOnlyMacOS() }
 func (msgs Messages) PasteOnlyMacOS() string {
 	return Catalog.Format(msgs.locale, "pasteOnlyMacOS", nil)
 }
+
+// RowExport says "导出备份"
+// in the language the app shows.
+//
+// The row that writes a backup.
+func RowExport() string { return In(i18n.Locale()).RowExport() }
+
+// RowExport says "导出备份"
+// in the language of msgs.
+//
+// The row that writes a backup.
+func (msgs Messages) RowExport() string {
+	return Catalog.Format(msgs.locale, "rowExport", nil)
+}
+
+// DetailExport says "片段和设置存成一个 JSON 文件；历史不包含在内"
+// in the language the app shows.
+//
+// The explanation of a backup.
+func DetailExport() string { return In(i18n.Locale()).DetailExport() }
+
+// DetailExport says "片段和设置存成一个 JSON 文件；历史不包含在内"
+// in the language of msgs.
+//
+// The explanation of a backup.
+func (msgs Messages) DetailExport() string {
+	return Catalog.Format(msgs.locale, "detailExport", nil)
+}
+
+// ExportButton says "导出…"
+// in the language the app shows.
+//
+// The button that writes a backup.
+func ExportButton() string { return In(i18n.Locale()).ExportButton() }
+
+// ExportButton says "导出…"
+// in the language of msgs.
+//
+// The button that writes a backup.
+func (msgs Messages) ExportButton() string {
+	return Catalog.Format(msgs.locale, "exportButton", nil)
+}
+
+// ExportTitle says "导出备份"
+// in the language the app shows.
+//
+// The save dialog of a backup.
+func ExportTitle() string { return In(i18n.Locale()).ExportTitle() }
+
+// ExportTitle says "导出备份"
+// in the language of msgs.
+//
+// The save dialog of a backup.
+func (msgs Messages) ExportTitle() string {
+	return Catalog.Format(msgs.locale, "exportTitle", nil)
+}
+
+// Exported says "已导出 {n} 个片段到 {name}"
+// in the language the app shows.
+//
+// The notice after a backup was written.
+func Exported(n int, name string) string { return In(i18n.Locale()).Exported(n, name) }
+
+// Exported says "已导出 {n} 个片段到 {name}"
+// in the language of msgs.
+//
+// The notice after a backup was written.
+func (msgs Messages) Exported(n int, name string) string {
+	return Catalog.Format(msgs.locale, "exported", map[string]any{"n": n, "name": name})
+}
+
+// ExportFailed says "导出失败：{error}"
+// in the language the app shows.
+//
+// The notice of a backup that failed.
+func ExportFailed(error string) string { return In(i18n.Locale()).ExportFailed(error) }
+
+// ExportFailed says "导出失败：{error}"
+// in the language of msgs.
+//
+// The notice of a backup that failed.
+func (msgs Messages) ExportFailed(error string) string {
+	return Catalog.Format(msgs.locale, "exportFailed", map[string]any{"error": error})
+}
+
+// RowImport says "导入备份"
+// in the language the app shows.
+//
+// The row that reads a backup.
+func RowImport() string { return In(i18n.Locale()).RowImport() }
+
+// RowImport says "导入备份"
+// in the language of msgs.
+//
+// The row that reads a backup.
+func (msgs Messages) RowImport() string {
+	return Catalog.Format(msgs.locale, "rowImport", nil)
+}
+
+// DetailImport says "从备份里加片段并恢复设置；已有的片段不会重复"
+// in the language the app shows.
+//
+// The explanation of importing.
+func DetailImport() string { return In(i18n.Locale()).DetailImport() }
+
+// DetailImport says "从备份里加片段并恢复设置；已有的片段不会重复"
+// in the language of msgs.
+//
+// The explanation of importing.
+func (msgs Messages) DetailImport() string {
+	return Catalog.Format(msgs.locale, "detailImport", nil)
+}
+
+// ImportButton says "导入…"
+// in the language the app shows.
+//
+// The button that reads a backup.
+func ImportButton() string { return In(i18n.Locale()).ImportButton() }
+
+// ImportButton says "导入…"
+// in the language of msgs.
+//
+// The button that reads a backup.
+func (msgs Messages) ImportButton() string {
+	return Catalog.Format(msgs.locale, "importButton", nil)
+}
+
+// ImportTitle says "导入备份"
+// in the language the app shows.
+//
+// The open dialog of a backup.
+func ImportTitle() string { return In(i18n.Locale()).ImportTitle() }
+
+// ImportTitle says "导入备份"
+// in the language of msgs.
+//
+// The open dialog of a backup.
+func (msgs Messages) ImportTitle() string {
+	return Catalog.Format(msgs.locale, "importTitle", nil)
+}
+
+// Imported says "已导入 {n} 个片段"
+// in the language the app shows.
+//
+// The notice after a backup was read.
+func Imported(n int) string { return In(i18n.Locale()).Imported(n) }
+
+// Imported says "已导入 {n} 个片段"
+// in the language of msgs.
+//
+// The notice after a backup was read.
+func (msgs Messages) Imported(n int) string {
+	return Catalog.Format(msgs.locale, "imported", map[string]any{"n": n})
+}
+
+// ImportFailed says "导入失败：{error}"
+// in the language the app shows.
+//
+// The notice of an import that failed.
+func ImportFailed(error string) string { return In(i18n.Locale()).ImportFailed(error) }
+
+// ImportFailed says "导入失败：{error}"
+// in the language of msgs.
+//
+// The notice of an import that failed.
+func (msgs Messages) ImportFailed(error string) string {
+	return Catalog.Format(msgs.locale, "importFailed", map[string]any{"error": error})
+}
+
+// ImportNotABackup says "不是 ClipDeck 的备份"
+// in the language the app shows.
+//
+// Why an import was refused.
+func ImportNotABackup() string { return In(i18n.Locale()).ImportNotABackup() }
+
+// ImportNotABackup says "不是 ClipDeck 的备份"
+// in the language of msgs.
+//
+// Why an import was refused.
+func (msgs Messages) ImportNotABackup() string {
+	return Catalog.Format(msgs.locale, "importNotABackup", nil)
+}
+
+// ImportTooNew says "这个备份来自更新的版本（第 {version} 版）"
+// in the language the app shows.
+//
+// Why an import was refused.
+func ImportTooNew(version int) string { return In(i18n.Locale()).ImportTooNew(version) }
+
+// ImportTooNew says "这个备份来自更新的版本（第 {version} 版）"
+// in the language of msgs.
+//
+// Why an import was refused.
+func (msgs Messages) ImportTooNew(version int) string {
+	return Catalog.Format(msgs.locale, "importTooNew", map[string]any{"version": version})
+}
+
+// MenuBackup says "备份…"
+// in the language the app shows.
+//
+// The menu item that opens the settings at the backup rows.
+func MenuBackup() string { return In(i18n.Locale()).MenuBackup() }
+
+// MenuBackup says "备份…"
+// in the language of msgs.
+//
+// The menu item that opens the settings at the backup rows.
+func (msgs Messages) MenuBackup() string {
+	return Catalog.Format(msgs.locale, "menuBackup", nil)
+}
+
+// SectionBackup says "备份"
+// in the language the app shows.
+//
+// The group of the backup's settings.
+func SectionBackup() string { return In(i18n.Locale()).SectionBackup() }
+
+// SectionBackup says "备份"
+// in the language of msgs.
+//
+// The group of the backup's settings.
+func (msgs Messages) SectionBackup() string {
+	return Catalog.Format(msgs.locale, "sectionBackup", nil)
+}
+
+// CheckForUpdates says "检查更新…"
+// in the language the app shows.
+//
+// The menu item that checks for updates.
+func CheckForUpdates() string { return In(i18n.Locale()).CheckForUpdates() }
+
+// CheckForUpdates says "检查更新…"
+// in the language of msgs.
+//
+// The menu item that checks for updates.
+func (msgs Messages) CheckForUpdates() string {
+	return Catalog.Format(msgs.locale, "checkForUpdates", nil)
+}
