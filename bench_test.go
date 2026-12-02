@@ -22,7 +22,6 @@ func fullApp(b *testing.B) *app {
 		}
 		a.store.History = append(a.store.History, Snippet{ID: fmt.Sprint("h", i), Body: body, Updated: now.Add(-time.Duration(i) * time.Minute)})
 	}
-	a.store.HistoryEnabled = true
 	a.write = func(string) error { return nil }
 	a.refresh()
 	return a
@@ -68,5 +67,18 @@ func BenchmarkCopyRecorded(b *testing.B) {
 		addHistory(&a.store, fmt.Sprint("new ", i), 100)
 		saveStore(a.path, a.store)
 		a.refresh()
+	}
+}
+
+// BenchmarkSettingsFrame is a frame of the open settings: the numbers of the
+// occupancy are measured again as it draws, every two seconds.
+func BenchmarkSettingsFrame(b *testing.B) {
+	a := fullApp(b)
+	tt := ui.NewTester(a.settingsView, 620, 620)
+	tt.Frame()
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		tt.Frame()
 	}
 }

@@ -24,10 +24,9 @@ type Snippet struct {
 	H     int    `json:"h,omitempty"`
 }
 type Store struct {
-	Snippets       []Snippet `json:"snippets"`
-	History        []Snippet `json:"history,omitempty"`
-	HistoryEnabled bool      `json:"history_enabled"`
-	PositionMode   string    `json:"position_mode,omitempty"` // top, center, bottom, mouse or last
+	Snippets     []Snippet `json:"snippets"`
+	History      []Snippet `json:"history,omitempty"`
+	PositionMode string    `json:"position_mode,omitempty"` // top, center, bottom, mouse or last
 	// LastX and LastY are where the panel was when it last hid, for the
 	// "last" position; HasLast says they were kept.
 	LastX   int  `json:"last_x,omitempty"`
@@ -37,6 +36,39 @@ type Store struct {
 	KeepOpen     bool `json:"keep_open_after_copy,omitempty"` // copying leaves the panel open
 	CopyOnDouble bool `json:"copy_on_double_click,omitempty"` // a click chooses, a double click copies
 	HoverDelayMs int  `json:"hover_delay_ms,omitempty"`       // 0: default, -1: no preview
+	// Hotkey shows and hides the panel, as GlobalShortcut takes it;
+	// empty: defaultHotkey.
+	Hotkey string `json:"hotkey,omitempty"`
+	// MaxHistory is how many copies the history keeps; 0: defaultMaxHistory.
+	MaxHistory int `json:"max_history,omitempty"`
+	// HideMenuBar takes the icon of ClipDeck out of the menu bar, where it
+	// is otherwise, a way to the panel when the shortcut cannot be had.
+	HideMenuBar bool `json:"hide_menu_bar,omitempty"`
+}
+
+// menuBar says whether the menu bar shows the icon of ClipDeck.
+func (s Store) menuBar() bool { return !s.HideMenuBar }
+
+const (
+	defaultHotkey     = "CmdOrCtrl+Shift+Space"
+	defaultMaxHistory = 100
+)
+
+// The history lengths the settings offer.
+var maxHistoryChoices = []int{50, 100, 200, 500, 1000}
+
+func (s Store) hotkey() string {
+	if s.Hotkey == "" {
+		return defaultHotkey
+	}
+	return s.Hotkey
+}
+
+func (s Store) maxHistory() int {
+	if s.MaxHistory <= 0 {
+		return defaultMaxHistory
+	}
+	return s.MaxHistory
 }
 
 func seed() []Snippet {
@@ -50,13 +82,13 @@ func seed() []Snippet {
 func loadStore(path string) Store {
 	b, e := os.ReadFile(path)
 	if e != nil {
-		return Store{Snippets: seed(), HistoryEnabled: true, PositionMode: "top"}
+		return Store{Snippets: seed(), PositionMode: "top"}
 	}
 	// A store that was saved keeps its snippets as they are, none included:
 	// only a file that cannot be read starts over with the examples.
 	var s Store
 	if json.Unmarshal(b, &s) != nil {
-		s = Store{Snippets: seed(), HistoryEnabled: true}
+		s = Store{Snippets: seed()}
 	}
 	if !validPosition(s.PositionMode) {
 		s.PositionMode = "top" // "fixed", from older files, was the top

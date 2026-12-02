@@ -5,14 +5,18 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"image"
 	"image/png"
 	"log"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"time"
 	"unicode/utf8"
+
+	scaling "golang.org/x/image/draw" // the pictures of rows, made small
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/transfer"
@@ -62,6 +66,16 @@ type app struct {
 	pictures      map[string]*ui.Bitmap
 	rowsMade      rowsFor // what a.rows were made from
 	version       int     // counts the changes to the store, for refreshRows
+	pinned        bool    // the panel stays when the pointer clicks elsewhere
+	rowCut        bool    // the row being built cut its text short
+	hotkeyErr     string  // why the last hotkey did not register
+	recording     bool    // the settings wait for a new hotkey
+	stats         usageStats
+	statsAt       time.Time
+	imagesAt      time.Time // when the pictures' folder was last counted
+	imagesVersion int       // the store it was counted for
+	tray          *mygo.Tray
+	settingsHide  func() // hides the settings window; nil is MyGo's
 }
 
 // The two lists the panel shows: what was copied, latest first, and what was
@@ -207,6 +221,57 @@ func (a *app) hide() {
 	a.win.Hide()
 }
 
+// togglePinned pins the panel, which then stays when the pointer clicks
+// elsewhere, or unpins it.
+func (a *app) togglePinned() {
+	a.pinned = !a.pinned
+	a.invalidate()
+}
+
+// blurred hides the panel as the user goes elsewhere, unless it is pinned.
+func (a *app) blurred() {
+	if a.pinned || a.win == nil || !a.win.IsVisible() {
+		return
+	}
+	a.hide()
+}
+
+// setHotkey asks the system for the keys of acc in place of the ones in
+// place. The new ones are asked for first, so that a refusal leaves the old
+// ones working, and keys the app already holds under another name are not
+// asked for twice, which the system refuses.
+func (a *app) setHotkey(acc string) error {
+	old := a.store.hotkey()
+	if !mygo.GlobalShortcut.IsRegistered(acc) {
+		if err := mygo.GlobalShortcut.Register(acc, a.toggle); err != nil {
+			// A registration of ours may still hold the keys under a name of
+			// its own: take everything away and ask once more.
+			mygo.GlobalShortcut.UnregisterAll()
+			if again := mygo.GlobalShortcut.Register(acc, a.toggle); again != nil {
+				if e := mygo.GlobalShortcut.Register(old, a.toggle); e != nil {
+					log.Printf("hotkey %s: %v", old, e)
+				}
+				return again
+			}
+		}
+	}
+	if normAccel(acc) != normAccel(old) {
+		mygo.GlobalShortcut.Unregister(old)
+	}
+	a.store.Hotkey = storedHotkey(acc)
+	return nil
+}
+
+// setMaxHistory keeps n copies in the history, dropping the oldest past it.
+func (a *app) setMaxHistory(n int) {
+	a.store.MaxHistory = n
+	if n == defaultMaxHistory {
+		a.store.MaxHistory = 0
+	}
+	trimHistory(&a.store, a.store.maxHistory())
+	a.pruneImages()
+}
+
 // clearHistory empties the clipboard history, the snippets staying. The
 // first click asks, the second clears.
 func (a *app) clearHistory() {
@@ -271,14 +336,33 @@ func (a *app) selectID(id string) bool {
 }
 
 func (a *app) toggle() {
+	a.ensurePanel()
 	if a.win == nil {
 		return
 	}
 	if a.win.IsVisible() {
 		a.hide()
-	} else {
-		a.show()
+		return
 	}
+	a.show()
+	if !a.win.IsVisible() {
+		log.Printf("toggle: the panel did not show")
+	}
+}
+
+// ensurePanel makes the panel window, or makes it again if it is gone: a
+// window whose close was allowed leaves nothing to show, and the shortcut
+// would do nothing at all.
+func (a *app) ensurePanel() {
+	if a.win != nil && !a.win.IsDestroyed() {
+		return
+	}
+	if a.win != nil {
+		log.Printf("the panel window is gone: making it anew")
+	}
+	w := mygo.NewWindow(mygo.WindowOptions{Title: "ClipDeck", Width: panelWidth, Height: minPanelHeight + 4*rowHeight, MinWidth: panelWidth, MaxWidth: panelWidth, MinHeight: minPanelHeight, MaxHeight: minPanelHeight + maxVisibleRows*rowHeight, Hidden: true, Frameless: true, Panel: true, CornerRadius: 12, Content: ui.View(a.view)})
+	w.OnBlur(a.blurred)
+	a.win = w
 }
 func (a *app) copy() {
 	if a.selected < 0 || a.selected >= len(a.rows) {
@@ -308,7 +392,7 @@ func (a *app) copy() {
 	} else {
 		a.copied = text
 		a.notice = ""
-		if a.store.KeepOpen {
+		if a.store.KeepOpen || a.pinned {
 			a.notice = "已复制"
 		} else {
 			a.hide()
@@ -440,17 +524,6 @@ func (a *app) hoverDelay() time.Duration {
 	}
 }
 
-func (a *app) toggleHistory() {
-	a.store.HistoryEnabled = !a.store.HistoryEnabled
-	if !a.store.HistoryEnabled {
-		a.store.History = nil
-	}
-	a.save()
-	a.refresh()
-	if a.ctx != nil {
-		a.ctx.Invalidate()
-	}
-}
 func (a *app) view(c *ui.Context) {
 	a.ctx = c
 	a.refreshRows()
@@ -511,10 +584,15 @@ func (a *app) view(c *ui.Context) {
 	}
 	a.flush()
 	var f ui.Element
-	ui.Column(c).Fill().Padding(14).Gap(8).Children(func() {
+	// The whole panel moves it, wherever nothing else takes the press:
+	// its margins, the header and the bottom bar, between their controls.
+	// A double click there does nothing, the panel having one size.
+	panel := ui.Column(c).Fill().Padding(14).Gap(8).DragWindow()
+	panel.WindowDoubleClicked()
+	panel.Children(func() {
 		ui.Row(c).Gap(10).Children(func() {
 			// The panel has no title bar: its title moves it.
-			ui.Text(c, "ClipDeck").FontSize(20).Bold().DragWindow()
+			ui.Text(c, "ClipDeck").FontSize(20).Bold()
 			// These are click targets, not a focusable segmented control: arrow
 			// keys must remain list navigation keys.
 			ui.Text(c, fmt.Sprintf("历史 %d", len(a.store.History))).
@@ -533,14 +611,18 @@ func (a *app) view(c *ui.Context) {
 					return t.TextMuted
 				}()).
 				OnClick(func() { a.switchTab(tabSnippets) })
-			ui.Spacer(c).Grow(1).Height(28).DragWindow()
+			ui.Spacer(c).Grow(1).Height(28)
 			f = ui.SearchField(c, &a.query).Width(190).Label("搜索剪贴板")
 			if f.Changed() {
 				a.refresh()
 				a.resizePanel()
 				c.Invalidate()
 			}
-			ui.Text(c, "⌘⇧Space").TextColor(t.TextMuted)
+			pinLabel, pinTint := "钉住：点别处不收起", t.TextMuted
+			if a.pinned {
+				pinLabel, pinTint = "取消钉住", t.Accent
+			}
+			a.rowAction(c, pinIcon, pinLabel, t.Accent, pinTint, a.togglePinned)
 		})
 		// The search field takes the keys as the panel opens, and again when
 		// ⌘F asks for it.
@@ -564,8 +646,10 @@ func (a *app) view(c *ui.Context) {
 		if a.tab == tabSnippets && a.query == "" && a.renaming == "" {
 			a.list.Reorder = func(rows []int, to int) { a.later(func() { a.reorder(rows, to) }) }
 		}
+		var hoveredWants bool
 		list := ui.List(c, &a.list, len(a.rows), func(i int) {
 			x := a.rows[i]
+			a.rowCut = false
 			id := x.ID
 			// Every row has the same height, whatever it shows, and its end
 			// keeps the same width: choosing a row, as the pointer does,
@@ -601,14 +685,14 @@ func (a *app) view(c *ui.Context) {
 						if a.tab == tabHistory {
 							// A copy has no title of its own: its text is what
 							// tells it apart.
-							ui.Text(c, rowLine(x.Body)).MaxLines(1)
+							a.rowCut = ui.Text(c, rowLine(x.Body)).MaxLines(1).Truncated()
 							if n := strings.Count(strings.TrimSpace(x.Body), "\n"); n > 0 {
 								ui.Text(c, fmt.Sprintf("%d 行", n+1)).FontSize(11).TextColor(t.TextMuted)
 							}
 							return
 						}
 						a.snippetTitle(c, x)
-						ui.Text(c, rowLine(x.Body)).TextColor(t.TextMuted).MaxLines(1)
+						a.rowCut = ui.Text(c, rowLine(x.Body)).TextColor(t.TextMuted).MaxLines(1).Truncated()
 					})
 					chosen := i == a.selected && a.renaming == ""
 					ui.Row(c).Gap(2).Width(actionsWidth).Shrink(0).Justify(ui.End).AlignItems(ui.Center).Children(func() {
@@ -684,6 +768,7 @@ func (a *app) view(c *ui.Context) {
 				}
 				if !a.kbdMoved {
 					hovered, hoveredOK, a.hovering = x, true, true
+					hoveredWants = needsPreview(x, a.rowCut)
 					a.rowRect = row.Bounds()
 				}
 			}
@@ -705,7 +790,7 @@ func (a *app) view(c *ui.Context) {
 			// scrolled, until the pointer leaves it.
 			a.drawCard(c)
 		case hoveredOK:
-			a.hoverCard(c, hovered)
+			a.hoverCard(c, hovered, hoveredWants)
 		case a.cardItem.ID != "":
 			// Off the rows, the card stays only while the pointer is on it.
 			a.drawCard(c)
@@ -842,16 +927,44 @@ func (a *app) delayChoice() int {
 func (a *app) settingsChanged() {
 	a.save()
 	a.refresh()
+	a.syncMenuBar()
 	a.invalidate()
+}
+
+// settingsEscape takes Escape and ⌘W: Escape puts a waiting recording away
+// and leaves the window open, as it cancels rather than closes; anywhere else
+// it closes the settings, as does ⌘W.
+func (a *app) settingsEscape(c *ui.Context) {
+	if a.recording {
+		// The keys of a recording are its own: none of them closes anything.
+		if c.Shortcut(0, ui.KeyEscape) {
+			a.cancelRecording()
+		}
+		return
+	}
+	if c.Shortcut(0, ui.KeyEscape) || c.Shortcut(ui.Cmd, ui.KeyW) {
+		a.closeSettings()
+	}
+}
+
+// closeSettings hides the settings window, the recording going with it.
+func (a *app) closeSettings() {
+	a.recording = false
+	a.confirmClear = false
+	if a.settingsHide != nil {
+		a.settingsHide()
+		return
+	}
+	if a.settingsWin != nil {
+		a.settingsWin.Hide()
+	}
 }
 
 // settingsView is the settings window: grouped rows, each a label with its
 // explanation on the left and its control on the right, as macOS settings.
 func (a *app) settingsView(c *ui.Context) {
 	t := c.Theme()
-	if (c.Shortcut(0, ui.KeyEscape) || c.Shortcut(ui.Cmd, ui.KeyW)) && a.settingsWin != nil {
-		a.settingsWin.Hide()
-	}
+	a.settingsEscape(c)
 	group := func(title string, rows func()) {
 		ui.Column(c).Gap(6).Children(func() {
 			ui.Text(c, title).FontSize(11).Bold().TextColor(t.TextMuted).Padding(0, 4)
@@ -865,37 +978,76 @@ func (a *app) settingsView(c *ui.Context) {
 		}
 		first = false
 		ui.Row(c).Padding(10, 14).Gap(16).AlignItems(ui.Center).Children(func() {
-			ui.Column(c).Gap(2).Grow(1).Shrink(1).MinWidth(0).Children(func() {
+			// The words take what the control leaves: a control whose text is
+			// cut for want of room shows "…" where its label should be.
+			ui.Column(c).Gap(2).Basis(0).Grow(1).Shrink(1).MinWidth(0).Children(func() {
 				ui.Text(c, label).FontSize(13)
 				if detail != "" {
-					ui.Text(c, detail).FontSize(11).TextColor(t.TextMuted)
+					ui.Text(c, detail).FontSize(11).TextColor(t.TextMuted).Shrink(1)
 				}
 			})
-			control()
+			ui.Row(c).Gap(8).AlignItems(ui.Center).Shrink(0).Children(control)
 		})
 	}
 	section := func(title string, rows func()) {
 		group(title, func() { first = true; rows() })
 	}
+	if now := c.Now(); a.statsAt.IsZero() {
+		// The numbers are measured as the window opens, and again when the
+		// app has something new to count: drawing this window costs the
+		// renderer far more than reading three numbers, and a timer that
+		// draws it every two seconds costs more than it says.
+		a.measure(now)
+		a.statsAt = now
+	}
 	ui.Scroll(c).Fill().Children(func() {
 		ui.Column(c).Padding(20, 22).Gap(18).Children(func() {
-			section("剪贴板", func() {
-				item("记录剪贴板历史", "关闭后不再记录，并清掉未置顶的历史", func() {
-					if ui.Switch(c, &a.store.HistoryEnabled).Label("记录剪贴板历史").Changed() {
-						if !a.store.HistoryEnabled {
-							a.store.History = pinnedOnly(a.store.History)
+			section("通用", func() {
+				item("唤起快捷键", a.hotkeyDetail(), func() { a.hotkeyControl(c) })
+				if a.win != nil {
+					item("登录时启动", "开机后 ClipDeck 在后台运行，随时可唤起", func() {
+						on := mygo.App.OpenAtLogin()
+						if ui.Switch(c, &on).Label("登录时启动").Changed() {
+							if err := mygo.App.SetOpenAtLogin(on); err != nil {
+								a.notice = "设置登录启动失败：" + err.Error()
+							}
+						}
+					})
+				}
+				item("出现在菜单栏", "菜单栏的图标随时能打开面板；关掉后只能用快捷键", func() {
+					on := a.store.menuBar()
+					if ui.Switch(c, &on).Label("出现在菜单栏").Changed() {
+						a.store.HideMenuBar = !on
+						a.syncMenuBar()
+						a.settingsChanged()
+					}
+				})
+			})
+			section("历史", func() {
+				item("最多保存", "超出后最早的历史被删除，置顶的不算在内", func() {
+					labels := make([]string, len(maxHistoryChoices))
+					cur := fmt.Sprintf("%d 条", a.store.maxHistory())
+					for k, n := range maxHistoryChoices {
+						labels[k] = fmt.Sprintf("%d 条", n)
+					}
+					if ui.Select(c, &cur, labels).Width(110).Label("最多保存").Changed() {
+						for k, l := range labels {
+							if l == cur {
+								a.setMaxHistory(maxHistoryChoices[k])
+							}
 						}
 						a.settingsChanged()
 					}
 				})
 				n := len(a.store.History) - len(pinnedOnly(a.store.History))
-				item("清空历史", fmt.Sprintf("删除 %d 条未置顶的历史，置顶的保留", n), func() {
-					label := "清空…"
+				item("清空历史", fmt.Sprintf("删除 %d 条未置顶的历史，置顶的和片段保留", n), func() {
+					label := "清空历史"
 					if a.confirmClear {
 						label = "确认清空"
 					}
-					b := ui.Button(c, label).Disabled(n == 0)
-					if b.Clicked() {
+					// The words of a button are cut when the row runs out of
+					// room, which leaves "清空…" in its place: it keeps its width.
+					if ui.Button(c, label).MinWidth(92).Shrink(0).Disabled(n == 0).Clicked() {
 						a.clearHistory()
 					}
 				})
@@ -911,7 +1063,7 @@ func (a *app) settingsView(c *ui.Context) {
 						a.settingsChanged()
 					}
 				})
-				item("复制后关闭面板", "关闭时，复制完面板自动收起", func() {
+				item("复制后关闭面板", "关闭时，复制完面板自动收起；面板钉住时总是保留", func() {
 					closeAfter := !a.store.KeepOpen
 					if ui.Switch(c, &closeAfter).Label("复制后关闭面板").Changed() {
 						a.store.KeepOpen = !closeAfter
@@ -920,7 +1072,7 @@ func (a *app) settingsView(c *ui.Context) {
 				})
 			})
 			section("面板", func() {
-				item("出现位置", "跟随鼠标时面板角落对着指针，靠屏幕边缘自动翻转；上次位置记住你拖到的地方", func() {
+				item("出现位置", "跟随鼠标时面板角落对着指针；上次位置记住你把面板拖到的地方", func() {
 					where := positionLabels[0]
 					for k, m := range positionModes {
 						if m == a.store.PositionMode {
@@ -936,11 +1088,43 @@ func (a *app) settingsView(c *ui.Context) {
 						a.settingsChanged()
 					}
 				})
-				item("悬浮预览", "鼠标停在条目上多久后显示完整内容", func() {
+				item("悬浮预览", "只在内容显示不全时出现：多行文本、过长的一行、图片", func() {
 					choice := a.delayChoice()
 					if ui.Segmented(c, &choice, delayLabels...).Label("悬浮预览").Changed() {
 						a.store.HoverDelayMs = delayValues[choice]
 						a.settingsChanged()
+					}
+				})
+			})
+			section("占用", func() {
+				st := a.stats
+				mem := "—"
+				if st.Memory > 0 {
+					mem = sizeText(int64(st.Memory))
+				}
+				item("内存", "整块进程占的内存，括号里是历次测量里最高的一次；刚启动和刚复制图片时会高一些", func() {
+					text := mem
+					if st.Peak > st.Memory && st.Peak > 0 {
+						text = fmt.Sprintf("%s（最高 %s）", mem, sizeText(int64(st.Peak)))
+					}
+					ui.Text(c, text).FontSize(13).TextColor(t.TextMuted)
+					if ui.Button(c, "刷新").MinWidth(60).Shrink(0).Clicked() {
+						a.measure(c.Now())
+						a.statsAt = c.Now()
+						c.Invalidate()
+					}
+				})
+				item("历史与片段", fmt.Sprintf("%d 条历史，%d 个片段", len(a.store.History), len(a.store.Snippets)), func() {
+					ui.Text(c, sizeText(st.StoreBytes)).FontSize(13).TextColor(t.TextMuted)
+				})
+				item("图片", fmt.Sprintf("%d 张图片文件；删除或清空历史时一并清理", st.Images), func() {
+					ui.Text(c, sizeText(st.ImageBytes)).FontSize(13).TextColor(t.TextMuted)
+				})
+				item("数据文件夹", filepath.Dir(a.path), func() {
+					if ui.Button(c, "打开").MinWidth(60).Shrink(0).Clicked() {
+						if err := mygo.Shell.OpenPath(filepath.Dir(a.path)); err != nil {
+							a.notice = "打开失败：" + err.Error()
+						}
 					}
 				})
 			})
@@ -958,6 +1142,7 @@ func (a *app) openSettings() {
 		return
 	}
 	a.confirmClear = false
+	a.statsAt = time.Time{} // the numbers are measured as it opens
 	a.settingsWin.Show()
 	a.settingsWin.Focus()
 }
@@ -967,13 +1152,16 @@ func (a *app) newSettingsWindow() {
 		return // under go test there are no windows
 	}
 	w := mygo.NewWindow(mygo.WindowOptions{
-		Title: "ClipDeck 设置", Width: 520, Height: 560, MinWidth: 460, MinHeight: 420,
+		Title: "ClipDeck 设置",
+		// Wide enough that every row fits its label, its explanation and its
+		// control: a control cut short shows "…" where its words should be.
+		Width: 620, Height: 620, MinWidth: 560, MinHeight: 420,
 		Hidden: true, Content: ui.View(a.settingsView),
 	})
 	// Closing the window hides it, so that the settings open again.
 	w.OnClose(func(e *mygo.CloseEvent) {
 		e.PreventDefault()
-		w.Hide()
+		a.closeSettings()
 	})
 	a.settingsWin = w
 }
@@ -1024,8 +1212,9 @@ func main() {
 	a := &app{store: loadStore(dir + "/snippets.json"), selected: 0, path: dir + "/snippets.json"}
 	a.refresh()
 	mygo.App.WhenReady(func() {
-		a.win = mygo.NewWindow(mygo.WindowOptions{Title: "ClipDeck", Width: panelWidth, Height: minPanelHeight + 4*rowHeight, MinWidth: panelWidth, MaxWidth: panelWidth, MinHeight: minPanelHeight, MaxHeight: minPanelHeight + maxVisibleRows*rowHeight, Hidden: true, Frameless: true, CornerRadius: 12, Content: ui.View(a.view)})
+		a.ensurePanel()
 		a.newSettingsWindow()
+		a.syncMenuBar()
 		// The default menu's View menu takes ⌘R for Reload: this menu keeps
 		// the app and Edit menus, and the settings, for ⌘,.
 		mygo.App.SetMenu(mygo.NewMenu([]*mygo.MenuItem{
@@ -1044,26 +1233,27 @@ func main() {
 			{Role: mygo.RoleWindowMenu},
 		}))
 		a.offClipboard = mygo.Clipboard.OnChanged(func() {
-			if !a.store.HistoryEnabled {
-				return
-			}
 			text := strings.TrimSpace(mygo.Clipboard.ReadText())
 			changed := false
 			if text != "" {
-				changed = addHistory(&a.store, text, 100)
+				changed = addHistory(&a.store, text, a.store.maxHistory())
 			} else if name, w, h, ok := a.saveImage(mygo.Clipboard.ReadImage()); ok {
-				changed = addImageHistory(&a.store, name, w, h, 100)
+				changed = addImageHistory(&a.store, name, w, h, a.store.maxHistory())
 			}
 			if changed {
 				a.pruneImages()
 				a.save()
 				a.refresh()
+				a.measure(time.Now()) // a copy is when the memory grows
 				if a.ctx != nil {
 					a.ctx.Invalidate()
 				}
 			}
 		})
-		if e := mygo.GlobalShortcut.Register("CmdOrCtrl+Shift+Space", func() { a.toggle() }); e != nil {
+		if e := mygo.GlobalShortcut.Register(a.store.hotkey(), a.toggle); e != nil {
+			// The keys may still be a quitting instance's a moment: the
+			// settings offer to try again, and the menu bar opens the panel.
+			a.hotkeyErr = e.Error()
 			log.Printf("hotkey: %v", e)
 		}
 	})
@@ -1084,7 +1274,10 @@ func main() {
 // Once shown, it stays while the pointer crosses other rows on its way to
 // it, until one of them is rested on as long; on the card it stays, to be
 // read and scrolled.
-func (a *app) hoverCard(c *ui.Context, x Snippet) {
+//
+// A row whose text shows whole, as most copies are short, has nothing more
+// to show: resting on it puts the card away instead (wants false).
+func (a *app) hoverCard(c *ui.Context, x Snippet, wants bool) {
 	now := c.Now()
 	if x.ID != a.hoverKey {
 		a.hoverKey, a.hoverSince = x.ID, now
@@ -1095,16 +1288,27 @@ func (a *app) hoverCard(c *ui.Context, x Snippet) {
 		if a.cardItem.ID == "" {
 			return
 		}
+	} else if !wants {
+		a.cardItem, a.cardHovered = Snippet{}, false
+		return
 	} else if a.cardItem.ID != x.ID || a.cardAnchor != a.pendingRect {
 		a.cardItem, a.cardAnchor = x, a.pendingRect
 	}
 	a.drawCard(c)
 }
 
+// needsPreview reports whether the card has more to show than the row:
+// a picture, text of several lines, or a line the row cut short.
+func needsPreview(x Snippet, cut bool) bool {
+	return x.Image != "" || cut || strings.Contains(strings.TrimSpace(x.Body), "\n")
+}
+
 // hideCard puts the hover card away.
 func (a *app) hideCard() {
 	a.hoverKey, a.cardHovered = "", false
 	a.cardItem = Snippet{}
+	// The big picture of the card is up to 4 MB decoded: it goes with it.
+	a.pictures = nil
 }
 
 func (a *app) drawCard(c *ui.Context) {
@@ -1167,6 +1371,20 @@ func (a *app) imagePath(name string) string {
 	return filepath.Join(filepath.Dir(a.path), "images", name)
 }
 
+// thumbPath is the small copy of a picture, kept beside it: a row draws a
+// picture 128 pixels wide at most, and reading the whole one for a 48 by 30
+// row would decode megabytes every time it comes into sight.
+func (a *app) thumbPath(name string) string {
+	return a.imagePath(name) + smallSuffix
+}
+
+// smallSuffix names the small copy of a picture.
+const smallSuffix = ".small"
+
+// thumbSide is the longer side of that copy, in pixels: a row's picture is 48
+// points wide, which a screen of 2 pixels a point shows as 96.
+const thumbSide = 128
+
 // maxImageBytes is the largest picture the history keeps.
 const maxImageBytes = 20 << 20
 
@@ -1187,51 +1405,122 @@ func (a *app) saveImage(data []byte) (name string, w, h int, ok bool) {
 		if os.MkdirAll(filepath.Dir(p), 0755) != nil || os.WriteFile(p, data, 0644) != nil {
 			return "", 0, 0, false
 		}
+		// The small copy is drawn from the whole picture, which for a
+		// screenshot is tens of megabytes to decode: it is made beside the
+		// copy, not in the way of it.
+		go a.makeThumb(name, data)
 	}
 	return name, cfg.Width, cfg.Height, true
 }
 
-// pruneImages deletes the picture files nothing refers to any more.
+// makeThumb writes the small copy of a picture the app just kept, one decode
+// of it rather than one per frame it shows in.
+func (a *app) makeThumb(name string, data []byte) {
+	src, _, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		return
+	}
+	b := src.Bounds()
+	w, h := thumbSide, thumbSide
+	if b.Dx() > b.Dy() {
+		h = max(b.Dy()*thumbSide/b.Dx(), 1)
+	} else {
+		w = max(b.Dx()*thumbSide/b.Dy(), 1)
+	}
+	dst := image.NewNRGBA(image.Rect(0, 0, w, h))
+	scaling.ApproxBiLinear.Scale(dst, dst.Bounds(), src, b, scaling.Src, nil)
+	var buf bytes.Buffer
+	if png.Encode(&buf, dst) != nil {
+		return
+	}
+	// Written beside its name and moved onto it, so that a frame reading the
+	// small copy never finds half of one.
+	tmp := a.thumbPath(name) + ".tmp"
+	if os.WriteFile(tmp, buf.Bytes(), 0644) != nil {
+		return
+	}
+	if os.Rename(tmp, a.thumbPath(name)) != nil {
+		return
+	}
+	// A picture of a few megapixels is tens of megabytes decoded, which the
+	// process would keep as empty pages afterwards: they go back to the system
+	// now, while the app is idle anyway.
+	a.releaseMemory()
+}
+
+// pruneImages deletes the picture files nothing refers to any more, and gives
+// the pages of the ones the app read back to the system.
 func (a *app) pruneImages() {
 	used := usedImages(a.store)
 	dir := filepath.Join(filepath.Dir(a.path), "images")
 	entries, _ := os.ReadDir(dir)
+	removed := false
 	for _, e := range entries {
-		if !used[e.Name()] {
-			os.Remove(filepath.Join(dir, e.Name()))
-			delete(a.thumbs, e.Name())
-			delete(a.pictures, e.Name())
+		n := e.Name()
+		name := strings.TrimSuffix(n, smallSuffix)
+		if used[name] {
+			continue
 		}
+		if os.Remove(filepath.Join(dir, n)) == nil {
+			removed = true
+		}
+		delete(a.thumbs, name)
+		delete(a.pictures, name)
+	}
+	if removed {
+		a.releaseMemory()
 	}
 }
 
-// thumb is a picture small, for its row; nil if it cannot be read.
+// thumb is a picture small, for its row; nil if it cannot be read. Only so
+// many are kept decoded: a thousand pictures of 128 pixels a side would be
+// 64 MB of them.
 func (a *app) thumb(name string) *ui.Bitmap {
-	return a.loadBitmap(&a.thumbs, name, 128)
+	if a.thumbs == nil {
+		a.thumbs = map[string]*ui.Bitmap{}
+	}
+	if b, ok := a.thumbs[name]; ok {
+		return b
+	}
+	if len(a.thumbs) >= thumbCache {
+		a.thumbs = map[string]*ui.Bitmap{}
+	}
+	var b *ui.Bitmap
+	if data, err := os.ReadFile(a.thumbPath(name)); err == nil {
+		b, _ = ui.DecodeBitmapScaled(data, thumbSide)
+	} else if data, err := os.ReadFile(a.imagePath(name)); err == nil {
+		b, _ = ui.DecodeBitmapScaled(data, thumbSide)
+		a.makeThumb(name, data) // for the next frames
+	}
+	a.thumbs[name] = b
+	return b
 }
+
+// thumbCache is how many rows' pictures are kept decoded.
+const thumbCache = 64
 
 // picture is a picture as the card shows it. A picture of the card is up to
 // 4 MB decoded: only the one the card shows is kept.
 func (a *app) picture(name string) *ui.Bitmap {
 	if _, ok := a.pictures[name]; !ok {
-		a.pictures = nil
+		a.pictures = map[string]*ui.Bitmap{}
 	}
-	return a.loadBitmap(&a.pictures, name, 1024)
-}
-
-func (a *app) loadBitmap(cache *map[string]*ui.Bitmap, name string, side int) *ui.Bitmap {
-	if *cache == nil {
-		*cache = map[string]*ui.Bitmap{}
-	}
-	if b, ok := (*cache)[name]; ok {
+	if b, ok := a.pictures[name]; ok {
 		return b
 	}
 	var b *ui.Bitmap
 	if data, err := os.ReadFile(a.imagePath(name)); err == nil {
-		b, _ = ui.DecodeBitmapScaled(data, side)
+		b, _ = ui.DecodeBitmapScaled(data, 1024)
 	}
-	(*cache)[name] = b
+	a.pictures[name] = b
 	return b
+}
+
+// releaseMemory gives the pages of what the app read and dropped back to the
+// system, so that a picture copied once does not stay in the footprint for
+// the rest of the run.
+func (a *app) releaseMemory() {
+	debug.FreeOSMemory()
 }
 
 func min32(a, b float32) float32 {
@@ -1248,8 +1537,6 @@ func (a *app) emptyText() string {
 		return "没有匹配的条目"
 	case a.tab == tabSnippets:
 		return "还没有片段：在历史里选中一条，按 ⌘S 收藏"
-	case !a.store.HistoryEnabled:
-		return "剪贴板历史已关闭"
 	}
 	return "复制点什么，它会出现在这里"
 }

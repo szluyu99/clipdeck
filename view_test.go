@@ -8,6 +8,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -29,8 +30,7 @@ func testApp(t *testing.T) *app {
 			{ID: "h2", Title: "剪贴板历史二", Body: "第二条", Tags: "history", Updated: now.Add(-time.Minute)},
 			{ID: "h3", Title: "剪贴板历史三", Body: "第三条", Tags: "history", Updated: now.Add(-2 * time.Minute)},
 		},
-		Snippets:       []Snippet{{ID: "s1", Title: "Git status", Body: "git status --short", Tags: "git", Updated: now.Add(-time.Hour)}},
-		HistoryEnabled: true,
+		Snippets: []Snippet{{ID: "s1", Title: "Git status", Body: "git status --short", Tags: "git", Updated: now.Add(-time.Hour)}},
 	}
 	a.write = func(text string) error { a.copied = text; return nil }
 	a.refresh()
@@ -287,9 +287,11 @@ func TestCmdDRemovesASnippet(t *testing.T) {
 // and take its preview away until the pointer moves again.
 func TestPointerChoosesAndKeysHideThePreview(t *testing.T) {
 	a := testApp(t)
+	a.store.History[1].Body = "第二条\n尾"
+	a.version++
 	tt := ui.NewTester(a.view, panelWidth, 420)
 	tt.Frame()
-	r, ok := tt.Find("第二条")
+	r, ok := tt.Find("第二条 尾")
 	if !ok {
 		t.Fatalf("row missing: %q", tt.Texts())
 	}
@@ -300,7 +302,7 @@ func TestPointerChoosesAndKeysHideThePreview(t *testing.T) {
 	}
 	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
 	tt.Advance(300 * time.Millisecond)
-	if !tt.HasText("3 字") {
+	if !tt.HasText("5 字") {
 		t.Fatalf("no preview of the hovered row: %q", tt.Texts())
 	}
 	tt.Key(0, ui.KeyDown)
@@ -309,7 +311,7 @@ func TestPointerChoosesAndKeysHideThePreview(t *testing.T) {
 	if a.selected != 2 {
 		t.Errorf("Down with the pointer resting chose %d, want 2", a.selected)
 	}
-	if tt.HasText("3 字") {
+	if tt.HasText("5 字") {
 		t.Errorf("the preview stayed after the keys moved: %q", tt.Texts())
 	}
 	// The pointer resting where it is does not take the choice back.
@@ -644,14 +646,16 @@ func TestCardSitsRightWhereverThePointerIs(t *testing.T) {
 
 func TestCardStaysWhenThePointerGoesOntoIt(t *testing.T) {
 	a := testApp(t)
+	a.store.History[2].Body = "第三条\n尾"
+	a.version++
 	tt := ui.NewTester(a.view, panelWidth, 420)
-	r, _ := tt.Find("第三条")
+	r, _ := tt.Find("第三条 尾")
 	tt.Move(r.X+r.W/2, r.Y+r.H/2)
 	tt.Frame()
 	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
 	tt.Advance(300 * time.Millisecond)
 	tt.Frame()
-	c, ok := tt.Find("3 字")
+	c, ok := tt.Find("5 字")
 	if !ok {
 		t.Fatalf("no card: %q", tt.Texts())
 	}
@@ -660,7 +664,7 @@ func TestCardStaysWhenThePointerGoesOntoIt(t *testing.T) {
 	tt.Frame()
 	tt.Advance(600 * time.Millisecond)
 	tt.Frame()
-	if !tt.HasText("3 字") {
+	if !tt.HasText("5 字") {
 		t.Fatalf("the card went as the pointer came onto it: %q", tt.Texts())
 	}
 }
@@ -718,5 +722,292 @@ func TestLongCopiesAreCutForTheScreen(t *testing.T) {
 	}
 	if p, cut := previewText("short"); cut || p != "short" {
 		t.Fatalf("short preview %q %v", p, cut)
+	}
+}
+
+// A short copy shows whole in its row: resting on it brings no card, and
+// it puts away the card of a long one the pointer came from.
+func TestShortRowsHaveNoPreview(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	r, _ := tt.Find(oneLine(longBody))
+	tt.Move(r.X+r.W/2, r.Y+r.H/2)
+	tt.Frame()
+	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
+	tt.Frame()
+	if !cardShown(tt) {
+		t.Fatalf("no card for the long row: %q", tt.Texts())
+	}
+	// The card lies over the right of the rows below: the pointer goes
+	// to the left of the next row.
+	r, _ = tt.Find("第二条")
+	tt.Move(r.X+4, r.Y+r.H/2)
+	tt.Frame()
+	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
+	if tt.HasText("3 字") || cardShown(tt) {
+		t.Errorf("a short row has a card: %q", tt.Texts())
+	}
+	if !needsPreview(Snippet{Image: "x.png"}, false) || !needsPreview(Snippet{Body: "a"}, true) || needsPreview(Snippet{Body: "short"}, false) {
+		t.Errorf("needsPreview is wrong")
+	}
+}
+
+// The pin keeps the panel as the user goes elsewhere, and after a copy.
+func TestPinKeepsThePanel(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	if err := tt.Click("钉住：点别处不收起"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !a.pinned || !tt.HasText("取消钉住") {
+		t.Fatalf("the pin did not take: %v", a.pinned)
+	}
+	a.notice = ""
+	a.selected = 1
+	a.copy()
+	if a.copied != "第二条" || a.notice != "已复制" {
+		t.Errorf("copying while pinned: copied %q, notice %q", a.copied, a.notice)
+	}
+}
+
+// The settings keep the history length, and trim the history to it.
+func TestMaxHistoryTrims(t *testing.T) {
+	a := testApp(t)
+	for i := 0; i < 60; i++ {
+		addHistory(&a.store, fmt.Sprint("copy ", i), a.store.maxHistory())
+	}
+	a.store.History[5].Pinned = true
+	a.setMaxHistory(50)
+	if len(a.store.History) != 50 || a.store.maxHistory() != 50 {
+		t.Fatalf("history %d, max %d", len(a.store.History), a.store.maxHistory())
+	}
+	a.setMaxHistory(defaultMaxHistory)
+	if a.store.MaxHistory != 0 {
+		t.Errorf("the default is kept as %d, want 0", a.store.MaxHistory)
+	}
+}
+
+func TestHotkeyRecording(t *testing.T) {
+	cases := []struct {
+		mods ui.Modifiers
+		key  ui.Key
+		want string
+		ok   bool
+	}{
+		{ui.Super | ui.Shift, ui.KeyV, "Cmd+Shift+V", true},
+		{ui.Ctrl | ui.Alt, ui.KeySpace, "Ctrl+Alt+Space", true},
+		{0, ui.KeyF5, "F5", true},
+		{ui.Shift, ui.KeyA, "", false},
+		{0, ui.KeyA, "", false},
+	}
+	for _, c := range cases {
+		got, ok := accelFor(c.mods, c.key)
+		if runtime.GOOS != "darwin" {
+			got = strings.Replace(got, "Super", "Cmd", 1)
+		}
+		if got != c.want || ok != c.ok {
+			t.Errorf("accelFor(%v, %v) = %q, %v; want %q, %v", c.mods, c.key, got, ok, c.want, c.ok)
+		}
+	}
+	if runtime.GOOS == "darwin" {
+		if got := hotkeyText(defaultHotkey); got != "⌘⇧Space" {
+			t.Errorf("hotkeyText = %q", got)
+		}
+	}
+	a := testApp(t)
+	tt := ui.NewTester(a.settingsView, 520, 900)
+	tt.Frame()
+	if err := tt.Click(hotkeyText(a.store.hotkey())); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !a.recording {
+		t.Fatalf("clicking the hotkey box does not record")
+	}
+	tt.Key(ui.Super|ui.Alt, ui.KeyK)
+	tt.Frame()
+	if a.recording || !strings.HasSuffix(a.store.Hotkey, "+Alt+K") {
+		t.Errorf("recorded %q, recording %v", a.store.Hotkey, a.recording)
+	}
+	if got := loadStore(a.path); got.Hotkey != a.store.Hotkey {
+		t.Errorf("the hotkey was not saved: %q", got.Hotkey)
+	}
+}
+
+func TestSettingsShowUsage(t *testing.T) {
+	a := testApp(t)
+	a.save()
+	tt := ui.NewTester(a.settingsView, 520, 1200)
+	tt.Frame()
+	for _, s := range []string{"内存", "历史与片段", "图片", "最多保存", "唤起快捷键"} {
+		if !tt.HasText(s) {
+			t.Errorf("the settings lack %q: %q", s, tt.Texts())
+		}
+	}
+	if tt.HasText("记录剪贴板历史") {
+		t.Errorf("the history switch is still there")
+	}
+	if got := sizeText(1536); got != "1.5 KB" {
+		t.Errorf("sizeText(1536) = %q", got)
+	}
+}
+
+// escapeInSettings sends Escape and builds a frame.
+func escapeInSettings(tt *ui.Tester) {
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+}
+
+// TestEscapeCancelsTheRecordingAndKeepsTheWindow is the bug the user hit:
+// clicking the hotkey box and pressing Escape to change one's mind closed the
+// settings window, where Escape means "not this key after all".
+func TestEscapeCancelsTheRecordingAndKeepsTheWindow(t *testing.T) {
+	a := testApp(t)
+	closed := false
+	a.settingsHide = func() { closed = true }
+	tt := ui.NewTester(a.settingsView, 620, 900)
+	tt.Frame()
+	if err := tt.Click(hotkeyText(a.store.hotkey())); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !a.recording {
+		t.Fatal("clicking the hotkey box does not record")
+	}
+	escapeInSettings(tt)
+	if a.recording {
+		t.Error("Escape left the recording waiting for a key")
+	}
+	if closed {
+		t.Error("Escape closed the settings window while a key was being recorded")
+	}
+	// A second Escape, with nothing recorded, closes the window as before.
+	escapeInSettings(tt)
+	if !closed {
+		t.Error("Escape no longer closes the settings window")
+	}
+}
+
+// TestResetToDefaultTakesTheKeysBack covers the other half of that bug: back
+// to the default shortcut, the panel must answer to it again.
+func TestResetToDefaultTakesTheKeysBack(t *testing.T) {
+	a := testApp(t)
+	a.store.Hotkey = "Cmd+Shift+K"
+	a.save()
+	tt := ui.NewTester(a.settingsView, 620, 900)
+	tt.Frame()
+	if err := tt.Click("恢复默认"); err != nil {
+		t.Fatalf("no default button: %v (%q)", err, tt.Texts())
+	}
+	tt.Frame()
+	if a.store.Hotkey != "" {
+		t.Errorf("the store keeps %q, want the default", a.store.Hotkey)
+	}
+	if got := loadStore(a.path); got.Hotkey != "" {
+		t.Errorf("the file keeps %q, want the default", got.Hotkey)
+	}
+	if !tt.HasText(hotkeyText(defaultHotkey)) {
+		t.Errorf("the box does not show the default: %q", tt.Texts())
+	}
+	if tt.HasText("恢复默认") {
+		t.Error("the default button stays with the default shortcut")
+	}
+}
+
+// TestRetryWhenTheKeysAreNotHad covers a shortcut the system took away: the
+// settings say so and offer to try again, rather than looking fine.
+func TestRetryWhenTheKeysAreNotHad(t *testing.T) {
+	a := testApp(t)
+	a.hotkeyErr = "被别的应用占着"
+	tt := ui.NewTester(a.settingsView, 620, 900)
+	tt.Frame()
+	if !tt.HasText("重试") {
+		t.Errorf("no retry: %q", tt.Texts())
+	}
+	if !tt.HasText("没能拿到这个组合键") {
+		t.Errorf("the reason is not shown: %q", tt.Texts())
+	}
+	a.hotkeyErr = ""
+	tt.Frame()
+	if tt.HasText("重试") {
+		t.Error("the retry stays with nothing wrong")
+	}
+}
+
+// TestHotkeyWrittenTwoWaysIsOneShortcut covers the shapes a person's keys
+// take: the same keys must read as the same shortcut, or the system is asked
+// for it twice and refuses the second.
+func TestHotkeyWrittenTwoWaysIsOneShortcut(t *testing.T) {
+	same := [][2]string{
+		{"CmdOrCtrl+Shift+Space", "Cmd+Shift+Space"},
+		{"CmdOrCtrl+Shift+Space", "Shift+Cmd+Space"},
+		{"CommandOrControl+Shift+Space", "Command+Shift+Space"},
+		{"Ctrl+Alt+K", "Alt+Ctrl+K"},
+	}
+	for _, c := range same {
+		if normAccel(c[0]) != normAccel(c[1]) {
+			t.Errorf("normAccel(%q) = %q, normAccel(%q) = %q; want the same",
+				c[0], normAccel(c[0]), c[1], normAccel(c[1]))
+		}
+	}
+	if normAccel("Cmd+Shift+K") == normAccel(defaultHotkey) {
+		t.Error("the default is read as a shortcut of its own")
+	}
+	if got := storedHotkey("Cmd+Shift+Space"); got != "" {
+		t.Errorf("the default written out is kept as %q, want nothing", got)
+	}
+	if got := storedHotkey("Cmd+Shift+K"); got != "Cmd+Shift+K" {
+		t.Errorf("storedHotkey = %q", got)
+	}
+}
+
+// TestSettingsControlsKeepTheirWords covers the button whose label was cut
+// short to "清空…": its words are whole now, and it is one label of each state.
+func TestSettingsControlsKeepTheirWords(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.settingsView, 620, 900)
+	tt.Frame()
+	if !tt.HasText("清空历史") {
+		t.Fatalf("no clear button: %q", tt.Texts())
+	}
+	if tt.HasText("清空…") {
+		t.Error("the clear button still asks with a cut label")
+	}
+	// The row's label and its button say the same words: the button is the
+	// one at the end of the row.
+	r, ok := tt.Find("清空历史")
+	if !ok {
+		t.Fatalf("no clear row: %q", tt.Texts())
+	}
+	tt.ClickAt(620-50, r.Y+r.H/2)
+	tt.Frame()
+	if !a.confirmClear {
+		t.Fatalf("the clear button did not take the click: %q", tt.Texts())
+	}
+	if !tt.HasText("确认清空") {
+		t.Errorf("the second click does not ask to confirm: %q", tt.Texts())
+	}
+}
+
+// TestMenuBarSetting covers the switch of the menu bar icon, and its default.
+func TestMenuBarSetting(t *testing.T) {
+	a := testApp(t)
+	if !a.store.menuBar() {
+		t.Error("the menu bar icon is off by default")
+	}
+	a.store.HideMenuBar = true
+	a.save()
+	if got := loadStore(a.path); !got.HideMenuBar || got.menuBar() {
+		t.Errorf("the setting was not kept: %+v", got)
+	}
+	tt := ui.NewTester(a.settingsView, 620, 900)
+	tt.Frame()
+	if !tt.HasText("出现在菜单栏") {
+		t.Errorf("the settings lack the menu bar row: %q", tt.Texts())
 	}
 }
