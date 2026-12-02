@@ -1,0 +1,45 @@
+name: Something went wrong
+description: The app did something it should not, or did nothing it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. The three things below are what makes a bug fixable;
+        without them it is a guess.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what the app did, and what you expected instead.
+      placeholder: |
+        I pressed ⌘E on a snippet, changed its text, pressed ⌘S.
+        Expected the row to show the new text; it still shows the old one.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Which version
+      description: From the release page, or the app's name in the menu bar.
+      placeholder: 0.6.0
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Which macOS
+      description: Apple menu → About This Mac.
+      placeholder: macOS 15.2, Apple silicon
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: |
+        A screenshot, or the console output if you started it from a terminal
+        (`/Applications/ClipDeck.app/Contents/MacOS/ClipDeck`). Do not paste
+        anything private you had copied — the history file holds it.
+    validations:
+      required: false

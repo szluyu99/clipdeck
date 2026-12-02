@@ -1,0 +1,20 @@
+name: An idea
+description: Something the app should do, or do differently.
+labels: [idea]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is awkward now
+      description: |
+        The situation, not the feature. "I copy the same three commands most days and
+        retyping them is the slow part" says more than "add templates".
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you have in mind
+      description: If you know. It may not be what gets built, and that is fine.
+    validations:
+      required: false
