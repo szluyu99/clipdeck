@@ -46,6 +46,7 @@ type app struct {
 	writeImage    func([]byte) error // puts a PNG on the clipboard; nil is MyGo's
 	rowRect       ui.Rect            // the hovered row, in window DIPs
 	cardHovered   bool               // the pointer is on the card: it stays
+	cardRect      ui.Rect            // where the card is, in window DIPs
 	cardItem      Snippet            // what the card shows
 	thumbs        map[string]*ui.Bitmap
 	pictures      map[string]*ui.Bitmap
@@ -908,7 +909,9 @@ func (a *app) view(c *ui.Context) {
 			if a.ensureVisible && i == a.selected {
 				row.ScrollIntoView()
 			}
-			if row.Hovered() {
+			// The card covers rows of its own, on their right: the pointer on
+			// it is not on the row under it, which must not take the choice.
+			if row.Hovered() && !a.cardHovered && !a.pointerOn(a.cardRect) {
 				px, py, _ := row.PointerPosition()
 				wx, wy := row.LocalToWindow(px, py)
 				if a.frozen && (wx != a.hoverX || wy != a.hoverY) {
@@ -1407,11 +1410,15 @@ func (a *app) hoverCard(c *ui.Context, x Snippet, wants bool) {
 		a.hoverKey, a.hoverSince = x.ID, now
 		a.pendingRect = a.rowRect
 	}
+	if a.cardItem.ID != "" && x.ID != a.cardItem.ID {
+		// The pointer went to another row: what the card shows is not what
+		// the panel is pointing at any more, and the next preview waits for
+		// its own delay.
+		a.cardItem, a.cardHovered, a.cardRect = Snippet{}, false, ui.Rect{}
+	}
 	if wait := a.hoverDelay() - now.Sub(a.hoverSince); wait > 0 {
 		c.After(wait)
-		if a.cardItem.ID == "" {
-			return
-		}
+		return
 	} else if !wants {
 		a.cardItem, a.cardHovered = Snippet{}, false
 		return
@@ -1487,7 +1494,24 @@ func (a *app) drawCard(c *ui.Context) {
 				})
 			})
 		a.cardHovered = card.Hovered()
+		a.cardRect = card.Bounds()
+		if !a.cardHovered {
+			// The pointer may be over the card a frame before it says so: the
+			// bounds answer now, where the hover lags behind a frame.
+			a.cardHovered = a.pointerOn(a.cardRect)
+		}
 	})
+}
+
+// pointerOn says whether the pointer is over r, a rectangle of the panel.
+func (a *app) pointerOn(r ui.Rect) bool {
+	if a.win == nil || r.W <= 0 || r.H <= 0 {
+		return false
+	}
+	b := a.win.Bounds()
+	p := mygo.Screen.CursorScreenPoint()
+	x, y := float32(p.X-b.X), float32(p.Y-b.Y)
+	return x >= r.X && x < r.X+r.W && y >= r.Y && y < r.Y+r.H
 }
 
 // imagePath is where the picture file name is kept.

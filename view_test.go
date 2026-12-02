@@ -1241,3 +1241,67 @@ func TestTheSoundOfACopy(t *testing.T) {
 		t.Errorf("a later copy rang %d times, want 3", rings)
 	}
 }
+
+// TestCardKeepsTheChoiceOffIt covers the pointer going onto the card: the rows
+// under it are covered, so pointing there is not pointing at the row, which
+// must not take the choice from the row the card belongs to.
+func TestCardKeepsTheChoiceOffIt(t *testing.T) {
+	a := testApp(t)
+	a.store.History[0].Body = longBody
+	a.store.History = append(a.store.History, Snippet{ID: "h4", Title: "四", Body: "covered row\nalso covered", Updated: time.Now().Add(-3 * time.Minute)})
+	a.version++
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	r, _ := tt.Find(oneLine(longBody))
+	tt.Move(r.X+r.W/2, r.Y+r.H/2)
+	tt.Frame()
+	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
+	if a.selected != 0 {
+		t.Fatalf("the hovered row is %d, want 0", a.selected)
+	}
+	c := cardRect(t, tt)
+	// Onto the card, where a row lies beneath it.
+	tt.Move(c.X+c.W/2, c.Y+c.H/2)
+	tt.Frame()
+	tt.Advance(600 * time.Millisecond)
+	tt.Frame()
+	if a.selected != 0 {
+		t.Errorf("the pointer on the card chose row %d", a.selected)
+	}
+	if a.cardItem.ID != a.rows[0].ID {
+		t.Errorf("the card shows %q, the choice is %q", a.cardItem.ID, a.rows[a.selected].ID)
+	}
+}
+
+// TestAnotherRowPutsTheCardAway covers the pointer going to another row: the
+// card shows what the panel no longer points at, so it goes at once, and the
+// next preview waits for its own delay.
+func TestAnotherRowPutsTheCardAway(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	r, _ := tt.Find(oneLine(longBody))
+	tt.Move(r.X+r.W/2, r.Y+r.H/2)
+	tt.Frame()
+	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
+	if !cardShown(tt) {
+		t.Fatalf("no card to put away: %q", tt.Texts())
+	}
+	// Onto another row, which has nothing more to show.
+	r2, ok := tt.Find("第二条")
+	if !ok {
+		t.Fatalf("no second row: %q", tt.Texts())
+	}
+	// The card covers the right of the rows: the left of the next one is the
+	// part of it the pointer can reach.
+	tt.Move(r2.X+40, r2.Y+r2.H/2)
+	tt.Frame()
+	if cardShown(tt) {
+		t.Errorf("the card stayed while the choice moved to another row: %q", tt.Texts())
+	}
+	if a.cardItem.ID != "" {
+		t.Errorf("the card still holds %q", a.cardItem.ID)
+	}
+}
