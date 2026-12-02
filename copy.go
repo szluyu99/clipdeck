@@ -23,6 +23,11 @@ func (a *app) copyWith(paste bool) {
 	}
 
 	x := a.rows[a.selected]
+	// A row is written as plain text, never as markup: a copy from a web page
+	// carries HTML that the page thinks of as its formatting — fonts, sizes,
+	// colours that mean nothing where the text is going. The text alone is what
+	// keeps a paste into an editor the text the user copied. Pictures are the
+	// one other thing a copy can be.
 	text := x.Body
 	write := a.write
 	if write == nil {

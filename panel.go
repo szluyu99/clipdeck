@@ -21,7 +21,7 @@ const (
 	minPanelHeight  = 164 // the height of an empty panel
 	rowHeight       = 46
 	filterBarHeight = 26 // the kinds of a list that holds text and pictures both
-	maxVisibleRows  = 5  // how many rows a panel that sizes itself shows
+	maxVisibleRows  = 8  // how many rows a panel that sizes itself shows
 	maxPanelHeight  = 1200
 	maxPanelWidth   = 1200
 )

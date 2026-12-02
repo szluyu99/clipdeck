@@ -53,6 +53,12 @@ func (a *app) refresh() {
 	// made go with it, which a map of the copies' text could not do.
 	a.makeRowTexts()
 	a.header = [2]string{locales.TabHistory(len(a.store.History)), locales.TabSnippets(len(a.store.Snippets))}
+	// A search says how much it found, over the count of the list it searched:
+	// "历史 334" is every copy kept, "找到 7 条" is what the query reached.
+	a.found = ""
+	if a.query != "" && len(a.rows) > 0 {
+		a.found = locales.Found(len(a.rows))
+	}
 }
 
 // makeRowTexts folds the line of each row, and counts its lines, once.
@@ -315,4 +321,35 @@ func numberWidth(n int) int {
 	default:
 		return 32
 	}
+}
+
+// rowShape is what a row draws of its copy, and how many lines of it: a copy of
+// several lines two of them, as it was written, so that the shape of the row
+// says what kind of thing the copy is; one line of anything else.
+type rowShape struct {
+	text  string
+	lines int
+}
+
+// shapeMax is as much of a copy of several lines as a row draws: the two lines
+// it shows are the first two, and the rest is what the card is for.
+const shapeMax = 200
+
+func (a *app) rowShape(i int) rowShape { return shapeOf(a.rows[i]) }
+
+// shapeOf is what a row draws of x, and how many lines of it, which the tests
+// ask of a copy without an app.
+func shapeOf(x Snippet) rowShape {
+	if !x.IsMultiline() {
+		return rowShape{text: oneLine(x.Body), lines: 1}
+	}
+	body := head(trimCopy(x.Body), shapeMax)
+	lines := strings.Split(body, "\n")
+	// The two lines the row shows, with the indentation they were written with:
+	// the shape of a block of code is part of what it says.
+	shown := lines[0]
+	if len(lines) > 1 {
+		shown += "\n" + lines[1]
+	}
+	return rowShape{text: shown, lines: 2}
 }

@@ -149,3 +149,70 @@ func TestTheFilterIsNotInTheEmptyText(t *testing.T) {
 		t.Errorf("a narrowed list with nothing in it says %q", text)
 	}
 }
+
+// TestSearchSeesWhatTheRowsShow covers searching a text of several lines: the
+// row draws its copy as one line, the newlines between the lines becoming
+// spaces, so a search for what is drawn must find it. A search for the line
+// break itself finds it too, as typing across two lines leaves one.
+func TestSearchSeesWhatTheRowsShow(t *testing.T) {
+	body := "first line here\nsecond line has needle"
+	one := []Snippet{{ID: "a", Body: body, Updated: time.Now()}}
+
+	// What the row shows, searched for: across the break, where the row has a
+	// space.
+	for _, q := range []string{"here second", "here  second", "second line", "needle"} {
+		if got := matching(one, q); len(got) != 1 {
+			t.Errorf("%q found nothing in the row's own line %q", q, rowLine(body))
+		}
+	}
+	// The break itself: a query with the newline, and one with the whitespace a
+	// paste of two lines carries.
+	for _, q := range []string{"here\nsecond", "here\r\nsecond", "here \n second"} {
+		if got := matching(one, q); len(got) != 1 {
+			t.Errorf("%q found nothing in a text of two lines", q)
+		}
+	}
+	// A run of spaces in the query is not a run of spaces to match: searching
+	// "here   second" is searching the two words.
+	if got := matching(one, "here     second"); len(got) != 1 {
+		t.Errorf("a query with a run of spaces found nothing")
+	}
+	// And a query that is not there still finds nothing.
+	if got := matching(one, "here third"); len(got) != 0 {
+		t.Errorf("%q found %d items", "here third", len(got))
+	}
+}
+
+// TestASearchSaysHowMuchItFound covers the count beside the search: a query
+// that reached some rows says how many, and one that reached none says nothing
+// there — the empty list has its own words.
+func TestASearchSaysHowMuchItFound(t *testing.T) {
+	a := mixedApp(t)
+	a.query = "line"
+	a.refresh()
+	if a.found == "" {
+		t.Fatal("a search found rows and does not say how many")
+	}
+	if !strings.Contains(a.found, "2") {
+		t.Errorf("the count says %q, and two rows match", a.found)
+	}
+	tt := ui.NewTester(a.view, panelWidth, 460)
+	tt.Frame()
+	if !tt.HasText(a.found) {
+		t.Errorf("the count is not drawn: %q", tt.Texts())
+	}
+
+	// No query, no count: the tabs already say how much the list holds.
+	a.query = ""
+	a.refresh()
+	if a.found != "" {
+		t.Errorf("the count is shown without a search: %q", a.found)
+	}
+
+	// A query that reached nothing leaves the count to the empty list's words.
+	a.query = "nothing matches this"
+	a.refresh()
+	if a.found != "" {
+		t.Errorf("a search that found nothing says %q", a.found)
+	}
+}

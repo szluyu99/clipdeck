@@ -188,24 +188,39 @@ func moveRows(xs []Snippet, rows []int, to int) []Snippet {
 }
 
 // matching keeps the items matching q, in their order.
+//
+// Both sides are searched as a row draws them: a text of several lines as the
+// one line its row shows, the newlines between the lines become spaces, and any
+// run of whitespace in the query a single space. So a search for what is on
+// screen finds it, across a line break too, and a paste that left two spaces
+// where the row draws one still finds the row.
 func matching(xs []Snippet, q string) []Snippet {
-	q = strings.ToLower(strings.TrimSpace(q))
+	q = oneSpace(strings.ToLower(q))
 	out := make([]Snippet, 0, len(xs))
 	if q == "" {
 		return append(out, xs...)
 	}
 	for _, x := range xs {
-		if containsFold(x.Title, q) || containsFold(x.Body, q) || containsFold(imageLabel(x), q) {
+		if containsFold(x.Title, q) ||
+			containsFold(oneSpace(x.Body), q) ||
+			containsFold(oneSpace(imageLabel(x)), q) {
 			out = append(out, x)
 		}
 	}
 	return out
 }
 
+// oneSpace is s with every run of whitespace a single space, and none at
+// either end: what a row shows of a text of several lines, and what a search
+// compares against.
+func oneSpace(s string) string {
+	return strings.Join(strings.Fields(s), " ")
+}
+
 // saveSnippet keeps text among the snippets, at the end, unless one already
 // holds it. It reports whether it added one.
 func saveSnippet(s *Store, text string, now time.Time) bool {
-	text = strings.TrimSpace(text)
+	text = trimCopy(text)
 	if text == "" {
 		return false
 	}
@@ -301,8 +316,20 @@ func snippetTitleOf(text string) string {
 	return line
 }
 
+// trimCopy is what a copy keeps of the whitespace it was copied with: the
+// indentation at the start of every line, which a line of code or a column of
+// a log means by, and none at the end, where a copy carries the newline that
+// ended its last line and whatever the terminal left there. A copy of nothing
+// but space is no copy, and comes back empty.
+func trimCopy(text string) string {
+	if strings.TrimSpace(text) == "" {
+		return ""
+	}
+	return strings.TrimRight(text, " \t\r\n")
+}
+
 func addHistory(s *Store, text string, max int) bool {
-	text = strings.TrimSpace(text)
+	text = trimCopy(text)
 	if text == "" {
 		return false
 	}
@@ -349,4 +376,11 @@ func containsFold(s, q string) bool {
 		}
 	}
 	return false
+}
+
+// IsMultiline reports whether the copy is of more than one line, which a row
+// shows two lines of: a block of code or a column of a log is told apart from a
+// line of a sentence by its shape, not only by reading it.
+func (x Snippet) IsMultiline() bool {
+	return x.Image == "" && strings.Contains(trimCopy(x.Body), "\n")
 }

@@ -1825,3 +1825,17 @@ func FilterButton() string { return In(i18n.Locale()).FilterButton() }
 func (msgs Messages) FilterButton() string {
 	return Catalog.Format(msgs.locale, "filterButton", nil)
 }
+
+// Found says "找到 {n} 条"
+// in the language the app shows.
+//
+// How many rows the search found.
+func Found(n int) string { return In(i18n.Locale()).Found(n) }
+
+// Found says "找到 {n} 条"
+// in the language of msgs.
+//
+// How many rows the search found.
+func (msgs Messages) Found(n int) string {
+	return Catalog.Format(msgs.locale, "found", map[string]any{"n": n})
+}

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"strconv"
 	"strings"
 	"time"
 
@@ -15,6 +14,8 @@ func (a *app) view(c *ui.Context) {
 	// out: the keys below move the choice for this one, which the end of the
 	// frame keeps for the next.
 	a.wasChosen = a.chosenLast
+	// Read once a frame: the numbers show while ⌘ is held.
+	a.modifiers = c.Modifiers()
 	t := c.Theme()
 	said := a.said(c)
 	// The keys are asked at the window's level: the search field takes the
@@ -147,6 +148,14 @@ func (a *app) view(c *ui.Context) {
 			a.copy()
 		}
 		a.filterBar(c, said)
+		if a.found != "" {
+			// The count of what the search found, beside the field that found
+			// it: a search over a few hundred copies answers at once, and the
+			// number is what tells the user it answered.
+			ui.Row(c).Height(filterBarHeight).AlignItems(ui.Center).Children(func() {
+				ui.Text(c, a.found).FontSize(11).TextColor(t.TextMuted)
+			})
+		}
 		a.hovering = false
 		var hovered Snippet
 		var hoveredOK bool
@@ -168,7 +177,7 @@ func (a *app) view(c *ui.Context) {
 			// keeps the same width: choosing a row, as the pointer does,
 			// never moves the rows or their text.
 			chosen := i == a.selected
-			row := ui.Row(c).Key(x.ID).Height(rowHeight-4).Padding(0, 12, 0, 8).Gap(8).AlignItems(ui.Center).Radius(6).Background(func() ui.Color {
+			row := ui.Row(c).Key(x.ID).MinHeight(rowHeight-4).Padding(0, 12, 0, 8).Gap(8).AlignItems(ui.Center).Radius(6).Background(func() ui.Color {
 				if chosen {
 					return t.Accent.Alpha(.14)
 				}
@@ -183,12 +192,7 @@ func (a *app) view(c *ui.Context) {
 			}
 			row.Children(func() {
 				// The number ⌘ and it choose the row by.
-				// Every row is numbered; ⌘1…⌘9 reach the first nine.
-				// The number is one word: a fixed width that a third digit
-				// outgrows would break "200" between its digits, so the box
-				// is as wide as the number is and never wraps.
-				ui.Text(c, strconv.Itoa(i+1)).FontSize(11).TextColor(t.TextMuted).
-					SingleLine().Width(float32(numberWidth(i + 1))).Shrink(0)
+				a.rowNumber(c, i, t)
 				ui.Column(c).Gap(3).Grow(1).Shrink(1).MinWidth(0).Children(func() {
 					if x.Image != "" {
 						ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
@@ -205,8 +209,12 @@ func (a *app) view(c *ui.Context) {
 					}
 					if a.tab == tabHistory {
 						// A copy has no title of its own: its text is what
-						// tells it apart.
-						a.rowCut = ui.Text(c, a.rowText(i)).MaxLines(1).Truncated()
+						// tells it apart. A copy of several lines shows two of
+						// them, so that a snippet of code is not the same row as
+						// a line of a sentence, and the row takes the height of
+						// what it shows.
+						shape := a.rowShape(i)
+						a.rowCut = ui.Text(c, shape.text).MaxLines(shape.lines).Truncated()
 						if n := strings.Count(strings.TrimSpace(x.Body), "\n"); n > 0 {
 							ui.Text(c, a.lineCount(n+1)).FontSize(11).TextColor(t.TextMuted)
 						}

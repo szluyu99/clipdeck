@@ -127,5 +127,6 @@
   "filterText": "Text",
   "filterImages": "Pictures",
   "filterHint": "one kind",
-  "filterButton": "button"
+  "filterButton": "button",
+  "found": "Found {n}"
 }

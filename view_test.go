@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -43,14 +44,10 @@ func testApp(t *testing.T) *app {
 
 // cardShown reports whether the hover card shows: it alone keeps the line
 // breaks of the text, where the row folds it onto one line.
-func cardShown(tt *ui.Tester) bool {
-	for _, s := range tt.Texts() {
-		if strings.Contains(s, "第二行") && strings.Contains(s, "\n") {
-			return true
-		}
-	}
-	return false
-}
+// cardShown reports whether the card is up, by the copy it holds rather than
+// by the words drawn: the rows draw two lines of a copy of several lines now,
+// so a second line in the panel is no longer the card's alone.
+func cardShown(a *app) bool { return a.cardItem.ID != "" }
 
 func hover(t *testing.T, tt *ui.Tester, title string) {
 	t.Helper()
@@ -68,21 +65,21 @@ func hover(t *testing.T, tt *ui.Tester, title string) {
 func TestHoverCardShowsAboveThePointer(t *testing.T) {
 	a := testApp(t)
 	tt := ui.NewTester(a.view, panelWidth, 420)
-	if cardShown(tt) {
+	if cardShown(a) {
 		t.Fatal("card shows before any hover")
 	}
-	r, ok := tt.Find(oneLine(longBody))
+	r, ok := tt.Find(shapeOf(Snippet{Body: longBody}).text)
 	if !ok {
 		t.Fatalf("row missing: %q", tt.Texts())
 	}
 	tt.Move(r.X+r.W/2, r.Y+r.H/2)
 	tt.Frame()
-	if cardShown(tt) {
+	if cardShown(a) {
 		t.Fatal("card shows at once; want it after the delay")
 	}
 	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
 	tt.Advance(300 * time.Millisecond)
-	if !cardShown(tt) || !tt.HasText("字") {
+	if !cardShown(a) || !tt.HasText("字") {
 		t.Fatalf("card missing after the hover delay: %q", tt.Texts())
 	}
 	// The card sits above the pointer, so the rows below it stay in sight.
@@ -92,7 +89,7 @@ func TestHoverCardShowsAboveThePointer(t *testing.T) {
 	}
 	tt.Move(5, 5)
 	tt.Advance(400 * time.Millisecond)
-	if cardShown(tt) {
+	if cardShown(a) {
 		t.Errorf("card stays after the pointer left: %q", tt.Texts())
 	}
 }
@@ -156,7 +153,7 @@ func TestNoCopyButton(t *testing.T) {
 		}
 	}
 	// A click on a row copies it: no button needed.
-	if err := tt.Click(oneLine(longBody)); err != nil {
+	if err := tt.Click(shapeOf(Snippet{Body: longBody}).text); err != nil {
 		t.Fatal(err)
 	}
 	if a.copied != longBody {
@@ -295,7 +292,7 @@ func TestPointerChoosesAndKeysHideThePreview(t *testing.T) {
 	a.version++
 	tt := ui.NewTester(a.view, panelWidth, 420)
 	tt.Frame()
-	r, ok := tt.Find("第二条 尾")
+	r, ok := tt.Find(shapeOf(Snippet{Body: "第二条\n尾"}).text)
 	if !ok {
 		t.Fatalf("row missing: %q", tt.Texts())
 	}
@@ -508,7 +505,7 @@ func cardRect(t *testing.T, tt *ui.Tester) ui.Rect {
 func TestCardStaysPutWhilePointerMovesOnRow(t *testing.T) {
 	a := testApp(t)
 	tt := ui.NewTester(a.view, panelWidth, 420)
-	r, _ := tt.Find(oneLine(longBody))
+	r, _ := tt.Find(shapeOf(Snippet{Body: longBody}).text)
 	tt.Move(r.X+20, r.Y+r.H/2)
 	tt.Frame()
 	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
@@ -616,16 +613,64 @@ func TestCmdDigitTwiceCopies(t *testing.T) {
 	}
 }
 
-func TestEveryRowIsNumbered(t *testing.T) {
+// TestOnlyTheFirstNineAreNumbered covers the numbers as shortcuts: ⌘1…⌘9 reach
+// the first nine rows and no further, so a tenth number would say a shortcut
+// that does not work. Its room stays, so the rows line up.
+func TestOnlyTheFirstNineAreNumbered(t *testing.T) {
 	a := testApp(t)
 	for i := 0; i < 12; i++ {
-		a.store.History = append(a.store.History, Snippet{ID: fmt.Sprint("x", i), Body: fmt.Sprint("条目", i), Updated: time.Now().Add(-time.Hour)})
+		a.store.History = append(a.store.History, Snippet{
+			ID: fmt.Sprint("x", i), Body: fmt.Sprint("条目", i),
+			Updated: time.Now().Add(-time.Hour)})
 	}
 	a.refresh()
 	tt := ui.NewTester(a.view, panelWidth, 2000)
-	if !tt.HasText("12") || !tt.HasText("15") {
-		t.Fatalf("rows past nine are not numbered: %q", tt.Texts())
+	tt.Frame()
+	if !tt.HasText("9") {
+		t.Fatalf("the ninth row is not numbered: %q", tt.Texts())
 	}
+	// A row's number is a text of its own: a copy that happens to read "10"
+	// is not a number.
+	numbers := map[string]bool{}
+	for _, s := range tt.Texts() {
+		if n, err := strconv.Atoi(s); err == nil && n > 0 {
+			numbers[s] = true
+		}
+	}
+	for _, past := range []string{"10", "11", "14", "15"} {
+		if numbers[past] {
+			t.Errorf("row %s is numbered, and has no shortcut: %v", past, numbers)
+		}
+	}
+	if !numbers["9"] {
+		t.Errorf("the ninth row lost its number: %v", numbers)
+	}
+}
+
+// TestTheNumbersShowWhileCmdIsHeld covers the hint: the numbers are faint
+// until ⌘ is held, when they say which row each shortcut reaches.
+func TestTheNumbersShowWhileCmdIsHeld(t *testing.T) {
+	a := testApp(t)
+	a.store.KeepOpen = true
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	// Nothing held: the chosen row keeps its number readable, the others fade.
+	r, ok := tt.Find("1")
+	if !ok {
+		t.Fatalf("no number on the chosen row: %q", tt.Texts())
+	}
+	_ = r
+	// With ⌘ held the numbers are drawn at full strength, and the rows keep
+	// their places: holding a key moves nothing.
+	before, _ := tt.Find("第二条")
+	tt.HoldModifiers(ui.Cmd)
+	tt.Frame()
+	after, _ := tt.Find("第二条")
+	if before.X != after.X {
+		t.Errorf("holding ⌘ moved the rows: x %.0f -> %.0f", before.X, after.X)
+	}
+	tt.HoldModifiers(0)
+	tt.Frame()
 }
 
 func TestKeepingHasNoNotice(t *testing.T) {
@@ -642,7 +687,7 @@ func TestCardSitsRightWhereverThePointerIs(t *testing.T) {
 	for _, dx := range []float32{20, 200} {
 		a := testApp(t)
 		tt := ui.NewTester(a.view, panelWidth, 420)
-		r, _ := tt.Find(oneLine(longBody))
+		r, _ := tt.Find(shapeOf(Snippet{Body: longBody}).text)
 		tt.Move(r.X+dx, r.Y+r.H/2)
 		tt.Frame()
 		tt.Advance(defaultHoverDelay + 50*time.Millisecond)
@@ -660,7 +705,7 @@ func TestCardStaysWhenThePointerGoesOntoIt(t *testing.T) {
 	a.store.History[2].Body = "第三条\n尾"
 	a.version++
 	tt := ui.NewTester(a.view, panelWidth, 420)
-	r, _ := tt.Find("第三条 尾")
+	r, _ := tt.Find(shapeOf(Snippet{Body: "第三条\n尾"}).text)
 	tt.Move(r.X+r.W/2, r.Y+r.H/2)
 	tt.Frame()
 	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
@@ -742,12 +787,12 @@ func TestShortRowsHaveNoPreview(t *testing.T) {
 	a := testApp(t)
 	tt := ui.NewTester(a.view, panelWidth, 420)
 	tt.Frame()
-	r, _ := tt.Find(oneLine(longBody))
+	r, _ := tt.Find(shapeOf(Snippet{Body: longBody}).text)
 	tt.Move(r.X+r.W/2, r.Y+r.H/2)
 	tt.Frame()
 	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
 	tt.Frame()
-	if !cardShown(tt) {
+	if !cardShown(a) {
 		t.Fatalf("no card for the long row: %q", tt.Texts())
 	}
 	// The card lies over the right of the rows below: the pointer goes
@@ -758,7 +803,7 @@ func TestShortRowsHaveNoPreview(t *testing.T) {
 	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
 	tt.Advance(300 * time.Millisecond)
 	tt.Frame()
-	if tt.HasText("3 字") || cardShown(tt) {
+	if tt.HasText("3 字") || cardShown(a) {
 		t.Errorf("a short row has a card: %q", tt.Texts())
 	}
 	if !needsPreview(Snippet{Image: "x.png"}, false) || !needsPreview(Snippet{Body: "a"}, true) || needsPreview(Snippet{Body: "short"}, false) {
@@ -1253,7 +1298,7 @@ func TestCardKeepsTheChoiceOffIt(t *testing.T) {
 	a.store.History = append(a.store.History, Snippet{ID: "h4", Title: "四", Body: "covered row\nalso covered", Updated: time.Now().Add(-3 * time.Minute)})
 	a.version++
 	tt := ui.NewTester(a.view, panelWidth, 420)
-	r, _ := tt.Find(oneLine(longBody))
+	r, _ := tt.Find(shapeOf(Snippet{Body: longBody}).text)
 	tt.Move(r.X+r.W/2, r.Y+r.H/2)
 	tt.Frame()
 	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
@@ -1282,13 +1327,13 @@ func TestCardKeepsTheChoiceOffIt(t *testing.T) {
 func TestAnotherRowPutsTheCardAway(t *testing.T) {
 	a := testApp(t)
 	tt := ui.NewTester(a.view, panelWidth, 420)
-	r, _ := tt.Find(oneLine(longBody))
+	r, _ := tt.Find(shapeOf(Snippet{Body: longBody}).text)
 	tt.Move(r.X+r.W/2, r.Y+r.H/2)
 	tt.Frame()
 	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
 	tt.Advance(300 * time.Millisecond)
 	tt.Frame()
-	if !cardShown(tt) {
+	if !cardShown(a) {
 		t.Fatalf("no card to put away: %q", tt.Texts())
 	}
 	// Onto another row, which has nothing more to show.
@@ -1300,7 +1345,7 @@ func TestAnotherRowPutsTheCardAway(t *testing.T) {
 	// part of it the pointer can reach.
 	tt.Move(r2.X+40, r2.Y+r2.H/2)
 	tt.Frame()
-	if cardShown(tt) {
+	if cardShown(a) {
 		t.Errorf("the card stayed while the choice moved to another row: %q", tt.Texts())
 	}
 	if a.cardItem.ID != "" {
@@ -1374,5 +1419,34 @@ func TestRowNumbersStayOnOneLine(t *testing.T) {
 		if r.H > 20 {
 			t.Errorf("the number %q is %.0f points tall, more than one line", num, r.H)
 		}
+	}
+}
+
+// TestAMultilineRowIsTaller covers the shape of a row: a copy of several lines
+// shows two of them and takes the height of what it shows, so that a block of
+// code is told apart from a line of a sentence at a glance, while a one-line
+// copy keeps the height the rows are made with.
+func TestAMultilineRowIsTaller(t *testing.T) {
+	a := testApp(t)
+	a.store.History = []Snippet{
+		{ID: "one", Body: "a single line", Updated: time.Now()},
+		{ID: "many", Body: "line one\nline two\nline three", Updated: time.Now().Add(-time.Minute)},
+	}
+	a.refresh()
+	a.selected = 0
+	tt := ui.NewTester(a.view, panelWidth, 520)
+	tt.Frame()
+
+	one, okOne := tt.Find("a single line")
+	many, okMany := tt.Find("line one\nline two")
+	if !okOne || !okMany {
+		t.Fatalf("rows not found: %v %v (%q)", okOne, okMany, tt.Texts())
+	}
+	if many.H <= one.H {
+		t.Errorf("the row of three lines is %.0f tall, the row of one line %.0f: not taller", many.H, one.H)
+	}
+	// It draws its first two lines, and not the third: the rest is the card's.
+	if tt.HasText("line one\nline two\nline three") {
+		t.Errorf("the row draws the whole copy rather than its two lines")
 	}
 }

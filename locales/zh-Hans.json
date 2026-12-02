@@ -667,5 +667,15 @@
   "filterButton": "按钮",
   "@filterButton": {
     "description": "Said after a filter's name, for a reader: 'All button'."
+  },
+  "found": "找到 {n} 条",
+  "@found": {
+    "description": "How many rows the search found.",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "7"
+      }
+    }
   }
 }

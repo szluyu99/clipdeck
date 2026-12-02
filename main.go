@@ -2,7 +2,6 @@ package main
 
 import (
 	"log"
-	"strings"
 	"sync"
 	"time"
 
@@ -17,9 +16,11 @@ type app struct {
 	store         Store
 	rows          []Snippet
 	query         string
-	tab           int  // tabHistory or tabSnippets
-	kind          int  // filterAll, filterText or filterImages
-	bothKinds     bool // the list holds text and pictures both, so the filter says something
+	tab           int          // tabHistory or tabSnippets
+	kind          int          // filterAll, filterText or filterImages
+	bothKinds     bool         // the list holds text and pictures both, so the filter says something
+	found         string       // how many rows the search found, when it found any
+	modifiers     ui.Modifiers // the modifier keys held as this frame was drawn
 	selected      int
 	ctx           *ui.Context
 	path          string
@@ -132,7 +133,12 @@ func main() {
 		// A launch while this one runs is someone asking for the panel.
 		mygo.App.OnSecondInstance(func([]string, string) { a.ensurePanel(); a.show() })
 		a.offClipboard = mygo.Clipboard.OnChanged(func() {
-			text := strings.TrimSpace(mygo.Clipboard.ReadText())
+			// A copy a password manager marked secret is not recorded: it
+			// belongs on the clipboard, not in a file of everything copied.
+			if concealed() {
+				return
+			}
+			text := mygo.Clipboard.ReadText()
 			changed := false
 			if text != "" {
 				changed = addHistory(&a.store, text, a.store.maxHistory())
