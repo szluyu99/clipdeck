@@ -1,0 +1,549 @@
+{
+  "@@locale": "zh-Hans",
+  "tabHistory": "历史 {count}",
+  "@tabHistory": {
+    "description": "The tab of the copies.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "tabSnippets": "片段 {count}",
+  "@tabSnippets": {
+    "description": "The tab of what was kept.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "searchPlaceholder": "搜索剪贴板",
+  "@searchPlaceholder": {
+    "description": "The search field."
+  },
+  "pinPanel": "钉住：点别处不收起",
+  "@pinPanel": {
+    "description": "The pin button, unpinned."
+  },
+  "unpinPanel": "取消钉住",
+  "@unpinPanel": {
+    "description": "The pin button, pinned."
+  },
+  "lineCount": "{n, plural, other {# 行}}",
+  "@lineCount": {
+    "description": "How many lines a copy has.",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "pinnedMark": "已置顶",
+  "@pinnedMark": {
+    "description": "The mark of a pinned row."
+  },
+  "pinRow": "置顶（⌘P）",
+  "@pinRow": {
+    "description": "The button that pins the row."
+  },
+  "unpinRow": "取消置顶（⌘P）",
+  "@unpinRow": {
+    "description": "The button that unpins the row."
+  },
+  "deleteRow": "删除（⌘D）",
+  "@deleteRow": {
+    "description": "The button that deletes the row."
+  },
+  "moveUpRow": "上移（⌘[）",
+  "@moveUpRow": {
+    "description": "The button that moves a snippet up."
+  },
+  "moveDownRow": "下移（⌘]）",
+  "@moveDownRow": {
+    "description": "The button that moves a snippet down."
+  },
+  "editRow": "编辑（⌘E）",
+  "@editRow": {
+    "description": "The button that opens the editor."
+  },
+  "openSettings": "设置（⌘,）",
+  "@openSettings": {
+    "description": "The button that opens the settings."
+  },
+  "hintPaste": "⏎ 粘贴 · ⌘⏎ 只复制",
+  "@hintPaste": {
+    "description": "The footer, while Enter pastes."
+  },
+  "hintCopy": "⏎ 复制 · ⌘⏎ 复制并粘贴",
+  "@hintCopy": {
+    "description": "The footer, while Enter copies."
+  },
+  "hintHistoryKeys": " · ⌘S 收藏 · ⌘P 置顶 · ⌘D 删除",
+  "@hintHistoryKeys": {
+    "description": "The rest of the footer, on the history."
+  },
+  "hintSnippetKeys": " · ⌘E 编辑 · ⌘[ ⌘] 排序 · ⌘D 删除",
+  "@hintSnippetKeys": {
+    "description": "The rest of the footer, on the snippets."
+  },
+  "emptyMatch": "没有匹配的条目",
+  "@emptyMatch": {
+    "description": "The list, with a search that matches nothing."
+  },
+  "emptySnippets": "还没有片段：在历史里选中一条，按 ⌘S 收藏",
+  "@emptySnippets": {
+    "description": "The snippets, empty."
+  },
+  "emptyHistory": "复制点什么，它会出现在这里",
+  "@emptyHistory": {
+    "description": "The history, empty."
+  },
+  "agoNow": "刚刚",
+  "@agoNow": {
+    "description": "A copy of a moment ago."
+  },
+  "agoMinutes": "{n} 分钟前",
+  "@agoMinutes": {
+    "description": "A copy of n minutes ago.",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "5"
+      }
+    }
+  },
+  "agoHours": "{n} 小时前",
+  "@agoHours": {
+    "description": "A copy of n hours ago.",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "agoDays": "{n} 天前",
+  "@agoDays": {
+    "description": "A copy of n days ago.",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "cardChars": "{n, plural, other {# 字}}",
+  "@cardChars": {
+    "description": "How much text a copy holds.",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "70"
+      }
+    }
+  },
+  "cardPicture": "图片",
+  "@cardPicture": {
+    "description": "The card's title, for a picture."
+  },
+  "cardPictureSize": "{w}×{h}",
+  "@cardPictureSize": {
+    "description": "The size of a picture in pixels.",
+    "placeholders": {
+      "w": {
+        "type": "int",
+        "example": "844"
+      },
+      "h": {
+        "type": "int",
+        "example": "41"
+      }
+    }
+  },
+  "cardCut": "…… 预览只显示开头，复制后可得到全文",
+  "@cardCut": {
+    "description": "Under a preview that was cut short."
+  },
+  "copied": "已复制",
+  "@copied": {
+    "description": "The notice after a copy that left the panel open."
+  },
+  "copyFailed": "复制失败：{error}",
+  "@copyFailed": {
+    "description": "The notice of a copy that failed.",
+    "placeholders": {
+      "error": {
+        "type": "String",
+        "example": "the clipboard is busy"
+      }
+    }
+  },
+  "copiedNotPasted": "已复制，没粘贴：{error}",
+  "@copiedNotPasted": {
+    "description": "The notice of a copy whose paste failed.",
+    "placeholders": {
+      "error": {
+        "type": "String",
+        "example": "needs the Accessibility permission"
+      }
+    }
+  },
+  "clearedHistory": "已清空 {n, plural, other {# 条历史}}",
+  "@clearedHistory": {
+    "description": "The notice after clearing the history.",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "19"
+      }
+    }
+  },
+  "clearConfirmNotice": "再点一次确认清空",
+  "@clearConfirmNotice": {
+    "description": "The notice that asks before clearing."
+  },
+  "settingsTitle": "ClipDeck 设置",
+  "@settingsTitle": {
+    "description": "The settings window's title."
+  },
+  "settingsMenu": "设置…",
+  "@settingsMenu": {
+    "description": "The menu item that opens the settings."
+  },
+  "sectionGeneral": "通用",
+  "@sectionGeneral": {
+    "description": "The first group of the settings."
+  },
+  "rowHotkey": "唤起快捷键",
+  "@rowHotkey": {
+    "description": "The row of the shortcut."
+  },
+  "rowLaunch": "登录时启动",
+  "@rowLaunch": {
+    "description": "The row that opens the app at login."
+  },
+  "detailLaunch": "开机后 ClipDeck 在后台运行，随时可唤起",
+  "@detailLaunch": {
+    "description": "The explanation of the login row."
+  },
+  "rowMenuBar": "出现在菜单栏",
+  "@rowMenuBar": {
+    "description": "The row of the menu bar icon."
+  },
+  "detailMenuBar": "菜单栏的图标随时能打开面板；关掉后只能用快捷键",
+  "@detailMenuBar": {
+    "description": "The explanation of the menu bar row."
+  },
+  "sectionHistory": "历史",
+  "@sectionHistory": {
+    "description": "The group of the history's settings."
+  },
+  "rowMaxHistory": "最多保存",
+  "@rowMaxHistory": {
+    "description": "The row of the history's length."
+  },
+  "detailMaxHistory": "超出后最早的历史被删除，置顶的不算在内",
+  "@detailMaxHistory": {
+    "description": "The explanation of the history's length."
+  },
+  "rowClearHistory": "清空历史",
+  "@rowClearHistory": {
+    "description": "The row that empties the history."
+  },
+  "detailClearHistory": "删除 {n} 条未置顶的历史，置顶的和片段保留",
+  "@detailClearHistory": {
+    "description": "The explanation of the clear row.",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "19"
+      }
+    }
+  },
+  "clearNow": "清空历史",
+  "@clearNow": {
+    "description": "The button that asks to clear the history."
+  },
+  "clearConfirm": "确认清空",
+  "@clearConfirm": {
+    "description": "The button that clears the history."
+  },
+  "sectionCopy": "复制",
+  "@sectionCopy": {
+    "description": "The group of the copy's settings."
+  },
+  "rowEnterAction": "按回车时",
+  "@rowEnterAction": {
+    "description": "The row of what Enter does."
+  },
+  "detailEnterAction": "「粘贴到刚才的应用」需要辅助功能权限；粘贴时面板总是收起",
+  "@detailEnterAction": {
+    "description": "The explanation of what Enter does."
+  },
+  "onlyCopy": "只复制",
+  "@onlyCopy": {
+    "description": "Enter copies, and nothing else."
+  },
+  "copyAndPaste": "复制并粘贴",
+  "@copyAndPaste": {
+    "description": "Enter copies and pastes."
+  },
+  "grantAccess": "去授权",
+  "@grantAccess": {
+    "description": "The button to the Accessibility pane."
+  },
+  "rowCopySound": "复制音效",
+  "@rowCopySound": {
+    "description": "The row of the copy's sound."
+  },
+  "detailCopySound": "复制时响一下系统的提示音：在别的应用里复制、存进历史时响，在面板里复制也响",
+  "@detailCopySound": {
+    "description": "The explanation of the copy's sound."
+  },
+  "rowCopyMode": "复制方式",
+  "@rowCopyMode": {
+    "description": "The row of the click that copies."
+  },
+  "detailCopyMode": "双击复制时，单击只选中条目",
+  "@detailCopyMode": {
+    "description": "The explanation of how a click copies."
+  },
+  "clickOnce": "单击",
+  "@clickOnce": {
+    "description": "A click copies."
+  },
+  "clickTwice": "双击",
+  "@clickTwice": {
+    "description": "A double click copies."
+  },
+  "rowCloseAfter": "复制后关闭面板",
+  "@rowCloseAfter": {
+    "description": "The row of what a copy leaves behind."
+  },
+  "detailCloseAfter": "关闭时，复制完面板自动收起；面板钉住时总是保留",
+  "@detailCloseAfter": {
+    "description": "The explanation of what a copy leaves behind."
+  },
+  "sectionPanel": "面板",
+  "@sectionPanel": {
+    "description": "The group of the panel's settings."
+  },
+  "rowPanelPlace": "出现位置",
+  "@rowPanelPlace": {
+    "description": "The row of where the panel opens."
+  },
+  "detailPanelPlace": "跟随鼠标时面板角落对着指针；上次位置记住你把面板拖到的地方",
+  "@detailPanelPlace": {
+    "description": "The explanation of where the panel opens."
+  },
+  "placeTop": "屏幕上方",
+  "@placeTop": {
+    "description": "The panel opens at the top."
+  },
+  "placeCenter": "屏幕中间",
+  "@placeCenter": {
+    "description": "The panel opens in the middle."
+  },
+  "placeBottom": "屏幕下方",
+  "@placeBottom": {
+    "description": "The panel opens at the bottom."
+  },
+  "placeMouse": "跟随鼠标",
+  "@placeMouse": {
+    "description": "The panel opens at the pointer."
+  },
+  "placeLast": "上次位置",
+  "@placeLast": {
+    "description": "The panel opens where it was last dragged."
+  },
+  "rowPreview": "悬浮预览",
+  "@rowPreview": {
+    "description": "The row of the hover preview."
+  },
+  "detailPreview": "只在内容显示不全时出现：多行文本、过长的一行、图片",
+  "@detailPreview": {
+    "description": "The explanation of the hover preview."
+  },
+  "delayOff": "关闭",
+  "@delayOff": {
+    "description": "No preview."
+  },
+  "delayShort": "0.3 秒",
+  "@delayShort": {
+    "description": "A preview after 0.3 seconds."
+  },
+  "delayMedium": "0.5 秒",
+  "@delayMedium": {
+    "description": "A preview after 0.5 seconds."
+  },
+  "delayLong": "1 秒",
+  "@delayLong": {
+    "description": "A preview after a second."
+  },
+  "loginFailed": "设置登录启动失败：{error}",
+  "@loginFailed": {
+    "description": "The notice of a login item that could not be set.",
+    "placeholders": {
+      "error": {
+        "type": "String",
+        "example": "denied"
+      }
+    }
+  },
+  "openFailed": "打开失败：{error}",
+  "@openFailed": {
+    "description": "The notice of a folder that could not be opened.",
+    "placeholders": {
+      "error": {
+        "type": "String",
+        "example": "denied"
+      }
+    }
+  },
+  "hotkeyReady": "在任何应用里按下，显示或收起面板",
+  "@hotkeyReady": {
+    "description": "The shortcut, working."
+  },
+  "hotkeyRecording": "按下新的组合键（需含 ⌘、⌃ 或 ⌥），Esc 取消",
+  "@hotkeyRecording": {
+    "description": "The shortcut, waiting for keys."
+  },
+  "hotkeyRefused": "没能拿到这个组合键：{error}",
+  "@hotkeyRefused": {
+    "description": "The shortcut the system refused.",
+    "placeholders": {
+      "error": {
+        "type": "String",
+        "example": "already registered"
+      }
+    }
+  },
+  "hotkeyMissing": "这个组合键现在没生效，按重试再拿一次",
+  "@hotkeyMissing": {
+    "description": "The shortcut that is not registered."
+  },
+  "hotkeyWaiting": "请按键…",
+  "@hotkeyWaiting": {
+    "description": "The shortcut box, waiting."
+  },
+  "retry": "重试",
+  "@retry": {
+    "description": "The button that asks the system again."
+  },
+  "restoreDefault": "恢复默认",
+  "@restoreDefault": {
+    "description": "The button that takes the default shortcut back."
+  },
+  "clipboardImage": "剪贴板图片",
+  "@clipboardImage": {
+    "description": "The title of a picture taken in."
+  },
+  "clipboardHistory": "剪贴板历史",
+  "@clipboardHistory": {
+    "description": "The title of a copy taken in."
+  },
+  "imageLabel": "图片 {w}×{h}",
+  "@imageLabel": {
+    "description": "What a picture is called by its size.",
+    "placeholders": {
+      "w": {
+        "type": "int",
+        "example": "844"
+      },
+      "h": {
+        "type": "int",
+        "example": "41"
+      }
+    }
+  },
+  "editSnippet": "编辑片段",
+  "@editSnippet": {
+    "description": "The panel while it edits a snippet."
+  },
+  "cancel": "取消",
+  "@cancel": {
+    "description": "The button that puts the edit away."
+  },
+  "save": "保存",
+  "@save": {
+    "description": "The button that keeps the edit."
+  },
+  "fieldTitle": "标题",
+  "@fieldTitle": {
+    "description": "The snippet's title, in the editor."
+  },
+  "fieldBody": "内容",
+  "@fieldBody": {
+    "description": "The snippet's text, in the editor."
+  },
+  "editHint": "⌘S 保存 · Esc 取消",
+  "@editHint": {
+    "description": "The editor's keys."
+  },
+  "showPanel": "显示面板  {keys}",
+  "@showPanel": {
+    "description": "The menu item that shows the panel.",
+    "placeholders": {
+      "keys": {
+        "type": "String",
+        "example": "⌘⇧Space"
+      }
+    }
+  },
+  "quitApp": "退出 ClipDeck",
+  "@quitApp": {
+    "description": "The menu item that quits."
+  },
+  "menuBarToolTip": "ClipDeck · {keys}",
+  "@menuBarToolTip": {
+    "description": "What the menu bar icon says of itself.",
+    "placeholders": {
+      "keys": {
+        "type": "String",
+        "example": "⌘⇧Space"
+      }
+    }
+  },
+  "pasteNoKeyboard": "找不到系统的键盘接口",
+  "@pasteNoKeyboard": {
+    "description": "The paste, where the system gives no way to type it."
+  },
+  "pasteNeedsAccess": "需要辅助功能权限",
+  "@pasteNeedsAccess": {
+    "description": "The paste, without the permission to type for another app."
+  },
+  "pasteNoEvent": "没能造出按键事件",
+  "@pasteNoEvent": {
+    "description": "The paste, when the event cannot be made."
+  },
+  "countN": "{n} 条",
+  "@countN": {
+    "description": "A number of copies, in the settings.",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "100"
+      }
+    }
+  },
+  "rowLanguage": "语言",
+  "@rowLanguage": {
+    "description": "The row of the language."
+  },
+  "detailLanguage": "整个应用的语言，包括系统给的菜单和控件",
+  "@detailLanguage": {
+    "description": "The explanation of the language row."
+  },
+  "languageSystem": "跟随系统",
+  "@languageSystem": {
+    "description": "The language follows the system's."
+  },
+  "pasteOnlyMacOS": "只有 macOS 支持粘贴到其他应用",
+  "@pasteOnlyMacOS": {
+    "description": "The paste, on a platform that cannot type for another app."
+  }
+}

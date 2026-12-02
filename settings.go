@@ -1,0 +1,289 @@
+package main
+
+import (
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+	"github.com/szluyu99/clipdeck/locales"
+	"time"
+)
+
+// The choices of the preview delay, in the settings, and what they keep.
+var (
+	delayLabels = func() []string {
+		return []string{locales.DelayOff(), locales.DelayShort(), locales.DelayMedium(), locales.DelayLong()}
+	}
+	delayValues = []int{-1, 300, 500, 1000}
+)
+
+func (a *app) delayChoice() int {
+	ms := a.store.HoverDelayMs
+	if ms == 0 {
+		ms = int(defaultHoverDelay / time.Millisecond)
+	}
+	for i, v := range delayValues {
+		if v == ms {
+			return i
+		}
+	}
+	return 1
+}
+
+// settingsChanged keeps the settings and shows them on the panel.
+func (a *app) settingsChanged() {
+	a.save()
+	a.refresh()
+	a.syncMenuBar()
+	a.invalidate()
+}
+
+// settingsEscape takes Escape and ⌘W: Escape puts a waiting recording away
+// and leaves the window open, as it cancels rather than closes; anywhere else
+// it closes the settings, as does ⌘W.
+func (a *app) settingsEscape(c *ui.Context) {
+	if a.recording {
+		// The keys of a recording are its own: none of them closes anything.
+		if c.Shortcut(0, ui.KeyEscape) {
+			a.cancelRecording()
+		}
+		return
+	}
+	if c.Shortcut(0, ui.KeyEscape) || c.Shortcut(ui.Cmd, ui.KeyW) {
+		a.closeSettings()
+	}
+}
+
+// closeSettings hides the settings window, the recording going with it, and
+// brings the panel back where it was, which is where the user goes next.
+func (a *app) closeSettings() {
+	a.recording = false
+	a.confirmClear = false
+	a.keysBack = time.Now().Add(keysQuiet)
+	if a.settingsHide != nil {
+		a.settingsHide()
+	} else if a.settingsWin != nil {
+		a.settingsWin.Hide()
+	}
+	if a.panelWasUp {
+		a.panelWasUp = false
+		a.resumePanel()
+	}
+}
+
+// resumePanel shows the panel where it was, as the window over it closes,
+// with the search field taking the keys again.
+func (a *app) resumePanel() {
+	if a.win == nil || a.win.IsDestroyed() {
+		return
+	}
+	a.opened = false
+	a.win.Show()
+	a.win.Focus()
+	a.wantFocus = true
+}
+
+// settingsView is the settings window: grouped rows, each a label with its
+// explanation on the left and its control on the right, as macOS settings.
+func (a *app) settingsView(c *ui.Context) {
+	t := c.Theme()
+	a.settingsEscape(c)
+	group := func(title string, rows func()) {
+		ui.Column(c).Gap(6).Children(func() {
+			ui.Text(c, title).FontSize(11).Bold().TextColor(t.TextMuted).Padding(0, 4)
+			ui.Column(c).Radius(10).Background(t.Surface).Border(1, t.Border).Children(rows)
+		})
+	}
+	first := true
+	item := func(label, detail string, control func()) {
+		if !first {
+			ui.Divider(c).Margin(0, 12)
+		}
+		first = false
+		ui.Row(c).Padding(10, 14).Gap(16).AlignItems(ui.Center).Children(func() {
+			// The words take what the control leaves: a control whose text is
+			// cut for want of room shows "…" where its label should be.
+			ui.Column(c).Gap(2).Basis(0).Grow(1).Shrink(1).MinWidth(0).Children(func() {
+				ui.Text(c, label).FontSize(13)
+				if detail != "" {
+					ui.Text(c, detail).FontSize(11).TextColor(t.TextMuted).Shrink(1)
+				}
+			})
+			ui.Row(c).Gap(8).AlignItems(ui.Center).Shrink(0).Children(control)
+		})
+	}
+	section := func(title string, rows func()) {
+		group(title, func() { first = true; rows() })
+	}
+	ui.Scroll(c).Fill().Children(func() {
+		ui.Column(c).Padding(20, 22).Gap(18).Children(func() {
+			section(locales.SectionGeneral(), func() {
+				item(locales.RowLanguage(), locales.DetailLanguage(), func() { a.languageControl(c) })
+				item(locales.RowHotkey(), a.hotkeyDetail(), func() { a.hotkeyControl(c) })
+				if a.win != nil {
+					item(locales.RowLaunch(), locales.DetailLaunch(), func() {
+						on := mygo.App.OpenAtLogin()
+						if ui.Switch(c, &on).Label(locales.RowLaunch()).Changed() {
+							if err := mygo.App.SetOpenAtLogin(on); err != nil {
+								a.notice = locales.LoginFailed(err.Error())
+							}
+						}
+					})
+				}
+				item(locales.RowMenuBar(), locales.DetailMenuBar(), func() {
+					on := a.store.menuBar()
+					if ui.Switch(c, &on).Label(locales.RowMenuBar()).Changed() {
+						a.store.HideMenuBar = !on
+						a.syncMenuBar()
+						a.settingsChanged()
+					}
+				})
+			})
+			section(locales.SectionHistory(), func() {
+				item(locales.RowMaxHistory(), locales.DetailMaxHistory(), func() {
+					labels := make([]string, len(maxHistoryChoices))
+					cur := locales.CountN(a.store.maxHistory())
+					for k, n := range maxHistoryChoices {
+						labels[k] = locales.CountN(n)
+					}
+					if ui.Select(c, &cur, labels).Width(110).Label(locales.RowMaxHistory()).Changed() {
+						for k, l := range labels {
+							if l == cur {
+								a.setMaxHistory(maxHistoryChoices[k])
+							}
+						}
+						a.settingsChanged()
+					}
+				})
+				n := len(a.store.History) - len(pinnedOnly(a.store.History))
+				item(locales.RowClearHistory(), locales.DetailClearHistory(n), func() {
+					label := locales.ClearNow()
+					if a.confirmClear {
+						label = locales.ClearConfirm()
+					}
+					// The words of a button are cut when the row runs out of
+					// room, which leaves "清空…" in its place: it keeps its width.
+					if ui.Button(c, label).MinWidth(92).Shrink(0).Disabled(n == 0).Clicked() {
+						a.clearHistory()
+					}
+				})
+			})
+			section(locales.SectionCopy(), func() {
+				item(locales.RowEnterAction(), locales.DetailEnterAction(), func() {
+					way := 0
+					if a.store.PasteAfterCopy {
+						way = 1
+					}
+					ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+						if ui.Segmented(c, &way, locales.OnlyCopy(), locales.CopyAndPaste()).Label(locales.RowEnterAction()).Changed() {
+							a.store.PasteAfterCopy = way == 1
+							a.settingsChanged()
+						}
+						if a.store.PasteAfterCopy {
+							if err := canPaste(); err != nil {
+								ui.Button(c, locales.GrantAccess()).MinWidth(72).Shrink(0).OnClick(openAccessibilitySettings)
+							}
+						}
+					})
+				})
+				item(locales.RowCopySound(), locales.DetailCopySound(), func() {
+					on := a.store.CopySound
+					if ui.Switch(c, &on).Label(locales.RowCopySound()).Changed() {
+						a.store.CopySound = on
+						a.settingsChanged()
+						if on {
+							a.ring() // the sound is heard as it is turned on
+						}
+					}
+				})
+				item(locales.RowCopyMode(), locales.DetailCopyMode(), func() {
+					way := 0
+					if a.store.CopyOnDouble {
+						way = 1
+					}
+					if ui.Segmented(c, &way, locales.ClickOnce(), locales.ClickTwice()).Label(locales.RowCopyMode()).Changed() {
+						a.store.CopyOnDouble = way == 1
+						a.settingsChanged()
+					}
+				})
+				item(locales.RowCloseAfter(), locales.DetailCloseAfter(), func() {
+					closeAfter := !a.store.KeepOpen
+					if ui.Switch(c, &closeAfter).Label(locales.RowCloseAfter()).Changed() {
+						a.store.KeepOpen = !closeAfter
+						a.settingsChanged()
+					}
+				})
+			})
+			section(locales.SectionPanel(), func() {
+				item(locales.RowPanelPlace(), locales.DetailPanelPlace(), func() {
+					labels := positionLabels()
+					where := labels[0]
+					for k, m := range positionModes {
+						if m == a.store.PositionMode {
+							where = labels[k]
+						}
+					}
+					if ui.Select(c, &where, labels).Width(130).Label(locales.RowPanelPlace()).Changed() {
+						for k, l := range labels {
+							if l == where {
+								a.store.PositionMode = positionModes[k]
+							}
+						}
+						a.settingsChanged()
+					}
+				})
+				item(locales.RowPreview(), locales.DetailPreview(), func() {
+					choice := a.delayChoice()
+					if ui.Segmented(c, &choice, delayLabels()...).Label(locales.RowPreview()).Changed() {
+						a.store.HoverDelayMs = delayValues[choice]
+						a.settingsChanged()
+					}
+				})
+			})
+		})
+	})
+}
+
+// openSettings shows the settings window, making it anew if it was closed
+// for good.
+func (a *app) openSettings() {
+	if a.settingsWin == nil || a.settingsWin.IsDestroyed() {
+		a.newSettingsWindow()
+	}
+	if a.settingsWin == nil {
+		return
+	}
+	a.confirmClear = false
+	// The panel floats above every other window, the settings included: it
+	// goes while the settings show, so that they can be read and moved, and
+	// comes back as they close.
+	a.panelWasUp = a.win != nil && !a.win.IsDestroyed() && a.win.IsVisible()
+	if a.panelWasUp {
+		a.hide()
+	}
+	a.settingsWin.Show()
+	a.settingsWin.Focus()
+}
+
+func (a *app) newSettingsWindow() {
+	if a.win == nil {
+		return // under go test there are no windows
+	}
+	w := mygo.NewWindow(mygo.WindowOptions{
+		Title: locales.SettingsTitle(),
+		// Wide enough that every row fits its label, its explanation and its
+		// control: a control cut short shows "…" where its words should be.
+		Width: 620, Height: 620, MinWidth: 560, MinHeight: 420,
+		Hidden: true, Content: ui.View(a.settingsView),
+	})
+	// Closing the window hides it, so that the settings open again.
+	w.OnClose(func(e *mygo.CloseEvent) {
+		e.PreventDefault()
+		a.closeSettings()
+	})
+	a.settingsWin = w
+}
+
+// openAccessibilitySettings takes the user to where the system's Accessibility
+// permission is given, which pasting into another app is not allowed without.
+func openAccessibilitySettings() {
+	mygo.Shell.OpenExternal("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
+}

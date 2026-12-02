@@ -1,0 +1,295 @@
+package main
+
+import (
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/szluyu99/clipdeck/locales"
+)
+
+// rowsFor is what the rows were made from: refreshRows makes them again
+// only when it changed.
+type rowsFor struct {
+	tab, history, snippets int
+	query                  string
+	version                int
+}
+
+// refreshRows makes the rows again if what they show changed since the last
+// frame; a frame where only the pointer moved keeps them.
+func (a *app) refreshRows() {
+	k := rowsFor{a.tab, len(a.store.History), len(a.store.Snippets), a.query, a.version}
+	if k == a.rowsMade {
+		return
+	}
+	a.refresh()
+}
+
+func (a *app) refresh() {
+	a.rowsMade = rowsFor{a.tab, len(a.store.History), len(a.store.Snippets), a.query, a.version}
+	if a.tab == tabSnippets {
+		a.rows = matching(a.store.Snippets, a.query)
+	} else {
+		a.rows = filterSnippets(a.store.History, a.query)
+	}
+	if len(a.rows) == 0 {
+		a.selected = -1
+	} else if a.selected >= len(a.rows) {
+		a.selected = 0
+	}
+	// What a row shows of its copy is folded and said here, where the rows are
+	// made: folding a log, or saying a number in words, takes a frame that a
+	// pointer moving over the list does not need. The lines an earlier list
+	// made go with it, which a map of the copies' text could not do.
+	a.makeRowTexts()
+	a.header = [2]string{locales.TabHistory(len(a.store.History)), locales.TabSnippets(len(a.store.Snippets))}
+}
+
+// makeRowTexts folds the line of each row, and counts its lines, once.
+func (a *app) makeRowTexts() {
+	if cap(a.rowTexts) < len(a.rows) {
+		a.rowTexts = make([]string, len(a.rows))
+		a.rowAges = make([]string, len(a.rows))
+	} else {
+		a.rowTexts = a.rowTexts[:len(a.rows)]
+		a.rowAges = a.rowAges[:len(a.rows)]
+	}
+	for i, x := range a.rows {
+		a.rowTexts[i] = rowLine(x.Body)
+	}
+	a.agesAt = time.Now()
+	a.makeRowAges()
+}
+
+// agesEvery is how often the ages of the rows are said again: they are minutes
+// and hours, which a panel left open should not keep saying wrong.
+const agesEvery = 20 * time.Second
+
+// makeRowAges says how old each row is, as its corner shows it.
+func (a *app) makeRowAges() {
+	for i, x := range a.rows {
+		a.rowAges[i] = a.ago(time.Since(x.Updated))
+	}
+}
+
+// rowText is the one line row i shows of its copy.
+func (a *app) rowText(i int) string { return a.rowTexts[i] }
+
+// rowAge says how old row i is.
+func (a *app) rowAge(i int) string {
+	if time.Since(a.agesAt) >= agesEvery {
+		a.makeRowAges()
+		a.agesAt = time.Now()
+	}
+	return a.rowAges[i]
+}
+
+// switchTab shows the other list, its first row chosen.
+func (a *app) switchTab(tab int) {
+	a.tab = tab
+	a.selected = 0
+	a.ensureVisible = true
+	a.hideCard()
+	a.confirmClear = false
+	a.refresh()
+	a.resizePanel()
+	if a.ctx != nil {
+		a.ctx.Invalidate()
+	}
+}
+
+// keepSelected saves the history row chosen among the snippets, so that newer
+// copies do not push it out.
+func (a *app) keepSelected() {
+	if a.tab != tabHistory || a.selected < 0 || a.selected >= len(a.rows) {
+		return
+	}
+	// The count on the snippets tab says it was kept: no notice is needed.
+	if keepItem(&a.store, a.rows[a.selected], time.Now()) {
+		a.save()
+	}
+	if a.ctx != nil {
+		a.ctx.Invalidate()
+	}
+}
+
+// removeSelected deletes the chosen row, from the history or the snippets.
+func (a *app) removeSelected() {
+	if a.selected < 0 || a.selected >= len(a.rows) {
+		return
+	}
+	a.remove(a.rows[a.selected].ID)
+}
+
+// remove deletes item id from the list showing, the choice staying in place.
+func (a *app) remove(id string) {
+	if a.tab == tabSnippets {
+		a.store.Snippets = removeID(a.store.Snippets, id)
+	} else {
+		a.store.History = removeID(a.store.History, id)
+	}
+	a.save()
+	a.pruneImages()
+	a.hideCard()
+	a.lastHoverID = ""
+	a.refresh()
+	if a.selected >= len(a.rows) {
+		a.selected = len(a.rows) - 1
+	}
+	a.resizePanel()
+	a.invalidate()
+}
+
+// togglePin pins history item id to the top, or unpins it.
+func (a *app) togglePin(id string) {
+	if a.tab != tabHistory {
+		return
+	}
+	for i := range a.store.History {
+		if a.store.History[i].ID == id {
+			a.store.History[i].Pinned = !a.store.History[i].Pinned
+		}
+	}
+	a.save()
+	a.refresh()
+	a.selectID(id)
+	a.ensureVisible = true
+	a.invalidate()
+}
+
+// moveSnippet moves the chosen snippet d places, while the whole list shows:
+// a filtered list has no order of its own to change.
+func (a *app) moveSnippet(d int) {
+	if a.tab != tabSnippets || a.query != "" || a.selected < 0 {
+		return
+	}
+	to := a.selected + d
+	if to < 0 || to >= len(a.store.Snippets) {
+		return
+	}
+	xs := a.store.Snippets
+	xs[a.selected], xs[to] = xs[to], xs[a.selected]
+	a.selected = to
+	a.ensureVisible = true
+	a.save()
+	a.refresh()
+	a.invalidate()
+}
+
+// reorder moves the snippets at rows to before row to, as a drag drops them.
+func (a *app) reorder(rows []int, to int) {
+	if a.tab != tabSnippets || a.query != "" || len(rows) == 0 {
+		return
+	}
+	id := a.store.Snippets[rows[0]].ID
+	a.store.Snippets = moveRows(a.store.Snippets, rows, to)
+	a.save()
+	a.refresh()
+	a.selectID(id)
+	a.invalidate()
+}
+
+// imagePath is where the picture file name is kept.
+// emptyText says why the list is empty.
+func (a *app) emptyText() string {
+	switch {
+	case a.query != "":
+		return locales.EmptyMatch()
+	case a.tab == tabSnippets:
+		return locales.EmptySnippets()
+	}
+	return locales.EmptyHistory()
+}
+
+// ago says how long ago, as a row's corner shows it.
+func (a *app) ago(d time.Duration) string {
+	// The ages of the rows are a handful of numbers, said again every frame:
+	// the text of each is kept as it is said, as the sayings without
+	// arguments are. A minute at most, a day at most: a list says both.
+	switch {
+	case d < time.Minute:
+		if a.ages.now == "" {
+			a.ages.now = locales.AgoNow()
+		}
+		return a.ages.now
+	case d < time.Hour:
+		return a.ages.minutes(int(d.Minutes()))
+	case d < 24*time.Hour:
+		return a.ages.hours(int(d.Hours()))
+	}
+	return a.ages.days(int(d.Hours() / 24))
+}
+
+// ages keeps the ages the rows say, as they are said.
+type ages struct {
+	now       string
+	inMinutes string
+	inHours   string
+	inDays    string
+	m, h, d   int // the count each of them was said for
+}
+
+func (a *ages) minutes(n int) string {
+	if a.inMinutes == "" || a.m != n {
+		a.inMinutes, a.m = locales.AgoMinutes(n), n
+	}
+	return a.inMinutes
+}
+
+func (a *ages) hours(n int) string {
+	if a.inHours == "" || a.h != n {
+		a.inHours, a.h = locales.AgoHours(n), n
+	}
+	return a.inHours
+}
+
+func (a *ages) days(n int) string {
+	if a.inDays == "" || a.d != n {
+		a.inDays, a.d = locales.AgoDays(n), n
+	}
+	return a.inDays
+}
+
+// lineCount says how many lines a copy has, as a row shows it. The numbers are
+// the few a list holds, said again every frame.
+func (a *app) lineCount(n int) string {
+	if n < len(a.lineTexts) && a.lineTexts[n] != "" {
+		return a.lineTexts[n]
+	}
+	if n >= len(a.lineTexts) {
+		grown := make([]string, n+8)
+		copy(grown, a.lineTexts)
+		a.lineTexts = grown
+	}
+	a.lineTexts[n] = locales.LineCount(n)
+	return a.lineTexts[n]
+}
+
+// rowLine is the start of a text folded onto one line, as a row shows it:
+// a row shows one line, and laying out a whole long copy, a log of
+// megabytes, to show its start would take the frame.
+func rowLine(s string) string { return oneLine(head(s, 400)) }
+
+// previewMax is as much of a text as the card lays out.
+const previewMax = 20000
+
+// previewText is the start of a text the card shows, and whether it is cut.
+func previewText(s string) (string, bool) {
+	h := head(s, previewMax)
+	return h, len(h) < len(s)
+}
+
+// head is at most the first n bytes of s, cut between runes.
+func head(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	for n > 0 && !utf8.RuneStart(s[n]) {
+		n--
+	}
+	return s[:n]
+}
+
+// oneLine folds a text onto one line for a row.
+func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }

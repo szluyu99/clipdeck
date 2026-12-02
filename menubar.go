@@ -8,6 +8,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+	"github.com/szluyu99/clipdeck/locales"
 )
 
 // menuBarSVG is the picture of ClipDeck in the menu bar: a clipboard. It is
@@ -58,16 +59,16 @@ func (a *app) syncMenuBar() {
 
 // menuBarToolTip names the app and the keys that show it.
 func (a *app) menuBarToolTip() string {
-	return "ClipDeck · " + hotkeyText(a.store.hotkey())
+	return locales.MenuBarToolTip(hotkeyText(a.store.hotkey()))
 }
 
 // menuBarMenu is what the icon shows when it is clicked: the panel, the
 // settings, and the way out.
 func (a *app) menuBarMenu() *mygo.Menu {
 	return mygo.NewMenu([]*mygo.MenuItem{
-		{Label: "显示面板  " + hotkeyText(a.store.hotkey()), Click: func(*mygo.MenuItem, *mygo.Window) { a.show() }},
-		{Label: "设置…", Accelerator: "CmdOrCtrl+,", Click: func(*mygo.MenuItem, *mygo.Window) { a.openSettings() }},
+		{Label: locales.ShowPanel(hotkeyText(a.store.hotkey())), Click: func(*mygo.MenuItem, *mygo.Window) { a.show() }},
+		{Label: locales.SettingsMenu(), Accelerator: "CmdOrCtrl+,", Click: func(*mygo.MenuItem, *mygo.Window) { a.openSettings() }},
 		mygo.Separator(),
-		{Label: "退出 ClipDeck", Accelerator: "CmdOrCtrl+Q", Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }},
+		{Label: locales.QuitApp(), Accelerator: "CmdOrCtrl+Q", Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }},
 	})
 }

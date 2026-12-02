@@ -1,0 +1,117 @@
+package main
+
+import (
+	"os"
+	"time"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/transfer"
+	"github.com/szluyu99/clipdeck/locales"
+)
+
+// copy is the panel's default action: the copy, and the paste the settings ask
+// for after it.
+func (a *app) copy() {
+	a.copyWith(a.store.PasteAfterCopy)
+}
+
+// copyWith copies the chosen row, and pastes it into the app the panel was
+// opened over when paste says so.
+func (a *app) copyWith(paste bool) {
+	if a.selected < 0 || a.selected >= len(a.rows) {
+		return
+	}
+
+	x := a.rows[a.selected]
+	text := x.Body
+	write := a.write
+	if write == nil {
+		write = func(s string) error { return mygo.Clipboard.Write(transfer.TextData(s)) }
+	}
+	if x.Image != "" {
+		text = "image:" + x.Image
+		write = func(string) error {
+			data, err := os.ReadFile(a.imagePath(x.Image))
+			if err != nil {
+				return err
+			}
+			if a.writeImage != nil {
+				return a.writeImage(data)
+			}
+			return mygo.Clipboard.WriteImage(data)
+		}
+	}
+	if err := write(text); err != nil {
+		a.notice = locales.CopyFailed(err.Error())
+	} else {
+		a.copied = text
+		a.copiedAt = time.Now()
+		a.afterCopy(paste)
+	}
+	if a.ctx != nil {
+		a.ctx.Invalidate()
+	}
+}
+
+// afterCopy says what a copy does next: the sound the settings ask for, then
+// the paste, or the panel left open or put away as its settings say.
+func (a *app) afterCopy(paste bool) {
+	a.notice = ""
+	if a.store.CopySound {
+		a.ring()
+	}
+	if paste {
+		if err := a.paste(); err != nil {
+			// The copy stands, and the panel stays to say what happened to
+			// the paste: a notice on a panel that closed behind the copy
+			// would be read by nobody.
+			a.notice = locales.CopiedNotPasted(err.Error())
+			a.invalidate()
+		}
+		return
+	}
+	if a.store.KeepOpen || a.pinned {
+		a.notice = locales.Copied()
+		a.invalidate()
+		return
+	}
+	a.hide()
+}
+
+// paste puts the panel away and types ⌘V into the app that has the keys again,
+// which is the one the panel was opened over.
+func (a *app) paste() error {
+	if a.pasteTo == nil {
+		if err := canPaste(); err != nil {
+			return err
+		}
+	}
+	a.hide()
+	if a.pasteTo != nil {
+		return a.pasteTo()
+	}
+	return pasteCommandV()
+}
+
+// copyEcho is how long after a copy of its own the app takes a change of the
+// clipboard to be that copy, and not one the user made elsewhere.
+const copyEcho = 500 * time.Millisecond
+
+// ring plays what tells the user a copy was made.
+func (a *app) ring() {
+	if a.ringFn != nil {
+		a.ringFn()
+		return
+	}
+	beep()
+}
+
+// recorded rings for a copy taken into the history from elsewhere: the user
+// pressed ⌘C in another app, and the app has it now. A copy the app made
+// itself rang as it was made, and does not ring twice.
+func (a *app) recorded() {
+	if !a.store.CopySound || time.Since(a.copiedAt) < copyEcho {
+		return
+	}
+	a.ring()
+}

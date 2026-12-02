@@ -1,0 +1,282 @@
+package main
+
+import (
+	"log"
+	"time"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+)
+
+// The two lists the panel shows: what was copied, latest first, and what was
+// kept, in the order it was kept.
+const (
+	tabHistory = iota
+	tabSnippets
+)
+
+const (
+	panelWidth     = 560 // the width the panel is made with
+	minPanelWidth  = 420 // the narrowest it lets itself be dragged: narrower and the rows have no room
+	minPanelHeight = 164 // the height of an empty panel
+	rowHeight      = 46
+	maxVisibleRows = 5 // how many rows a panel that sizes itself shows
+	maxPanelHeight = 1200
+	maxPanelWidth  = 1200
+)
+
+// panelHeight is the height a panel that sizes itself takes: its rows, up to
+// the five that fit their size, and the header and the footer around them.
+func (a *app) panelHeight() int {
+	rows := len(a.rows)
+	if rows > maxVisibleRows {
+		rows = maxVisibleRows
+	}
+	return minPanelHeight + rows*rowHeight
+}
+
+// panelSize is the size the panel takes: the one the user dragged it to, or
+// the width it is made with and the height its rows need.
+func (a *app) panelSize() (int, int) {
+	w, h := a.store.PanelW, a.store.PanelH
+	if w <= 0 {
+		w = panelWidth
+	}
+	if h <= 0 {
+		h = a.panelHeight()
+	}
+	return max(w, minPanelWidth), h
+}
+
+// resizePanel gives the panel the size its rows need, while the user has not
+// dragged it to one of their own.
+func (a *app) resizePanel() {
+	if a.win == nil || a.store.PanelH > 0 {
+		return
+	}
+	w, h := a.panelSize()
+	// Only when it changed: setting the size of a window makes the renderer
+	// take its surface anew, which a frame of the same rows does not need.
+	if a.winHeight == h && a.winWidth == w {
+		return
+	}
+	a.setPanelSize(w, h)
+}
+
+// setPanelSize sizes the panel, remembering that the app did it, so that the
+// window telling of a resize is the user's.
+func (a *app) setPanelSize(w, h int) {
+	a.winWidth, a.winHeight = w, h
+	a.win.SetSize(w, h)
+}
+
+// keepPanelSize stores the size the user dragged the panel to, which it then
+// opens at.
+func (a *app) keepPanelSize() {
+	if a.win == nil || a.win.IsDestroyed() {
+		return
+	}
+	w, h := a.win.Size()
+	if w == a.winWidth && h == a.winHeight {
+		return // the app sized it, not the user
+	}
+	if w == a.store.PanelW && h == a.store.PanelH {
+		return
+	}
+	a.store.PanelW, a.store.PanelH = max(w, minPanelWidth), h
+	a.save()
+}
+
+// panelOrigin places a w×h panel by the pointer p as a menu opens: its
+// top-left corner at the pointer, flipped to the other side of the pointer
+// where the screen's work area wa ends, and kept inside wa.
+func panelOrigin(p mygo.Point, w, h int, wa mygo.Rectangle) mygo.Point {
+	const gap = 6
+	x, y := p.X+gap, p.Y+gap
+	if x+w > wa.X+wa.Width {
+		x = p.X - gap - w
+	}
+	if y+h > wa.Y+wa.Height {
+		y = p.Y - gap - h
+	}
+	return mygo.Point{X: clampInt(x, wa.X, wa.X+wa.Width-w), Y: clampInt(y, wa.Y, wa.Y+wa.Height-h)}
+}
+
+func clampInt(v, lo, hi int) int {
+	if v > hi {
+		v = hi
+	}
+	if v < lo {
+		v = lo
+	}
+	return v
+}
+
+func (a *app) show() {
+	if a.win == nil {
+		return
+	}
+	a.refresh()
+	a.resizePanel()
+	a.opened = false // the search field takes the keys again
+	w, h := a.panelSize()
+	a.setPanelSize(w, h)
+	p := mygo.Screen.CursorScreenPoint()
+	o := panelPlace(a.store, p, w, h, func(p mygo.Point) mygo.Rectangle {
+		return mygo.Screen.DisplayNearestPoint(p).WorkArea
+	})
+	a.win.SetPosition(o.X, o.Y)
+	a.win.Show()
+}
+
+// panelPlace says where a w×h panel opens, by the settings: at the top, the
+// middle or the bottom of the screen the pointer p is on, by p as a menu
+// opens, or where it was last. workArea gives the work area of the screen
+// nearest a point.
+func panelPlace(s Store, p mygo.Point, w, h int, workArea func(mygo.Point) mygo.Rectangle) mygo.Point {
+	wa := workArea(p)
+	mid := wa.X + (wa.Width-w)/2
+	switch s.PositionMode {
+	case "mouse":
+		return panelOrigin(p, w, h, wa)
+	case "center":
+		return mygo.Point{X: mid, Y: wa.Y + (wa.Height-h)/2}
+	case "bottom":
+		return mygo.Point{X: mid, Y: wa.Y + wa.Height - h - 80}
+	case "last":
+		if s.HasLast {
+			// The screen it was on may have gone: it is kept on the one
+			// nearest to where it was.
+			last := mygo.Point{X: s.LastX, Y: s.LastY}
+			wa := workArea(last)
+			return mygo.Point{X: clampInt(last.X, wa.X, wa.X+wa.Width-w), Y: clampInt(last.Y, wa.Y, wa.Y+wa.Height-h)}
+		}
+	}
+	return mygo.Point{X: mid, Y: wa.Y + 72}
+}
+
+// hide puts the panel away, keeping where it was for the "last" position.
+func (a *app) hide() {
+	if a.win == nil {
+		return
+	}
+	if a.win.IsVisible() {
+		b := a.win.Bounds()
+		if !a.store.HasLast || a.store.LastX != b.X || a.store.LastY != b.Y {
+			a.store.LastX, a.store.LastY, a.store.HasLast = b.X, b.Y, true
+			a.save()
+		}
+	}
+	a.hideCard()
+	a.win.Hide()
+}
+
+// togglePinned pins the panel, which then stays when the pointer clicks
+// elsewhere, or unpins it.
+func (a *app) togglePinned() {
+	a.pinned = !a.pinned
+	a.invalidate()
+}
+
+// blurred hides the panel as the user goes elsewhere, unless it is pinned or a
+// snippet is being edited, which a stray click must not put away.
+func (a *app) blurred() {
+	if a.pinned || a.editing.ID != "" || a.win == nil || !a.win.IsVisible() {
+		return
+	}
+	a.hide()
+}
+
+// keysQuiet is how long the panel lets the keys of a window that closed go by:
+// the Escape that closed the settings is not the panel's.
+const keysQuiet = 250 * time.Millisecond
+
+// panelKeys says whether the keys reaching the panel are the panel's own: not
+// while the settings window is up, and not right after one of the app's own
+// windows closed on a key.
+func (a *app) panelKeys() bool {
+	if a.settingsShown() {
+		return false
+	}
+	return time.Now().After(a.keysBack)
+}
+
+// settingsShown says whether the settings window is on screen.
+func (a *app) settingsShown() bool {
+	return a.settingsWin != nil && a.settingsWin.IsVisible() && !a.settingsWin.IsDestroyed()
+}
+
+func (a *app) toggle() {
+	a.ensurePanel()
+	if a.win == nil {
+		return
+	}
+	if a.win.IsVisible() {
+		a.hide()
+		return
+	}
+	a.show()
+	if !a.win.IsVisible() {
+		log.Printf("toggle: the panel did not show")
+	}
+}
+
+// ensurePanel makes the panel window, or makes it again if it is gone: a
+// window whose close was allowed leaves nothing to show, and the shortcut
+// would do nothing at all.
+func (a *app) ensurePanel() {
+	if a.win != nil && !a.win.IsDestroyed() {
+		return
+	}
+	if a.win != nil {
+		log.Printf("the panel window is gone: making it anew")
+	}
+	startW, startH := a.panelSize()
+	w := mygo.NewWindow(mygo.WindowOptions{
+		Title: "ClipDeck", Width: startW, Height: startH,
+		// The user may drag the panel to the size they want: only as narrow
+		// as its rows still fit, and as tall as the screen holds.
+		MinWidth: minPanelWidth, MinHeight: minPanelHeight,
+		MaxWidth: maxPanelWidth, MaxHeight: maxPanelHeight,
+		Hidden: true, Frameless: true, Panel: true, CornerRadius: 12, Content: ui.View(a.view)})
+	w.OnBlur(a.blurred)
+	w.OnResize(a.keepPanelSize)
+	a.win = w
+}
+
+// pointerInside reports whether the pointer is over this window's frame.
+func (a *app) pointerInside() bool {
+	if a.win == nil {
+		return true // under go test there is no window
+	}
+	b := a.win.Bounds()
+	p := mygo.Screen.CursorScreenPoint()
+	return p.X >= b.X && p.X < b.X+b.Width && p.Y >= b.Y && p.Y < b.Y+b.Height
+}
+
+// move shifts the choice by d rows, wrapping at the ends, and keeps the row in
+// view.
+func (a *app) move(d int) {
+	if len(a.rows) == 0 {
+		return
+	}
+	if a.selected < 0 {
+		a.selected = 0
+		return
+	}
+	n := a.selected + d
+	if n < 0 {
+		n = 0
+	}
+	if n >= len(a.rows) {
+		n = len(a.rows) - 1
+	}
+	if n == a.selected {
+		return
+	}
+	a.selected = n
+	a.notice = ""
+	a.ensureVisible = true
+	a.kbdMoved = true
+	a.hideCard()
+}

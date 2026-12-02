@@ -9,6 +9,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+	"github.com/szluyu99/clipdeck/locales"
 )
 
 // keyAccel names k as GlobalShortcut takes it, or "" for a key it does not.
@@ -197,13 +198,13 @@ func (a *app) registered() bool {
 func (a *app) hotkeyDetail() string {
 	switch {
 	case a.recording:
-		return "按下新的组合键（需含 ⌘、⌃ 或 ⌥），Esc 取消"
+		return locales.HotkeyRecording()
 	case a.hotkeyErr != "":
-		return "没能拿到这个组合键：" + a.hotkeyErr
+		return locales.HotkeyRefused(a.hotkeyErr)
 	case !a.registered():
-		return "这个组合键现在没生效，按重试再拿一次"
+		return locales.HotkeyMissing()
 	}
-	return "在任何应用里按下，显示或收起面板"
+	return locales.HotkeyReady()
 }
 
 // hotkeyControl shows the hotkey, a box that takes the next key pressed
@@ -214,10 +215,10 @@ func (a *app) hotkeyControl(c *ui.Context) {
 	label := hotkeyText(a.store.hotkey())
 	border := t.Border
 	if a.recording {
-		label, border = "请按键…", t.Accent
+		label, border = locales.HotkeyWaiting(), t.Accent
 	}
 	box := ui.Box(c).Height(26).MinWidth(120).Padding(0, 10).Center().Radius(6).
-		Background(t.Background).Border(1, border).Focusable().Label("唤起快捷键").
+		Background(t.Background).Border(1, border).Focusable().Label(locales.RowHotkey()).
 		HandleInput(func(ev ui.InputEvent) bool {
 			if !a.recording || ev.Kind != ui.InputKeyDown {
 				return false
@@ -243,14 +244,14 @@ func (a *app) hotkeyControl(c *ui.Context) {
 		box.Focus()
 	}
 	if !a.registered() || a.hotkeyErr != "" {
-		if ui.Button(c, "重试").MinWidth(60).Shrink(0).Clicked() {
+		if ui.Button(c, locales.Retry()).MinWidth(60).Shrink(0).Clicked() {
 			a.recording = false
 			a.applyHotkey(a.store.hotkey())
 		}
 		return
 	}
 	if a.store.Hotkey != "" {
-		if ui.Button(c, "恢复默认").MinWidth(88).Shrink(0).Clicked() {
+		if ui.Button(c, locales.RestoreDefault()).MinWidth(88).Shrink(0).Clicked() {
 			a.recording = false
 			a.applyHotkey(defaultHotkey)
 		}

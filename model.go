@@ -2,7 +2,7 @@ package main
 
 import (
 	"encoding/json"
-	"fmt"
+	"github.com/szluyu99/clipdeck/locales"
 	"os"
 	"path/filepath"
 	"sort"
@@ -235,7 +235,7 @@ func addImageHistory(s *Store, name string, w, h, max int) bool {
 		}
 	}
 	now := time.Now()
-	s.History = append([]Snippet{{ID: "history-" + now.Format("20060102150405.000000000"), Title: "剪贴板图片", Image: name, W: w, H: h, Updated: now}}, s.History...)
+	s.History = append([]Snippet{{ID: "history-" + now.Format("20060102150405.000000000"), Title: locales.ClipboardImage(), Image: name, W: w, H: h, Updated: now}}, s.History...)
 	trimHistory(s, max)
 	return true
 }
@@ -277,7 +277,7 @@ func imageLabel(x Snippet) string {
 	if x.Image == "" {
 		return ""
 	}
-	return fmt.Sprintf("图片 %d×%d", x.W, x.H)
+	return locales.ImageLabel(x.W, x.H)
 }
 
 // usedImages is the set of picture files the store refers to.
@@ -313,7 +313,7 @@ func addHistory(s *Store, text string, max int) bool {
 		}
 	}
 	now := time.Now()
-	s.History = append([]Snippet{{ID: "history-" + now.Format("20060102150405.000000000"), Title: "剪贴板历史", Body: text, Updated: now}}, s.History...)
+	s.History = append([]Snippet{{ID: "history-" + now.Format("20060102150405.000000000"), Title: locales.ClipboardHistory(), Body: text, Updated: now}}, s.History...)
 	// Past the limit the oldest copies go, the pinned staying.
 	trimHistory(s, max)
 	return true
@@ -321,8 +321,11 @@ func addHistory(s *Store, text string, max int) bool {
 
 // The places the panel can open at, as the settings name them.
 var (
-	positionModes  = []string{"top", "center", "bottom", "mouse", "last"}
-	positionLabels = []string{"屏幕上方", "屏幕中间", "屏幕下方", "跟随鼠标", "上次位置"}
+	positionModes = []string{"top", "center", "bottom", "mouse", "last"}
+
+	positionLabels = func() []string {
+		return []string{locales.PlaceTop(), locales.PlaceCenter(), locales.PlaceBottom(), locales.PlaceMouse(), locales.PlaceLast()}
+	}
 )
 
 func validPosition(m string) bool {

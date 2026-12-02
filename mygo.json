@@ -1,1 +1,9 @@
-{"name":"ClipDeck","identifier":"dev.luzhenyu.clipdeck","version":"0.4.3"}
+{
+  "name": "ClipDeck",
+  "identifier": "dev.luzhenyu.clipdeck",
+  "version": "0.5.0",
+  "i18n": {
+    "dir": "locales",
+    "source": "zh-Hans"
+  }
+}

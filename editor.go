@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/szluyu99/clipdeck/locales"
 )
 
 // Editing a snippet happens in the panel itself, as changing its title always
@@ -103,16 +104,16 @@ func (a *app) editorView(c *ui.Context) {
 	t := c.Theme()
 	ui.Column(c).Fill().Gap(8).Children(func() {
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, "编辑片段").FontSize(15).Bold()
+			ui.Text(c, locales.EditSnippet()).FontSize(15).Bold()
 			ui.Spacer(c).Grow(1)
-			if ui.Button(c, "取消").MinWidth(64).Shrink(0).Clicked() {
+			if ui.Button(c, locales.Cancel()).MinWidth(64).Shrink(0).Clicked() {
 				a.closeEditor()
 			}
-			if ui.Button(c, "保存").MinWidth(64).Shrink(0).Clicked() {
+			if ui.Button(c, locales.Save()).MinWidth(64).Shrink(0).Clicked() {
 				a.saveEditor()
 			}
 		})
-		ui.TextInput(c, &a.editTitle).Label("标题").FontSize(13).OnTextKey(a.editKeys)
+		ui.TextInput(c, &a.editTitle).Label(locales.FieldTitle()).FontSize(13).OnTextKey(a.editKeys)
 		if a.editing.Image != "" {
 			// A picture has no text to edit; its title names it.
 			ui.Column(c).Fill().Center().Children(func() {
@@ -120,11 +121,11 @@ func (a *app) editorView(c *ui.Context) {
 			})
 			return
 		}
-		body := ui.TextArea(c, &a.editBody).Fill().Font("monospace").FontSize(13).Label("内容").OnTextKey(a.editKeys)
+		body := ui.TextArea(c, &a.editBody).Fill().Font("monospace").FontSize(13).Label(locales.FieldBody()).OnTextKey(a.editKeys)
 		if a.editFocus {
 			body.Focus()
 			a.editFocus = false
 		}
-		ui.Text(c, "⌘S 保存 · Esc 取消").FontSize(11).TextColor(t.TextMuted)
+		ui.Text(c, locales.EditHint()).FontSize(11).TextColor(t.TextMuted)
 	})
 }

@@ -17,6 +17,8 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+
+	"github.com/szluyu99/clipdeck/locales"
 )
 
 const longBody = "第一行很长的内容 alpha beta gamma\n第二行 delta epsilon\n第三行 zeta eta theta 结尾标记XYZ"
@@ -161,7 +163,7 @@ func TestNoCopyButton(t *testing.T) {
 		t.Errorf("clicking a row copied %q, want its text", a.copied)
 	}
 	for _, txt := range tt.Texts() {
-		if txt == "已复制" {
+		if txt == locales.Copied() {
 			t.Errorf("the panel still says 已复制: %q", tt.Texts())
 		}
 	}
@@ -337,7 +339,7 @@ func TestEditASnippetInThePanel(t *testing.T) {
 	if a.editing.ID != "s1" {
 		t.Fatalf("⌘E did not open the editor: %q", a.editing.ID)
 	}
-	for _, want := range []string{"编辑片段", "保存", "取消"} {
+	for _, want := range []string{locales.EditSnippet(), locales.Save(), locales.Cancel()} {
 		if !tt.HasText(want) {
 			t.Fatalf("the editor lacks %q: %q", want, tt.Texts())
 		}
@@ -855,7 +857,7 @@ func TestSettingsGroups(t *testing.T) {
 	a.save()
 	tt := ui.NewTester(a.settingsView, 620, 900)
 	tt.Frame()
-	for _, s := range []string{"唤起快捷键", "出现在菜单栏", "最多保存", "清空历史", "复制方式", "出现位置", "悬浮预览"} {
+	for _, s := range []string{locales.RowHotkey(), locales.RowMenuBar(), locales.RowMaxHistory(), locales.RowClearHistory(), locales.RowCopyMode(), locales.RowPanelPlace(), locales.RowPreview()} {
 		if !tt.HasText(s) {
 			t.Errorf("the settings lack %q: %q", s, tt.Texts())
 		}
@@ -952,7 +954,7 @@ func TestResetToDefaultTakesTheKeysBack(t *testing.T) {
 	a.save()
 	tt := ui.NewTester(a.settingsView, 620, 900)
 	tt.Frame()
-	if err := tt.Click("恢复默认"); err != nil {
+	if err := tt.Click(locales.RestoreDefault()); err != nil {
 		t.Fatalf("no default button: %v (%q)", err, tt.Texts())
 	}
 	tt.Frame()
@@ -965,7 +967,7 @@ func TestResetToDefaultTakesTheKeysBack(t *testing.T) {
 	if !tt.HasText(hotkeyText(defaultHotkey)) {
 		t.Errorf("the box does not show the default: %q", tt.Texts())
 	}
-	if tt.HasText("恢复默认") {
+	if tt.HasText(locales.RestoreDefault()) {
 		t.Error("the default button stays with the default shortcut")
 	}
 }
@@ -977,7 +979,7 @@ func TestRetryWhenTheKeysAreNotHad(t *testing.T) {
 	a.hotkeyErr = "被别的应用占着"
 	tt := ui.NewTester(a.settingsView, 620, 900)
 	tt.Frame()
-	if !tt.HasText("重试") {
+	if !tt.HasText(locales.Retry()) {
 		t.Errorf("no retry: %q", tt.Texts())
 	}
 	if !tt.HasText("没能拿到这个组合键") {
@@ -985,7 +987,7 @@ func TestRetryWhenTheKeysAreNotHad(t *testing.T) {
 	}
 	a.hotkeyErr = ""
 	tt.Frame()
-	if tt.HasText("重试") {
+	if tt.HasText(locales.Retry()) {
 		t.Error("the retry stays with nothing wrong")
 	}
 }
@@ -1023,7 +1025,7 @@ func TestSettingsControlsKeepTheirWords(t *testing.T) {
 	a := testApp(t)
 	tt := ui.NewTester(a.settingsView, 620, 900)
 	tt.Frame()
-	if !tt.HasText("清空历史") {
+	if !tt.HasText(locales.ClearNow()) {
 		t.Fatalf("no clear button: %q", tt.Texts())
 	}
 	if tt.HasText("清空…") {
@@ -1040,7 +1042,7 @@ func TestSettingsControlsKeepTheirWords(t *testing.T) {
 	if !a.confirmClear {
 		t.Fatalf("the clear button did not take the click: %q", tt.Texts())
 	}
-	if !tt.HasText("确认清空") {
+	if !tt.HasText(locales.ClearConfirm()) {
 		t.Errorf("the second click does not ask to confirm: %q", tt.Texts())
 	}
 }
@@ -1058,7 +1060,7 @@ func TestMenuBarSetting(t *testing.T) {
 	}
 	tt := ui.NewTester(a.settingsView, 620, 900)
 	tt.Frame()
-	if !tt.HasText("出现在菜单栏") {
+	if !tt.HasText(locales.RowMenuBar()) {
 		t.Errorf("the settings lack the menu bar row: %q", tt.Texts())
 	}
 }
@@ -1180,7 +1182,7 @@ func TestSnippetsShowTheirAge(t *testing.T) {
 	if tt.HasText("收藏") {
 		t.Errorf("the row still shows the marker: %q", tt.Texts())
 	}
-	if !tt.HasText("1 小时前") {
+	if !tt.HasText(locales.AgoHours(1)) {
 		t.Errorf("the row does not say how old the snippet is: %q", tt.Texts())
 	}
 }

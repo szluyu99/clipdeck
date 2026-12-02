@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"github.com/ebitengine/purego"
+	"github.com/szluyu99/clipdeck/locales"
 )
 
 // Pasting into another app means typing for it, which macOS lets an app do
@@ -47,10 +48,10 @@ func loadPaste() {
 func canPaste() error {
 	loadPaste()
 	if axTrusted == nil {
-		return errors.New("找不到系统的键盘接口")
+		return errors.New(locales.PasteNoKeyboard())
 	}
 	if !axTrusted() {
-		return errors.New("需要辅助功能权限")
+		return errors.New(locales.PasteNeedsAccess())
 	}
 	return nil
 }
@@ -69,7 +70,7 @@ func pasteCommandV() error {
 	for _, down := range []bool{true, false} {
 		event := createKey(0, keyV, down)
 		if event == 0 {
-			return errors.New("没能造出按键事件")
+			return errors.New(locales.PasteNoEvent())
 		}
 		setFlags(event, flagCmd)
 		postEvent(tapHID, event)

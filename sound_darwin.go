@@ -6,7 +6,6 @@ import (
 	"sync"
 
 	"github.com/ebitengine/purego"
-
 	"github.com/egoist/mygo"
 )
 

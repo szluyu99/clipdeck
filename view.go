@@ -1,0 +1,365 @@
+package main
+
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+	"github.com/szluyu99/clipdeck/locales"
+)
+
+func (a *app) view(c *ui.Context) {
+	a.ctx = c
+	a.refreshRows()
+	t := c.Theme()
+	// The keys are asked at the window's level: the search field takes the
+	// arrows and Escape for itself, and would leave them unhandled. They are
+	// only this window's while the settings or the editor are not in front of
+	// it: a visible window hears a key that is not meant for it.
+	editing := a.editing.ID != ""
+	keys := a.panelKeys() && !editing
+	if keys && !editing && (c.Shortcut(0, ui.KeyEscape) || c.Shortcut(ui.Cmd, ui.KeyW)) {
+		a.hide()
+	}
+	// ⌘1…⌘9 choose the row of that number.
+	for n, k := range digitKeys {
+		if keys && !editing && c.Shortcut(ui.Cmd, k) && n < len(a.rows) {
+			if a.selected == n {
+				// ⌘ and the number of the chosen row copy it, as Enter does.
+				a.later(a.copy)
+				continue
+			}
+			a.selected = n
+			a.ensureVisible = true
+			a.kbdMoved = true
+			a.hideCard()
+		}
+	}
+	if keys && c.Shortcut(ui.Cmd, ui.KeyR) && a.selected >= 0 && a.selected < len(a.rows) && a.tab == tabSnippets {
+		x := a.rows[a.selected]
+		a.later(func() { a.openEditor(x) })
+	}
+	// ⌘E edits the chosen snippet's title and text, in the panel itself.
+	if keys && a.tab == tabSnippets && c.Shortcut(ui.Cmd, ui.KeyE) && a.selected >= 0 && a.selected < len(a.rows) {
+		x := a.rows[a.selected]
+		a.later(func() { a.openEditor(x) })
+	}
+	if keys && c.Shortcut(ui.Cmd, ui.KeyF) {
+		a.wantFocus = true
+	}
+	// ⌘↩ does the other of what Enter does: the copy is the app's default
+	// action, pasting the one the settings may ask for.
+	// A key held down asks again every frame: ⌘↩ is one copy.
+	if keys && !editing && c.Shortcut(ui.Cmd, ui.KeyEnter) && time.Since(a.copiedAt) > 250*time.Millisecond {
+		a.copyWith(!a.store.PasteAfterCopy)
+	}
+	if keys && !editing && c.Shortcut(0, ui.KeyDown) {
+		a.move(1)
+	}
+	if keys && !editing && c.Shortcut(0, ui.KeyUp) {
+		a.move(-1)
+	}
+	if keys && !editing && (c.Shortcut(0, ui.KeyTab) || c.Shortcut(ui.Shift, ui.KeyTab)) {
+		a.switchTab(1 - a.tab)
+	}
+	if keys && c.Shortcut(ui.Cmd, ui.KeyS) {
+		a.keepSelected()
+	}
+	// ⌘D deletes the chosen row: the search field keeps every Backspace for
+	// itself, ⌘⌫ included, so a letter it lets through does it.
+	if keys && !editing && c.Shortcut(ui.Cmd, ui.KeyD) {
+		a.removeSelected()
+	}
+	if keys && !editing && c.Shortcut(ui.Cmd, ui.KeyP) && a.selected >= 0 && a.selected < len(a.rows) {
+		a.togglePin(a.rows[a.selected].ID)
+	}
+	// ⌘[ and ⌘] move the chosen snippet: the search field keeps the arrows
+	// with a modifier, as ⌥↑, for its caret.
+	if keys && !editing && c.Shortcut(ui.Cmd, ui.KeyBracketLeft) {
+		a.moveSnippet(-1)
+	}
+	if keys && !editing && c.Shortcut(ui.Cmd, ui.KeyBracketRight) {
+		a.moveSnippet(1)
+	}
+	a.flush()
+	if a.editing.ID != "" {
+		// The panel becomes the editor, its rows waiting behind it.
+		a.editorKeys(c)
+		if a.editing.ID != "" {
+			ui.Column(c).Fill().Padding(14).Gap(8).Children(func() { a.editorView(c) })
+		}
+		return
+	}
+	var f ui.Element
+	// The whole panel moves it, wherever nothing else takes the press:
+	// its margins, the header and the bottom bar, between their controls.
+	// A double click there does nothing, the panel having one size.
+	panel := ui.Column(c).Fill().Padding(14).Gap(8).DragWindow()
+	panel.WindowDoubleClicked()
+	panel.Children(func() {
+		ui.Row(c).Gap(10).Children(func() {
+			// The panel has no title bar: its title moves it.
+			ui.Text(c, "ClipDeck").FontSize(20).Bold()
+			// These are click targets, not a focusable segmented control: arrow
+			// keys must remain list navigation keys.
+			ui.Text(c, a.header[tabHistory]).
+				TextColor(func() ui.Color {
+					if a.tab == tabHistory {
+						return t.Accent
+					}
+					return t.TextMuted
+				}()).
+				OnClick(func() { a.switchTab(tabHistory) })
+			ui.Text(c, a.header[tabSnippets]).
+				TextColor(func() ui.Color {
+					if a.tab == tabSnippets {
+						return t.Accent
+					}
+					return t.TextMuted
+				}()).
+				OnClick(func() { a.switchTab(tabSnippets) })
+			ui.Spacer(c).Grow(1).Height(28)
+			f = ui.SearchField(c, &a.query).Width(190).Label(locales.SearchPlaceholder())
+			if f.Changed() {
+				a.refresh()
+				a.resizePanel()
+				c.Invalidate()
+			}
+			pinLabel, pinTint := locales.PinPanel(), t.TextMuted
+			if a.pinned {
+				pinLabel, pinTint = locales.UnpinPanel(), t.Accent
+			}
+			a.rowAction(c, pinIcon, pinLabel, t.Accent, pinTint, a.togglePinned)
+		})
+		// The search field takes the keys as the panel opens, and again when
+		// ⌘F asks for it.
+		if a.wantFocus || !a.opened {
+			f.Focus()
+			a.wantFocus = false
+			a.opened = true
+		}
+		if f.Submitted() {
+			a.copy()
+		}
+		a.hovering = false
+		var hovered Snippet
+		var hoveredOK bool
+		if len(a.rows) == 0 {
+			ui.Column(c).Fill().Center().Children(func() {
+				ui.Text(c, a.emptyText()).TextColor(t.TextMuted)
+			})
+		}
+		a.list.Reorder = nil
+		if a.tab == tabSnippets && a.query == "" {
+			a.list.Reorder = func(rows []int, to int) { a.later(func() { a.reorder(rows, to) }) }
+		}
+		var hoveredWants bool
+		list := ui.List(c, &a.list, len(a.rows), func(i int) {
+			x := a.rows[i]
+			a.rowCut = false
+			id := x.ID
+			// Every row has the same height, whatever it shows, and its end
+			// keeps the same width: choosing a row, as the pointer does,
+			// never moves the rows or their text.
+			row := ui.Row(c).Key(x.ID).Height(rowHeight-4).Padding(0, 12, 0, 8).Gap(8).AlignItems(ui.Center).Radius(6).Background(func() ui.Color {
+				if i == a.selected {
+					return t.Accent.Alpha(.14)
+				}
+				return ui.Color{}
+			}()).Transition(ui.ElementTransition{Colors: true, Duration: 120 * time.Millisecond}).
+				Children(func() {
+					// The number ⌘ and it choose the row by.
+					// Every row is numbered; ⌘1…⌘9 reach the first nine.
+					ui.Text(c, fmt.Sprint(i+1)).FontSize(11).TextColor(t.TextMuted).Width(20).Shrink(0)
+					ui.Column(c).Gap(3).Grow(1).Shrink(1).MinWidth(0).Children(func() {
+						if x.Image != "" {
+							ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+								if b := a.thumb(x.Image); b != nil {
+									ui.Image(c, b).Size(48, 30).Fit(ui.Contain).Radius(4).Shrink(0)
+								}
+								title := imageLabel(x)
+								if a.tab == tabSnippets && x.Title != "" {
+									title = x.Title
+								}
+								ui.Text(c, title).MaxLines(1)
+							})
+							return
+						}
+						if a.tab == tabHistory {
+							// A copy has no title of its own: its text is what
+							// tells it apart.
+							a.rowCut = ui.Text(c, a.rowText(i)).MaxLines(1).Truncated()
+							if n := strings.Count(strings.TrimSpace(x.Body), "\n"); n > 0 {
+								ui.Text(c, a.lineCount(n+1)).FontSize(11).TextColor(t.TextMuted)
+							}
+							return
+						}
+						ui.Text(c, x.Title).Bold().MaxLines(1)
+						a.rowCut = ui.Text(c, a.rowText(i)).TextColor(t.TextMuted).MaxLines(1).Truncated()
+					})
+					chosen := i == a.selected
+					ui.Row(c).Gap(2).Width(actionsWidth).Shrink(0).Justify(ui.End).AlignItems(ui.Center).Children(func() {
+						if a.tab == tabHistory {
+							if x.Pinned && !chosen {
+								ui.Icon(c, pinIcon).Size(13, 13).TextColor(t.Accent).Label(locales.PinnedMark())
+							}
+							if !chosen {
+								ui.Text(c, a.rowAge(i)).FontSize(11).TextColor(t.TextMuted)
+							}
+						} else if !chosen {
+							ui.Text(c, a.rowAge(i)).FontSize(11).TextColor(t.TextMuted)
+						}
+						// The chosen row shows what can be done to it, in the place
+						// of its details.
+						if chosen && a.tab == tabHistory {
+							pinLabel, pinTint := locales.PinRow(), t.TextMuted
+							if x.Pinned {
+								pinLabel, pinTint = locales.UnpinRow(), t.Accent
+							}
+							a.rowAction(c, pinIcon, pinLabel, t.Accent, pinTint, func() { a.later(func() { a.togglePin(id) }) })
+							a.rowAction(c, trashIcon, locales.DeleteRow(), t.Danger, t.TextMuted, func() { a.later(func() { a.remove(id) }) })
+						}
+						if chosen && a.tab == tabSnippets {
+							if a.query == "" {
+								if i > 0 {
+									a.rowAction(c, upIcon, locales.MoveUpRow(), t.Accent, t.TextMuted, func() { a.later(func() { a.selectID(id); a.moveSnippet(-1) }) })
+								}
+								if i < len(a.rows)-1 {
+									a.rowAction(c, downIcon, locales.MoveDownRow(), t.Accent, t.TextMuted, func() { a.later(func() { a.selectID(id); a.moveSnippet(1) }) })
+								}
+							}
+							a.rowAction(c, penIcon, locales.EditRow(), t.Accent, t.TextMuted, func() {
+								a.later(func() { a.selectID(id); a.openEditor(a.rows[a.selected]) })
+							})
+							a.rowAction(c, trashIcon, locales.DeleteRow(), t.Danger, t.TextMuted, func() { a.later(func() { a.remove(id) }) })
+						}
+					})
+				})
+			{
+				double, single := row.DoubleClicked(), row.Clicked()
+				switch {
+				case a.store.CopyOnDouble && double:
+					a.later(func() { a.selectID(id); a.copy() })
+				case single:
+					a.selected = i
+					if !a.store.CopyOnDouble {
+						a.later(func() { a.selectID(id); a.copy() })
+					}
+				}
+			}
+			if a.ensureVisible && i == a.selected {
+				row.ScrollIntoView()
+			}
+			// The card covers rows of its own, on their right: the pointer on
+			// it is not on the row under it, which must not take the choice.
+			if row.Hovered() && !a.cardHovered && !a.pointerOn(a.cardRect) {
+				px, py, _ := row.PointerPosition()
+				wx, wy := row.LocalToWindow(px, py)
+				if a.frozen && (wx != a.hoverX || wy != a.hoverY) {
+					a.frozen = false
+				}
+				a.hoverX, a.hoverY = wx, wy
+				if a.frozen {
+					// The list changed under a still pointer (a pin, a
+					// delete, a move): the row it now rests on was not chosen.
+					a.lastHoverID = x.ID
+				}
+				// Entering a different row is a genuine pointer move. It selects
+				// the row again after keyboard navigation and re-enables preview.
+				if x.ID != a.lastHoverID {
+					a.lastHoverID = x.ID
+					a.kbdMoved = false
+					a.selected = i
+				}
+				if !a.kbdMoved {
+					hovered, hoveredOK, a.hovering = x, true, true
+					hoveredWants = needsPreview(x, a.rowCut)
+					a.rowRect = row.Bounds()
+				}
+			}
+		}).ItemKey(func(i int) any { return a.rows[i].ID }).Fill()
+		a.ensureVisible = false
+		_ = list
+		if len(a.pending) > 0 {
+			a.flush()
+			c.Invalidate()
+		}
+		// A window does not hear that the pointer left it, so a row can stay
+		// hovered while the pointer is elsewhere: the desktop's own position
+		// says when it is really on the panel.
+		switch {
+		case a.hoverDelay() < 0 || !a.pointerInside() || a.kbdMoved:
+			a.hideCard()
+		case a.cardHovered && a.cardItem.ID != "":
+			// The pointer went onto the card: it stays, to be read and
+			// scrolled, until the pointer leaves it.
+			a.drawCard(c)
+		case hoveredOK:
+			a.hoverCard(c, hovered, hoveredWants)
+		case a.cardItem.ID != "":
+			// Off the rows, the card stays only while the pointer is on it.
+			a.drawCard(c)
+			if !a.cardHovered {
+				a.hideCard()
+				c.Invalidate() // a frame without it lets it fade out
+			}
+		default:
+			a.hideCard()
+		}
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			a.rowAction(c, gearIcon, locales.OpenSettings(), t.Accent, t.TextMuted, a.openSettings)
+			ui.Spacer(c).Grow(1)
+			hint := a.notice
+			if hint == "" {
+				// What Enter does is the settings' choice; the other one is a
+				// key away, and the hint says both.
+				if a.store.PasteAfterCopy {
+					hint = locales.HintPaste()
+				} else {
+					hint = locales.HintCopy()
+				}
+				if a.tab == tabHistory {
+					hint += locales.HintHistoryKeys()
+				} else {
+					hint += locales.HintSnippetKeys()
+				}
+			}
+			ui.Text(c, hint).FontSize(11).TextColor(t.TextMuted)
+		})
+	})
+}
+
+// rowAction is a quiet icon button at the end of the chosen row: muted, and
+// tinted under the pointer.
+func (a *app) rowAction(c *ui.Context, icon *ui.SVG, label string, tint, rest ui.Color, fn func()) {
+	b := ui.Box(c).Size(24, 24).Radius(6).Center().KeepFocus().Label(label).Tooltip(label)
+	color := rest
+	if b.Hovered() {
+		b.Background(tint.Alpha(0.12))
+		color = tint
+	}
+	b.Children(func() { ui.Icon(c, icon).Size(14, 14).TextColor(color) })
+	if b.Clicked() {
+		fn()
+	}
+}
+
+var upIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>`))
+
+var downIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>`))
+
+// digitKeys are ⌘1…⌘9's keys, the rows they choose in order.
+var digitKeys = []ui.Key{ui.Key1, ui.Key2, ui.Key3, ui.Key4, ui.Key5, ui.Key6, ui.Key7, ui.Key8, ui.Key9}
+
+// actionsWidth is the end of a row: its details, or the chosen row's
+// buttons, four at most.
+const actionsWidth = 4*24 + 3*2
+
+var penIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`))
+
+var pinIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.8V4h6v6.8l3 3.2v2H6v-2Z"/></svg>`))
+
+var gearIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>`))
+
+var trashIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>`))

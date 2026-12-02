@@ -82,3 +82,32 @@ git tag v0.2.0 && git push origin v0.2.0
 ## 许可
 
 MIT
+
+## 多语言
+
+界面文字都在 [locales/](locales/) 下，每种语言一个 ARB 风格的 JSON：[zh-Hans.json](locales/zh-Hans.json)（源语言）和 [en.json](locales/en.json)。改文案只改这两个文件，`locales/catalog_gen.go` 是 `go tool mygo generate .` 生成的访问器，跟着一起提交。
+
+设置里的「语言」可以选「跟随系统」、简体中文或 English，选择会记住；也可以用 `MYGO_LOCALE=en` 只对一次运行生效。整个应用一起切换，包括 MyGo 提供的菜单和控件。
+
+```bash
+go tool mygo generate .   # 改过 JSON 之后重新生成
+```
+
+## 代码结构
+
+| 文件 | 内容 |
+|---|---|
+| [main.go](main.go) | 程序入口、`app` 的字段、启动流程 |
+| [panel.go](panel.go) | 面板的窗口、出现位置、尺寸、显示与收起 |
+| [view.go](view.go) | 面板的画面：标签页、列表行、底栏 |
+| [rows.go](rows.go) | 列表的数据：过滤、刷新、折叠成一行、相对时间 |
+| [card.go](card.go) | 悬浮预览卡片 |
+| [copy.go](copy.go) | 复制、粘贴、音效 |
+| [store.go](store.go) | 读写配置、清空历史、快捷键注册 |
+| [settings.go](settings.go) | 设置窗口 |
+| [editor.go](editor.go) | 面板内的片段编辑器 |
+| [images.go](images.go) | 图片、缩略图、清理 |
+| [hotkey.go](hotkey.go) | 快捷键的组合与显示 |
+| [menubar.go](menubar.go) | 菜单栏图标 |
+| [language.go](language.go) | 语言选择 |
+| `sound_*.go` `paste_*.go` | 按平台分开：系统提示音、向别的应用粘贴 |
