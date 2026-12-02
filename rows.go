@@ -192,14 +192,14 @@ func (a *app) reorder(rows []int, to int) {
 
 // imagePath is where the picture file name is kept.
 // emptyText says why the list is empty.
-func (a *app) emptyText() string {
+func (a *app) emptyText(said *labels) string {
 	switch {
 	case a.query != "":
-		return locales.EmptyMatch()
+		return said.emptyMatch
 	case a.tab == tabSnippets:
-		return locales.EmptySnippets()
+		return said.emptySnippets
 	}
-	return locales.EmptyHistory()
+	return said.emptyHistory
 }
 
 // ago says how long ago, as a row's corner shows it.

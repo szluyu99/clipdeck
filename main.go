@@ -52,6 +52,8 @@ type app struct {
 	rowsMade      rowsFor // what a.rows were made from
 	version       int     // counts the changes to the store, for refreshRows
 	pinned        bool    // the panel stays when the pointer clicks elsewhere
+	wasChosen     int     // the row chosen when the last frame was built
+	chosenLast    int     // the choice this frame leaves for the next
 	rowCut        bool    // the row being built cut its text short
 	hotkeyErr     string  // why the last hotkey did not register
 	recording     bool    // the settings wait for a new hotkey
@@ -69,6 +71,7 @@ type app struct {
 	copiedAt      time.Time
 	ages          ages     // the rows' ages, as they are said
 	rowTexts      []string // the one line each row shows of its copy
+	labels        labels   // the words of the panel, said once per language
 	rowAges       []string // how old each row is, as said
 	agesAt        time.Time
 	header        [2]string // the tabs, as they are said

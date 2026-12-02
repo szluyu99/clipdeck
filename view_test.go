@@ -1307,3 +1307,30 @@ func TestAnotherRowPutsTheCardAway(t *testing.T) {
 		t.Errorf("the card still holds %q", a.cardItem.ID)
 	}
 }
+
+// TestTheChoiceAnimatesItsColour covers what the row transition is for: the
+// chosen row's background fades in, and the row the choice came from fades out,
+// which only those two rows animate; the other rows, whose background does not
+// change, would pay for a transition every frame and show nothing for it.
+func TestTheChoiceAnimatesItsColour(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	// The frames of a key press: the row the choice leaves, then the one it
+	// reaches, each animated as its background changes.
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	if a.selected != 1 {
+		t.Fatalf("the choice is %d, want 1", a.selected)
+	}
+	if a.chosenLast != 1 {
+		t.Errorf("the choice the frame keeps is %d, want 1", a.chosenLast)
+	}
+	// A frame the keys did not touch animates the chosen row alone: no row is
+	// on its way out.
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
+	if a.wasChosen != a.selected {
+		t.Errorf("the row on its way out is %d, the choice %d", a.wasChosen, a.selected)
+	}
+}

@@ -34,7 +34,7 @@ func (a *app) hoverDelay() time.Duration {
 //
 // A row whose text shows whole, as most copies are short, has nothing more
 // to show: resting on it puts the card away instead (wants false).
-func (a *app) hoverCard(c *ui.Context, x Snippet, wants bool) {
+func (a *app) hoverCard(c *ui.Context, said *labels, x Snippet, wants bool) {
 	now := c.Now()
 	if x.ID != a.hoverKey {
 		a.hoverKey, a.hoverSince = x.ID, now
@@ -55,7 +55,7 @@ func (a *app) hoverCard(c *ui.Context, x Snippet, wants bool) {
 	} else if a.cardItem.ID != x.ID || a.cardAnchor != a.pendingRect {
 		a.cardItem, a.cardAnchor = x, a.pendingRect
 	}
-	a.drawCard(c)
+	a.drawCard(c, said)
 }
 
 // needsPreview reports whether the card has more to show than the row:
@@ -72,7 +72,7 @@ func (a *app) hideCard() {
 	a.pictures = nil
 }
 
-func (a *app) drawCard(c *ui.Context) {
+func (a *app) drawCard(c *ui.Context, said *labels) {
 	x, r := a.cardItem, a.cardAnchor
 	t := c.Theme()
 	w, h := c.Size()
@@ -104,7 +104,7 @@ func (a *app) drawCard(c *ui.Context) {
 				ui.Row(c).Gap(8).Shrink(0).Children(func() {
 					title, size := x.Title, locales.CardChars(len([]rune(x.Body)))
 					if x.Image != "" {
-						title, size = locales.CardPicture(), locales.CardPictureSize(x.W, x.H)
+						title, size = said.cardPicture, locales.CardPictureSize(x.W, x.H)
 					}
 					ui.Text(c, title).FontSize(11).TextColor(t.TextMuted).MaxLines(1).Grow(1)
 					ui.Text(c, size).FontSize(11).TextColor(t.TextMuted)
@@ -119,7 +119,7 @@ func (a *app) drawCard(c *ui.Context) {
 					body, cut := previewText(x.Body)
 					ui.Text(c, body).FontSize(12.5).LineHeight(1.4).Selectable()
 					if cut {
-						ui.Text(c, locales.CardCut()).FontSize(11).TextColor(t.TextMuted)
+						ui.Text(c, said.cardCut).FontSize(11).TextColor(t.TextMuted)
 					}
 				})
 			})

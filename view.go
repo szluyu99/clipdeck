@@ -6,13 +6,17 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/szluyu99/clipdeck/locales"
 )
 
 func (a *app) view(c *ui.Context) {
 	a.ctx = c
 	a.refreshRows()
+	// The row chosen when the last frame was built, whose colour is on its way
+	// out: the keys below move the choice for this one, which the end of the
+	// frame keeps for the next.
+	a.wasChosen = a.chosenLast
 	t := c.Theme()
+	said := a.said(c)
 	// The keys are asked at the window's level: the search field takes the
 	// arrows and Escape for itself, and would leave them unhandled. They are
 	// only this window's while the settings or the editor are not in front of
@@ -120,15 +124,15 @@ func (a *app) view(c *ui.Context) {
 				}()).
 				OnClick(func() { a.switchTab(tabSnippets) })
 			ui.Spacer(c).Grow(1).Height(28)
-			f = ui.SearchField(c, &a.query).Width(190).Label(locales.SearchPlaceholder())
+			f = ui.SearchField(c, &a.query).Width(190).Label(said.search)
 			if f.Changed() {
 				a.refresh()
 				a.resizePanel()
 				c.Invalidate()
 			}
-			pinLabel, pinTint := locales.PinPanel(), t.TextMuted
+			pinLabel, pinTint := said.pin, t.TextMuted
 			if a.pinned {
-				pinLabel, pinTint = locales.UnpinPanel(), t.Accent
+				pinLabel, pinTint = said.unpin, t.Accent
 			}
 			a.rowAction(c, pinIcon, pinLabel, t.Accent, pinTint, a.togglePinned)
 		})
@@ -147,7 +151,7 @@ func (a *app) view(c *ui.Context) {
 		var hoveredOK bool
 		if len(a.rows) == 0 {
 			ui.Column(c).Fill().Center().Children(func() {
-				ui.Text(c, a.emptyText()).TextColor(t.TextMuted)
+				ui.Text(c, a.emptyText(said)).TextColor(t.TextMuted)
 			})
 		}
 		a.list.Reorder = nil
@@ -162,80 +166,87 @@ func (a *app) view(c *ui.Context) {
 			// Every row has the same height, whatever it shows, and its end
 			// keeps the same width: choosing a row, as the pointer does,
 			// never moves the rows or their text.
+			chosen := i == a.selected
 			row := ui.Row(c).Key(x.ID).Height(rowHeight-4).Padding(0, 12, 0, 8).Gap(8).AlignItems(ui.Center).Radius(6).Background(func() ui.Color {
-				if i == a.selected {
+				if chosen {
 					return t.Accent.Alpha(.14)
 				}
 				return ui.Color{}
-			}()).Transition(ui.ElementTransition{Colors: true, Duration: 120 * time.Millisecond}).
-				Children(func() {
-					// The number ⌘ and it choose the row by.
-					// Every row is numbered; ⌘1…⌘9 reach the first nine.
-					ui.Text(c, fmt.Sprint(i+1)).FontSize(11).TextColor(t.TextMuted).Width(20).Shrink(0)
-					ui.Column(c).Gap(3).Grow(1).Shrink(1).MinWidth(0).Children(func() {
-						if x.Image != "" {
-							ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-								if b := a.thumb(x.Image); b != nil {
-									ui.Image(c, b).Size(48, 30).Fit(ui.Contain).Radius(4).Shrink(0)
-								}
-								title := imageLabel(x)
-								if a.tab == tabSnippets && x.Title != "" {
-									title = x.Title
-								}
-								ui.Text(c, title).MaxLines(1)
-							})
-							return
+			}())
+			// Only the rows whose background changes animate it: the chosen one,
+			// and the one that just stopped being chosen, whose colour is on its
+			// way out. A transition on every row costs the frame far more than
+			// the colour is worth.
+			if chosen || i == a.wasChosen {
+				row = row.Transition(ui.ElementTransition{Colors: true, Duration: 120 * time.Millisecond})
+			}
+			row.Children(func() {
+				// The number ⌘ and it choose the row by.
+				// Every row is numbered; ⌘1…⌘9 reach the first nine.
+				ui.Text(c, fmt.Sprint(i+1)).FontSize(11).TextColor(t.TextMuted).Width(20).Shrink(0)
+				ui.Column(c).Gap(3).Grow(1).Shrink(1).MinWidth(0).Children(func() {
+					if x.Image != "" {
+						ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+							if b := a.thumb(x.Image); b != nil {
+								ui.Image(c, b).Size(48, 30).Fit(ui.Contain).Radius(4).Shrink(0)
+							}
+							title := imageLabel(x)
+							if a.tab == tabSnippets && x.Title != "" {
+								title = x.Title
+							}
+							ui.Text(c, title).MaxLines(1)
+						})
+						return
+					}
+					if a.tab == tabHistory {
+						// A copy has no title of its own: its text is what
+						// tells it apart.
+						a.rowCut = ui.Text(c, a.rowText(i)).MaxLines(1).Truncated()
+						if n := strings.Count(strings.TrimSpace(x.Body), "\n"); n > 0 {
+							ui.Text(c, a.lineCount(n+1)).FontSize(11).TextColor(t.TextMuted)
 						}
-						if a.tab == tabHistory {
-							// A copy has no title of its own: its text is what
-							// tells it apart.
-							a.rowCut = ui.Text(c, a.rowText(i)).MaxLines(1).Truncated()
-							if n := strings.Count(strings.TrimSpace(x.Body), "\n"); n > 0 {
-								ui.Text(c, a.lineCount(n+1)).FontSize(11).TextColor(t.TextMuted)
-							}
-							return
+						return
+					}
+					ui.Text(c, x.Title).Bold().MaxLines(1)
+					a.rowCut = ui.Text(c, a.rowText(i)).TextColor(t.TextMuted).MaxLines(1).Truncated()
+				})
+				ui.Row(c).Gap(2).Width(actionsWidth).Shrink(0).Justify(ui.End).AlignItems(ui.Center).Children(func() {
+					if a.tab == tabHistory {
+						if x.Pinned && !chosen {
+							ui.Icon(c, pinIcon).Size(13, 13).TextColor(t.Accent).Label(said.pinned)
 						}
-						ui.Text(c, x.Title).Bold().MaxLines(1)
-						a.rowCut = ui.Text(c, a.rowText(i)).TextColor(t.TextMuted).MaxLines(1).Truncated()
-					})
-					chosen := i == a.selected
-					ui.Row(c).Gap(2).Width(actionsWidth).Shrink(0).Justify(ui.End).AlignItems(ui.Center).Children(func() {
-						if a.tab == tabHistory {
-							if x.Pinned && !chosen {
-								ui.Icon(c, pinIcon).Size(13, 13).TextColor(t.Accent).Label(locales.PinnedMark())
-							}
-							if !chosen {
-								ui.Text(c, a.rowAge(i)).FontSize(11).TextColor(t.TextMuted)
-							}
-						} else if !chosen {
+						if !chosen {
 							ui.Text(c, a.rowAge(i)).FontSize(11).TextColor(t.TextMuted)
 						}
-						// The chosen row shows what can be done to it, in the place
-						// of its details.
-						if chosen && a.tab == tabHistory {
-							pinLabel, pinTint := locales.PinRow(), t.TextMuted
-							if x.Pinned {
-								pinLabel, pinTint = locales.UnpinRow(), t.Accent
-							}
-							a.rowAction(c, pinIcon, pinLabel, t.Accent, pinTint, func() { a.later(func() { a.togglePin(id) }) })
-							a.rowAction(c, trashIcon, locales.DeleteRow(), t.Danger, t.TextMuted, func() { a.later(func() { a.remove(id) }) })
+					} else if !chosen {
+						ui.Text(c, a.rowAge(i)).FontSize(11).TextColor(t.TextMuted)
+					}
+					// The chosen row shows what can be done to it, in the place
+					// of its details.
+					if chosen && a.tab == tabHistory {
+						pinLabel, pinTint := said.pinRow, t.TextMuted
+						if x.Pinned {
+							pinLabel, pinTint = said.unpinRow, t.Accent
 						}
-						if chosen && a.tab == tabSnippets {
-							if a.query == "" {
-								if i > 0 {
-									a.rowAction(c, upIcon, locales.MoveUpRow(), t.Accent, t.TextMuted, func() { a.later(func() { a.selectID(id); a.moveSnippet(-1) }) })
-								}
-								if i < len(a.rows)-1 {
-									a.rowAction(c, downIcon, locales.MoveDownRow(), t.Accent, t.TextMuted, func() { a.later(func() { a.selectID(id); a.moveSnippet(1) }) })
-								}
+						a.rowAction(c, pinIcon, pinLabel, t.Accent, pinTint, func() { a.later(func() { a.togglePin(id) }) })
+						a.rowAction(c, trashIcon, said.deleteRow, t.Danger, t.TextMuted, func() { a.later(func() { a.remove(id) }) })
+					}
+					if chosen && a.tab == tabSnippets {
+						if a.query == "" {
+							if i > 0 {
+								a.rowAction(c, upIcon, said.moveUp, t.Accent, t.TextMuted, func() { a.later(func() { a.selectID(id); a.moveSnippet(-1) }) })
 							}
-							a.rowAction(c, penIcon, locales.EditRow(), t.Accent, t.TextMuted, func() {
-								a.later(func() { a.selectID(id); a.openEditor(a.rows[a.selected]) })
-							})
-							a.rowAction(c, trashIcon, locales.DeleteRow(), t.Danger, t.TextMuted, func() { a.later(func() { a.remove(id) }) })
+							if i < len(a.rows)-1 {
+								a.rowAction(c, downIcon, said.moveDown, t.Accent, t.TextMuted, func() { a.later(func() { a.selectID(id); a.moveSnippet(1) }) })
+							}
 						}
-					})
+						a.rowAction(c, penIcon, said.editRow, t.Accent, t.TextMuted, func() {
+							a.later(func() { a.selectID(id); a.openEditor(a.rows[a.selected]) })
+						})
+						a.rowAction(c, trashIcon, said.deleteRow, t.Danger, t.TextMuted, func() { a.later(func() { a.remove(id) }) })
+					}
 				})
+			})
 			{
 				double, single := row.DoubleClicked(), row.Clicked()
 				switch {
@@ -280,6 +291,7 @@ func (a *app) view(c *ui.Context) {
 			}
 		}).ItemKey(func(i int) any { return a.rows[i].ID }).Fill()
 		a.ensureVisible = false
+		a.chosenLast = a.selected
 		_ = list
 		if len(a.pending) > 0 {
 			a.flush()
@@ -294,12 +306,12 @@ func (a *app) view(c *ui.Context) {
 		case a.cardHovered && a.cardItem.ID != "":
 			// The pointer went onto the card: it stays, to be read and
 			// scrolled, until the pointer leaves it.
-			a.drawCard(c)
+			a.drawCard(c, said)
 		case hoveredOK:
-			a.hoverCard(c, hovered, hoveredWants)
+			a.hoverCard(c, said, hovered, hoveredWants)
 		case a.cardItem.ID != "":
 			// Off the rows, the card stays only while the pointer is on it.
-			a.drawCard(c)
+			a.drawCard(c, said)
 			if !a.cardHovered {
 				a.hideCard()
 				c.Invalidate() // a frame without it lets it fade out
@@ -308,21 +320,21 @@ func (a *app) view(c *ui.Context) {
 			a.hideCard()
 		}
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-			a.rowAction(c, gearIcon, locales.OpenSettings(), t.Accent, t.TextMuted, a.openSettings)
+			a.rowAction(c, gearIcon, said.openSettings, t.Accent, t.TextMuted, a.openSettings)
 			ui.Spacer(c).Grow(1)
 			hint := a.notice
 			if hint == "" {
 				// What Enter does is the settings' choice; the other one is a
 				// key away, and the hint says both.
 				if a.store.PasteAfterCopy {
-					hint = locales.HintPaste()
+					hint = said.hintPaste
 				} else {
-					hint = locales.HintCopy()
+					hint = said.hintCopy
 				}
 				if a.tab == tabHistory {
-					hint += locales.HintHistoryKeys()
+					hint += said.hintHistory
 				} else {
-					hint += locales.HintSnippetKeys()
+					hint += said.hintSnippet
 				}
 			}
 			ui.Text(c, hint).FontSize(11).TextColor(t.TextMuted)
