@@ -12,82 +12,99 @@ import (
 	"github.com/szluyu99/clipdeck/locales"
 )
 
+// app is the whole of ClipDeck while it runs. Its fields are grouped by how
+// long they live: what the user keeps, what changes as they use it, what a
+// single frame works out, where the windows are, and what the tests put in
+// place of the system.
 type app struct {
-	store         Store
-	rows          []Snippet
-	query         string
-	tab           int          // tabHistory or tabSnippets
-	kind          int          // filterAll, filterText or filterImages
-	bothKinds     bool         // the list holds text and pictures both, so the filter says something
-	found         string       // how many rows the search found, when it found any
-	modifiers     ui.Modifiers // the modifier keys held as this frame was drawn
-	selected      int
+	// Kept: written to the store, and read back at the next launch.
+	store Store
+	path  string // where the store is written
+
+	// The list: what it shows, and what it is made from.
+	rows      []Snippet
+	query     string  // the search, as typed
+	tab       int     // tabHistory or tabSnippets
+	kind      int     // filterAll, filterText or filterImages
+	selected  int     // the row the keys act on, -1 for none
+	version   int     // counts the changes to the store, for refreshRows
+	rowsMade  rowsFor // what rows were made from
+	pinned    bool    // the panel stays when the pointer clicks elsewhere
+	keepOpen  bool    // copying leaves the panel open
+	bothKinds bool    // the list holds text and pictures both, so the filter says something
+	found     string  // how many rows the search found, when it found any
+
+	// What a frame works out, and the next one may reuse: none of it outlives
+	// the panel being open.
 	ctx           *ui.Context
-	path          string
-	notice        string
-	win           *mygo.Window
-	settingsWin   *mygo.Window
 	list          ui.ListState
+	modifiers     ui.Modifiers // the modifier keys held as this frame was drawn
 	ensureVisible bool
-	lastHoverID   string    // the row the pointer was last seen on
-	kbdMoved      bool      // the keys moved the choice since the pointer did
-	pending       []func()  // row actions, run once the list is built
-	hoverKey      string    // the row the pointer rests on
-	hoverSince    time.Time // when it came to rest there
-	hoverX        float32   // where the pointer is, in window DIPs, on that row
+	rowCut        bool                  // the row being built cut its text short
+	header        [2]string             // the tabs, as they are said
+	labels        labels                // the words of the panel, said once per language
+	rowTexts      []string              // the one line each row shows of its copy
+	rowAges       []string              // how old each row is, as said
+	ages          ages                  // the rows' ages, worked out
+	agesAt        time.Time             // when the ages were said
+	lineTexts     []string              // how many lines a copy has, by that number
+	thumbs        map[string]*ui.Bitmap // the small copies of pictures, by name
+	pictures      map[string]*ui.Bitmap // the whole ones, by name
+	wasChosen     int                   // the row chosen when the last frame was built
+	chosenLast    int                   // the choice this frame leaves for the next
+	hovering      bool                  // the pointer is on a row in this frame
+	hoverKey      string                // the row the pointer rests on
+	hoverSince    time.Time             // when it came to rest there
+	hoverX        float32               // where the pointer is, in window DIPs, on that row
 	hoverY        float32
-	pendingRect   ui.Rect            // the row the pointer came to rest on
-	cardAnchor    ui.Rect            // the row the card shows, which places it
-	frozen        bool               // the rows moved under a still pointer: it chooses nothing until it moves
-	hovering      bool               // the pointer is on a row in this frame
-	wantFocus     bool               // ⌘F asked for the search field
-	opened        bool               // the panel has taken its first frame
-	confirmClear  bool               // the clear button asks once before it clears
-	write         func(string) error // puts text on the clipboard; nil is MyGo's
-	copied        string             // what the last copy wrote, for the tests
-	offClipboard  func()
-	writeImage    func([]byte) error // puts a PNG on the clipboard; nil is MyGo's
-	rowRect       ui.Rect            // the hovered row, in window DIPs
-	cardHovered   bool               // the pointer is on the card: it stays
-	cardRect      ui.Rect            // where the card is, in window DIPs
-	cardItem      Snippet            // what the card shows
-	thumbs        map[string]*ui.Bitmap
-	pictures      map[string]*ui.Bitmap
-	rowsMade      rowsFor // what a.rows were made from
-	version       int     // counts the changes to the store, for refreshRows
-	pinned        bool    // the panel stays when the pointer clicks elsewhere
-	wasChosen     int     // the row chosen when the last frame was built
-	chosenLast    int     // the choice this frame leaves for the next
-	rowCut        bool    // the row being built cut its text short
-	hotkeyErr     string  // why the last hotkey did not register
-	recording     bool    // the settings wait for a new hotkey
-	tray          *mygo.Tray
-	winWidth      int // the size the panel was last given by the app
-	winHeight     int
-	settingsHide  func()                                   // hides the settings window; nil is MyGo's
-	inlineThumbs  bool                                     // make the small copies of pictures as they are copied, as the tests do
-	saveAs        func(title, name string) (string, error) // asks where a backup goes; nil is the system's
-	openAs        func(title string) (string, error)       // asks for a backup; nil is the system's
-	panelWasUp    bool
-	keysBack      time.Time
-	editing       Snippet // the snippet the panel is editing
+	pendingRect   ui.Rect  // the row the pointer came to rest on
+	cardAnchor    ui.Rect  // the row the card shows, which places it
+	cardHovered   bool     // the pointer is on the card: it stays
+	cardRect      ui.Rect  // where the card is, in window DIPs
+	cardItem      Snippet  // what the card shows
+	rowRect       ui.Rect  // the row the pointer is on, in window DIPs
+	lastHoverID   string   // the row the pointer was last seen on
+	kbdMoved      bool     // the keys moved the choice since the pointer did
+	frozen        bool     // the rows moved under a still pointer: it chooses nothing until it moves
+	pending       []func() // row actions, run once the list is built
+	opened        bool     // the panel has taken its first frame
+	wantFocus     bool     // ⌘F asked for the search field
+	confirmClear  bool     // the clear button asks once before it clears
+	editing       Snippet  // the snippet the panel is editing
 	editTitle     string
 	editBody      string
 	editFocus     bool // the editor's body takes the keys as it opens
-	copiedAt      time.Time
-	ages          ages     // the rows' ages, as they are said
-	rowTexts      []string // the one line each row shows of its copy
-	labels        labels   // the words of the panel, said once per language
-	rowAges       []string // how old each row is, as said
-	agesAt        time.Time
-	header        [2]string // the tabs, as they are said
-	lineTexts     []string  // how many lines a copy has, by that number
+
+	// The windows and the tray.
+	win           *mygo.Window
+	settingsWin   *mygo.Window
+	tray          *mygo.Tray
+	winWidth      int // the size the panel was last given by the app
+	winHeight     int
+	panelWasUp    bool      // the panel was up before the settings took the screen
+	recording     bool      // the settings wait for a new hotkey
+	hotkeyErr     string    // why the last hotkey did not register
+	keysBack      time.Time // when the keys may be asked for again
 	languagesOnce sync.Once
-	languageTags  []string     // the tags of the settings' languages, "" for the system's
-	languageNames []string     // their names, in themselves
-	chosen        string       // the tag the user chose
-	pasteTo       func() error // types the paste; nil is the system's
-	ringFn        func()       // plays the copy's sound; nil is the system's
+	languageTags  []string // the tags of the settings' languages, "" for the system's
+	languageNames []string // their names, in themselves
+	chosen        string   // the tag the user chose
+
+	// Said to the user.
+	notice   string // the line under the list, empty for none
+	copied   string // what the last copy wrote, for the tests
+	copiedAt time.Time
+
+	// What the tests put in place of the system; nil is the system.
+	write        func(string) error // puts text on the clipboard
+	writeImage   func([]byte) error // puts a PNG on the clipboard
+	pasteTo      func() error       // types the paste
+	ringFn       func()             // plays the copy's sound
+	settingsHide func()             // hides the settings window
+	saveAs       func(title, name string) (string, error)
+	openAs       func(title string) (string, error)
+	inlineThumbs bool   // make the small copies of pictures as they are copied
+	offClipboard func() // stops hearing the clipboard
 }
 
 func main() {
