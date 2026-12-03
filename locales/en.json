@@ -154,5 +154,7 @@
   "openLink": "Open in the browser (⌘O)",
   "rowPreviewLength": "Preview length",
   "detailPreviewLength": "How much of a text the card shows; a copy is always whole",
-  "previewChars": "{n}"
+  "previewChars": "{n}",
+  "clearFrom": "Show every app:",
+  "onlyFrom": "Only from"
 }

@@ -137,21 +137,51 @@ func (a *app) sourceOf() Source {
 // name said for a reader that cannot see it. Nothing is drawn for a copy from
 // before the app kept this, or from one the panel was opened over.
 func (a *app) sourceMark(c *ui.Context, x Snippet, said *labels, t *ui.Theme) {
+	a.sourceTarget(c, x, said, t, false)
+}
+
+// sourceAction is the app a chosen row came from, among the row's actions: a
+// pointer on a row chooses it, and the chosen row draws its actions where the
+// mark was, so the mark goes with them — otherwise it is never under the
+// pointer to be pressed.
+func (a *app) sourceAction(c *ui.Context, x Snippet, said *labels, t *ui.Theme) {
+	a.sourceTarget(c, x, said, t, true)
+}
+
+func (a *app) sourceTarget(c *ui.Context, x Snippet, said *labels, t *ui.Theme, action bool) {
 	if !x.Source.known() {
 		return
 	}
 	name := fmt.Sprintf(said.fromApp, x.Source.Name)
-	if b := a.sourceIcon(x.Source); b != nil {
-		ui.Image(c, b).Size(15, 15).Fit(ui.Contain).Shrink(0).Label(name)
-		return
+	// The mark is a target: pressing it shows only this app's copies. A box
+	// with a label of its own, so that assistive technology finds a button
+	// where the eye finds an icon.
+	var box ui.Element
+	if action {
+		tip := said.onlyFrom
+		if a.fromApp.ID == x.Source.ID {
+			tip = said.clearFrom
+		}
+		box = ui.Box(c).Size(24, 24).Radius(6).Center().Shrink(0).Focusable().Label(name).Tooltip(tip + " " + x.Source.Name).KeepFocus()
+	} else {
+		box = ui.Box(c).Padding(1).Radius(3).Shrink(0).Focusable().Label(name).KeepFocus()
 	}
-	// An icon that could not be read leaves the app's name, short enough for
-	// the corner: the point is to say where, not to say it fully.
-	short := firstRunes(x.Source.Name, 8)
-	if short == "" {
-		return
+	if box.Hovered() {
+		box = box.Background(t.Accent.Alpha(.15))
 	}
-	ui.Text(c, short).FontSize(10).TextColor(t.TextMuted).SingleLine().Label(name)
+	box.Children(func() {
+		if b := a.sourceIcon(x.Source); b != nil {
+			ui.Image(c, b).Size(15, 15).Fit(ui.Contain)
+			return
+		}
+		// An icon that could not be read leaves the app's name, short enough
+		// for the corner: the point is to say where, not to say it fully.
+		ui.Text(c, firstRunes(x.Source.Name, 8)).FontSize(10).TextColor(t.TextMuted).SingleLine()
+	})
+	if box.Clicked() {
+		src := x.Source
+		a.later(func() { a.showFrom(src) })
+	}
 }
 
 // firstRunes is the first n runes of s.
@@ -161,4 +191,75 @@ func firstRunes(s string, n int) string {
 		return s
 	}
 	return string(r[:n])
+}
+
+// fromApp is the copies of xs that came from the app with bundle id.
+func fromApp(xs []Snippet, id string) []Snippet {
+	kept := xs[:0:0]
+	for _, x := range xs {
+		if x.Source.ID == id {
+			kept = append(kept, x)
+		}
+	}
+	return kept
+}
+
+// filtering reports whether the history is narrowed to one app's copies.
+func (a *app) filtering() bool { return a.tab == tabHistory && a.fromApp.ID != "" }
+
+// showFrom narrows the history to the copies of one app, as a click on a row's
+// app icon asks: the copies are told apart by where they came from, and this
+// is how to find the ones from one place. Asking again for the app already
+// shown lets the narrowing go.
+func (a *app) showFrom(s Source) {
+	if !s.known() || s.ID == "" {
+		return
+	}
+	if a.fromApp.ID == s.ID {
+		a.clearFrom()
+		return
+	}
+	a.fromApp = s
+	a.afterFrom()
+}
+
+// clearFrom shows every app's copies again.
+func (a *app) clearFrom() {
+	if a.fromApp.ID == "" {
+		return
+	}
+	a.fromApp = Source{}
+	a.afterFrom()
+}
+
+func (a *app) afterFrom() {
+	a.selected = 0
+	a.ensureVisible = true
+	a.hideCard()
+	a.refresh()
+	a.resizePanel()
+	a.invalidate()
+}
+
+// fromChip says which app the history is narrowed to, and lets the narrowing
+// go: the app's icon and name, and a cross.
+func (a *app) fromChip(c *ui.Context, said *labels, t *ui.Theme) {
+	if !a.filtering() {
+		return
+	}
+	label := fmt.Sprintf(said.fromApp, a.fromApp.Name)
+	chip := ui.Box(c).Height(20).Padding(0, 6).Radius(5).Background(t.Accent.Alpha(.12)).
+		Focusable().Label(said.clearFrom + " " + label).KeepFocus()
+	chip.Children(func() {
+		ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
+			if b := a.sourceIcon(a.fromApp); b != nil {
+				ui.Image(c, b).Size(13, 13).Fit(ui.Contain)
+			}
+			ui.Text(c, label).FontSize(12).TextColor(t.Accent).SingleLine()
+			ui.Text(c, "×").FontSize(13).TextColor(t.Accent)
+		})
+	})
+	if chip.Clicked() {
+		a.later(a.clearFrom)
+	}
 }

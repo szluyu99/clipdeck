@@ -136,3 +136,115 @@ func TestTheIconIsDrawnWhenThereIsOne(t *testing.T) {
 		t.Errorf("%d rows say where they came from, and two have a source", names)
 	}
 }
+
+// sourcedApp is a history of copies from two apps and one from none, the
+// newest from nowhere so that the chosen row is not one of the apps'.
+func sourcedApp(t *testing.T) *app {
+	t.Helper()
+	a := testApp(t)
+	a.iconOf = func(string) []byte { return nil }
+	term := Source{ID: "com.apple.Terminal", Name: "Terminal", Path: "/T.app"}
+	chrome := Source{ID: "com.google.Chrome", Name: "Chrome", Path: "/C.app"}
+	now := time.Now()
+	a.store.History = []Snippet{
+		{ID: "n", Body: "from nowhere", Updated: now},
+		{ID: "t1", Body: "git status", Source: term, Updated: now.Add(-1 * time.Minute)},
+		{ID: "c1", Body: "a page", Source: chrome, Updated: now.Add(-2 * time.Minute)},
+		{ID: "t2", Body: "ls -la", Source: term, Updated: now.Add(-3 * time.Minute)},
+	}
+	a.refresh()
+	return a
+}
+
+// TestClickingAnAppShowsItsCopies covers the narrowing: a click on a row's app
+// shows that app's copies alone, with a chip that says which and a count; a
+// click on the chip shows every copy again.
+func TestClickingAnAppShowsItsCopies(t *testing.T) {
+	a := sourcedApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 500)
+	tt.Frame()
+	// As a pointer does: it rests on the mark, which chooses the row, and the
+	// mark is still there to be pressed.
+	in, ok := tt.Access("来自 Terminal")
+	if !ok {
+		t.Fatal("the app's mark is not drawn")
+	}
+	tt.Move(in.Bounds.X+in.Bounds.W/2, in.Bounds.Y+in.Bounds.H/2)
+	tt.Frame()
+	tt.Frame()
+	if err := tt.Click("来自 Terminal"); err != nil {
+		t.Fatalf("the app's mark is not a target once its row is chosen: %v", err)
+	}
+	tt.Frame()
+	if len(a.rows) != 2 || a.rows[0].ID != "t1" || a.rows[1].ID != "t2" {
+		t.Fatalf("narrowed to Terminal the rows are %v", ids(a.rows))
+	}
+	if !tt.HasText("来自 Terminal") || a.found == "" || !tt.HasText(a.found) {
+		t.Errorf("the chip or the count is missing: %q", tt.Texts())
+	}
+	if err := tt.Click("取消筛选： 来自 Terminal"); err != nil {
+		t.Fatalf("the chip is not a target: %v", err)
+	}
+	tt.Frame()
+	if len(a.rows) != 4 {
+		t.Errorf("after the chip the rows are %v", ids(a.rows))
+	}
+}
+
+// TestTheNarrowingHoldsWithSearchAndEscape covers the narrowing with the other
+// ways the list is narrowed: a search searches the app's copies, Escape clears
+// the search first and the app next, and only then puts the panel away; and the
+// snippets are not narrowed.
+func TestTheNarrowingHoldsWithSearchAndEscape(t *testing.T) {
+	a := sourcedApp(t)
+	a.showFrom(a.store.History[1].Source)
+	tt := ui.NewTester(a.view, panelWidth, 500)
+	tt.Frame()
+	tt.Type("ls")
+	tt.Frame()
+	if len(a.rows) != 1 || a.rows[0].ID != "t2" {
+		t.Fatalf("searching Terminal's copies found %v", ids(a.rows))
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if a.query != "" || !a.filtering() {
+		t.Fatalf("the first Escape left query %q, narrowing %v", a.query, a.filtering())
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if a.filtering() || len(a.rows) != 4 {
+		t.Fatalf("the second Escape left the narrowing: %v", ids(a.rows))
+	}
+
+	// The snippets are kept for what they say: the narrowing is the history's.
+	a.showFrom(a.store.History[1].Source)
+	a.switchTab(tabSnippets)
+	if a.filtering() || len(a.rows) != len(a.store.Snippets) {
+		t.Errorf("the snippets are narrowed: %v", ids(a.rows))
+	}
+}
+
+// TestTheSameAppAgainLetsItGo covers a second click on the app shown: it shows
+// every copy again, as the chip does.
+func TestTheSameAppAgainLetsItGo(t *testing.T) {
+	a := sourcedApp(t)
+	src := a.store.History[1].Source
+	a.showFrom(src)
+	a.showFrom(src)
+	if a.filtering() || len(a.rows) != 4 {
+		t.Errorf("the same app twice leaves %v", ids(a.rows))
+	}
+	// A copy from no app known is not a narrowing.
+	a.showFrom(Source{})
+	if a.filtering() {
+		t.Error("an unknown app narrowed the history")
+	}
+}
+
+func ids(xs []Snippet) []string {
+	out := make([]string, len(xs))
+	for i, x := range xs {
+		out[i] = x.ID
+	}
+	return out
+}

@@ -41,7 +41,7 @@ func (a *app) panelHeight() int {
 	for i := 0; i < last; i++ {
 		h += a.rowHeight(i)
 	}
-	if a.editing.ID == "" && (a.bothKinds || a.found != "") {
+	if a.editing.ID == "" && (a.bothKinds || a.found != "" || a.filtering()) {
 		// One line above the rows for the kinds' bar, which also carries the
 		// count of a search; a list of one kind gives the count a line of its
 		// own. Either way the line is counted, so the rows keep their room.

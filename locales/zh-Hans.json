@@ -794,5 +794,13 @@
         "example": "5000"
       }
     }
+  },
+  "clearFrom": "取消筛选：",
+  "@clearFrom": {
+    "description": "Said before the app the history is narrowed to, for the chip that lets the narrowing go."
+  },
+  "onlyFrom": "只看来自",
+  "@onlyFrom": {
+    "description": "The tooltip of a row's app icon, before the app's name: pressing it shows that app's copies alone."
   }
 }

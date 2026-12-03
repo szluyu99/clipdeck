@@ -25,8 +25,18 @@ func (a *app) view(c *ui.Context) {
 	// it: a visible window hears a key that is not meant for it.
 	editing := a.editing.ID != ""
 	keys := a.panelKeys() && !editing
-	if keys && !editing && (c.Shortcut(0, ui.KeyEscape) || c.Shortcut(ui.Cmd, ui.KeyW)) {
+	if keys && !editing && c.Shortcut(ui.Cmd, ui.KeyW) {
 		a.hide()
+	}
+	// Escape takes back what narrows the list before it puts the panel away:
+	// the search field clears its query itself, and the app the history is
+	// narrowed to goes next.
+	if keys && !editing && c.Shortcut(0, ui.KeyEscape) {
+		if a.filtering() {
+			a.clearFrom()
+		} else {
+			a.hide()
+		}
 	}
 	// ⌘1…⌘9 choose the row of that number.
 	for n, k := range digitKeys {
@@ -162,7 +172,7 @@ func (a *app) view(c *ui.Context) {
 			a.copy()
 		}
 		a.filterBar(c, said)
-		if a.found != "" && !a.bothKinds {
+		if a.found != "" && !a.bothKinds && !a.filtering() {
 			// The count of what the search found, beside the field that found
 			// it: a search over a few hundred copies answers at once, and the
 			// number is what tells the user it answered. With the kinds' bar
@@ -262,6 +272,9 @@ func (a *app) view(c *ui.Context) {
 					}
 					// The chosen row shows what can be done to it, in the place
 					// of its details.
+					if chosen && a.tab == tabHistory {
+						a.sourceAction(c, x, said, t)
+					}
 					// A copy that is a link can be opened, where the copy is.
 					if chosen && linkOf(x) != "" {
 						a.rowAction(c, linkIcon, said.openLink, t.Accent, t.TextMuted, func() { a.later(func() { a.selectID(id); a.openLink() }) })

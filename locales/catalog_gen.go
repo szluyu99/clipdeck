@@ -2205,3 +2205,35 @@ func PreviewChars(n int) string { return In(i18n.Locale()).PreviewChars(n) }
 func (msgs Messages) PreviewChars(n int) string {
 	return Catalog.Format(msgs.locale, "previewChars", map[string]any{"n": n})
 }
+
+// ClearFrom says "取消筛选："
+// in the language the app shows.
+//
+// Said before the app the history is narrowed to, for the chip that lets
+// the narrowing go.
+func ClearFrom() string { return In(i18n.Locale()).ClearFrom() }
+
+// ClearFrom says "取消筛选："
+// in the language of msgs.
+//
+// Said before the app the history is narrowed to, for the chip that lets
+// the narrowing go.
+func (msgs Messages) ClearFrom() string {
+	return Catalog.Format(msgs.locale, "clearFrom", nil)
+}
+
+// OnlyFrom says "只看来自"
+// in the language the app shows.
+//
+// The tooltip of a row's app icon, before the app's name: pressing it shows
+// that app's copies alone.
+func OnlyFrom() string { return In(i18n.Locale()).OnlyFrom() }
+
+// OnlyFrom says "只看来自"
+// in the language of msgs.
+//
+// The tooltip of a row's app icon, before the app's name: pressing it shows
+// that app's copies alone.
+func (msgs Messages) OnlyFrom() string {
+	return Catalog.Format(msgs.locale, "onlyFrom", nil)
+}

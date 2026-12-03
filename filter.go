@@ -93,13 +93,16 @@ func (a *app) setFilterChoice(choice int) {
 // filterBar shows the kinds when the list holds both, as plain click targets:
 // arrow keys must keep moving the choice in the list, not move a control.
 func (a *app) filterBar(c *ui.Context, said *labels) {
-	if !a.bothKinds {
+	if !a.bothKinds && !a.filtering() {
 		return
 	}
 	t := c.Theme()
-	ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
+	ui.Row(c).Height(filterBarHeight).Gap(10).AlignItems(ui.Center).Children(func() {
 		labels := filterLabels()
-		for i, k := range filterKinds {
+		if !a.bothKinds {
+			labels = nil // one kind: the bar holds the app it is narrowed to alone
+		}
+		for i, k := range filterKinds[:len(labels)] {
 			kind := k
 			// A box with a label of its own, not bare text: the surface tells
 			// assistive technology which text is a target, and a text that is
@@ -130,6 +133,7 @@ func (a *app) filterBar(c *ui.Context, said *labels) {
 				a.invalidate()
 			}
 		}
+		a.fromChip(c, said, t)
 		ui.Spacer(c).Grow(1)
 		// The end of the bar says what a search found, rather than a line of
 		// its own, so typing a query does not push the rows down.

@@ -14,13 +14,14 @@ type rowsFor struct {
 	tab, history, snippets int
 	query                  string
 	kind                   int
+	from                   string
 	version                int
 }
 
 // refreshRows makes the rows again if what they show changed since the last
 // frame; a frame where only the pointer moved keeps them.
 func (a *app) refreshRows() {
-	k := rowsFor{a.tab, len(a.store.History), len(a.store.Snippets), a.query, a.kind, a.version}
+	k := rowsFor{a.tab, len(a.store.History), len(a.store.Snippets), a.query, a.kind, a.fromApp.ID, a.version}
 	if k == a.rowsMade {
 		return
 	}
@@ -28,7 +29,7 @@ func (a *app) refreshRows() {
 }
 
 func (a *app) refresh() {
-	a.rowsMade = rowsFor{a.tab, len(a.store.History), len(a.store.Snippets), a.query, a.kind, a.version}
+	a.rowsMade = rowsFor{a.tab, len(a.store.History), len(a.store.Snippets), a.query, a.kind, a.fromApp.ID, a.version}
 	list := a.store.History
 	if a.tab == tabSnippets {
 		list = a.store.Snippets
@@ -43,6 +44,11 @@ func (a *app) refresh() {
 		a.kind = filterAll
 	}
 	kept := filterByKind(list, a.query, a.kind)
+	// The history may be narrowed to the copies of one app, which the snippets
+	// are not: a snippet is kept for what it says, not where it was copied.
+	if a.tab == tabHistory && a.fromApp.ID != "" {
+		kept = fromApp(kept, a.fromApp.ID)
+	}
 	if a.tab == tabSnippets {
 		a.rows = kept
 	} else {
@@ -62,7 +68,7 @@ func (a *app) refresh() {
 	// A search says how much it found, over the count of the list it searched:
 	// "历史 334" is every copy kept, "找到 7 条" is what the query reached.
 	a.found = ""
-	if a.query != "" && len(a.rows) > 0 {
+	if (a.query != "" || a.filtering()) && len(a.rows) > 0 {
 		a.found = locales.Found(len(a.rows))
 	}
 }
