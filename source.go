@@ -162,9 +162,9 @@ func (a *app) sourceTarget(c *ui.Context, x Snippet, said *labels, t *ui.Theme, 
 		if a.fromApp.ID == x.Source.ID {
 			tip = said.clearFrom
 		}
-		box = ui.Box(c).Size(24, 24).Radius(6).Center().Shrink(0).Focusable().Label(name).Tooltip(tip + " " + x.Source.Name).KeepFocus()
+		box = ui.Box(c).Size(24, 24).Radius(6).Center().Shrink(0).TabStop(false).Label(name).Tooltip(tip + " " + x.Source.Name).KeepFocus()
 	} else {
-		box = ui.Box(c).Padding(1).Radius(3).Shrink(0).Focusable().Label(name).KeepFocus()
+		box = ui.Box(c).Padding(1).Radius(3).Shrink(0).TabStop(false).Label(name).KeepFocus()
 	}
 	if box.Hovered() {
 		box = box.Background(t.Accent.Alpha(.15))
@@ -249,7 +249,7 @@ func (a *app) fromChip(c *ui.Context, said *labels, t *ui.Theme) {
 	}
 	label := fmt.Sprintf(said.fromApp, a.fromApp.Name)
 	chip := ui.Box(c).Height(20).Padding(0, 6).Radius(5).Background(t.Accent.Alpha(.12)).
-		Focusable().Label(said.clearFrom + " " + label).KeepFocus()
+		TabStop(false).Label(said.clearFrom + " " + label).KeepFocus()
 	chip.Children(func() {
 		ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
 			if b := a.sourceIcon(a.fromApp); b != nil {

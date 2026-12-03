@@ -108,7 +108,7 @@ func (a *app) filterBar(c *ui.Context, said *labels) {
 			// assistive technology which text is a target, and a text that is
 			// only draggable is one nobody can press from a reader.
 			box := ui.Box(c).Height(20).Padding(0, 6).Radius(5).
-				Focusable().Label(labels[i] + " " + buttonRole(k)).
+				TabStop(false).Label(labels[i] + " " + buttonRole(k)).
 				KeepFocus()
 			color := t.TextMuted
 			if a.kind == k {

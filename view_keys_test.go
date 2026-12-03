@@ -641,3 +641,28 @@ func TestAStillPointerDoesNotRetakeTheChoice(t *testing.T) {
 		t.Errorf("moving the pointer onto the second row chose %d", a.selected)
 	}
 }
+
+// TestTabSwitchesTheListWithButtonsAbout covers Tab with the kinds' bar and the
+// apps' icons drawn: they are buttons, and Tab passes them by — it switches
+// between the history and the snippets, as it does with none.
+func TestTabSwitchesTheListWithButtonsAbout(t *testing.T) {
+	a := mixedApp(t)
+	src := Source{ID: "com.apple.Terminal", Name: "Terminal", Path: "/T.app"}
+	a.iconOf = func(string) []byte { return nil }
+	for i := range a.store.History {
+		a.store.History[i].Source = src
+	}
+	a.refresh()
+	tt := ui.NewTester(a.view, panelWidth, 500)
+	tt.Frame()
+	if !a.bothKinds {
+		t.Fatal("the kinds' bar is not drawn")
+	}
+	for i, want := range []int{tabSnippets, tabHistory, tabSnippets} {
+		tt.Key(0, ui.KeyTab)
+		tt.Frame()
+		if a.tab != want {
+			t.Fatalf("Tab %d shows tab %d, want %d", i+1, a.tab, want)
+		}
+	}
+}
