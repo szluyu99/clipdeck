@@ -40,27 +40,20 @@ func (a *app) hoverCard(c *ui.Context, said *labels, x Snippet, wants bool) {
 		a.hoverKey, a.hoverSince = x.ID, now
 		a.pendingRect = a.rowRect
 	}
-	if a.cardItem.ID != "" && x.ID != a.cardItem.ID && !a.inCorridor(a.hoverX, a.hoverY) {
-		// Another row, away from the way to the card: the pointer went
-		// somewhere else, and the card goes at once.
-		a.cardItem, a.cardHovered, a.cardRect = Snippet{}, false, ui.Rect{}
-		a.selectID(x.ID)
-	}
 	if a.cardItem.ID != "" && x.ID == a.cardItem.ID {
-		// Back on the row the card shows, from the card or the way to it: the
-		// card is still its own, with nothing to wait for. Waiting again, as
-		// for a row newly rested on, left the card away until it came back.
+		// Back on the row the card shows, from the card: the card is still its
+		// own, with nothing to wait for.
 		a.drawCard(c, said)
 		return
 	}
+	if a.cardItem.ID != "" {
+		// Another row: the card sits on its own row with no gap, so the
+		// pointer going to it is never on another. It has gone elsewhere, and
+		// the card goes at once.
+		a.cardItem, a.cardHovered, a.cardRect = Snippet{}, false, ui.Rect{}
+	}
 	if wait := a.hoverDelay() - now.Sub(a.hoverSince); wait > 0 {
 		c.After(wait)
-		if a.cardItem.ID != "" {
-			// The pointer is crossing another row on the way to the card: the
-			// card stays where it is, and the row has not taken the choice,
-			// until the pointer rests on it.
-			a.drawCard(c, said)
-		}
 		return
 	}
 	// Rested on: the row is the one pointed at, card or not.
@@ -160,54 +153,4 @@ func (a *app) pointerOn(r ui.Rect) bool {
 	p := mygo.Screen.CursorScreenPoint()
 	x, y := float32(p.X-b.X), float32(p.Y-b.Y)
 	return x >= r.X && x < r.X+r.W && y >= r.Y && y < r.Y+r.H
-}
-
-// corridorSlack is how far past the card's sides the way to it reaches, in
-// points: a hand moving up or down to the card does not keep to its edges.
-const corridorSlack = float32(24)
-
-// inCorridor reports whether a point in the panel is on the way between the row
-// the card previews and the card. Beside the card it is the card's width, a
-// little wider; on the row it is the row; across the rows between them its
-// sides slant from the card's to the row's, as a rubber band round the two.
-// Going to the card the hand aims at the card, coming back it aims at the
-// row's text on the left, and both stay inside. Round the card's side, or past
-// the two, the pointer has gone elsewhere.
-func (a *app) inCorridor(x, y float32) bool {
-	card, row := a.cardRect, a.cardAnchor
-	if card.W <= 0 || row.H <= 0 {
-		return false
-	}
-	if y >= row.Y && y <= row.Y+row.H {
-		return x >= row.X && x <= row.X+row.W
-	}
-	cl, cr := card.X-corridorSlack, card.X+card.W+corridorSlack
-	// The card's far edge, and the row's edge facing the card: the way's sides
-	// slant from the card's at the one to the row's at the other. A card that
-	// sits on its row starts the slant beside it; one apart from its row has
-	// the card's width beside it and slants across the rows between.
-	far, near := card.Y, row.Y
-	if card.Y > row.Y {
-		far, near = card.Y+card.H, row.Y+row.H
-	}
-	if (y-far)*(y-near) > 0 {
-		return false // past the two
-	}
-	f := (y - far) / (near - far)
-	// Beside the card, the hand leaving its side heads for the row: half the
-	// card's height, near the row, slants; the half far from it keeps to the
-	// card's width, so going round the card's side is still going elsewhere.
-	f = min(max((f-0.5)*2, 0), 1)
-	return x >= cl+f*(row.X-cl) && x <= cr+f*(row.X+row.W-cr)
-}
-
-// pointerInPanel is where the pointer is, in the panel's points, and whether
-// the panel has a window to ask.
-func (a *app) pointerInPanel() (x, y float32, ok bool) {
-	if a.win == nil {
-		return 0, 0, false
-	}
-	b := a.win.Bounds()
-	p := mygo.Screen.CursorScreenPoint()
-	return float32(p.X - b.X), float32(p.Y - b.Y), true
 }

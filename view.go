@@ -341,15 +341,10 @@ func (a *app) view(c *ui.Context) {
 				}
 				// Entering a different row is a genuine pointer move. It selects
 				// the row again after keyboard navigation and re-enables preview.
-				// While a card is up the pointer may only be passing on its way
-				// to it: the row it crosses takes the choice, and the card, once
-				// the pointer rests on it (hoverCard), not as it goes by.
 				if x.ID != a.lastHoverID {
 					a.lastHoverID = x.ID
 					a.kbdMoved = false
-					if a.cardItem.ID == "" {
-						a.selected = i
-					}
+					a.selected = i
 				}
 				if !a.kbdMoved {
 					hovered, hoveredOK, a.hovering = x, true, true
@@ -378,13 +373,9 @@ func (a *app) view(c *ui.Context) {
 		case hoveredOK:
 			a.hoverCard(c, said, hovered, hoveredWants)
 		case a.cardItem.ID != "":
-			// Off the rows — between two, or past the list — the card stays
-			// while the pointer is on it or on the way to it.
+			// Off the rows, the card stays only while the pointer is on it.
 			a.drawCard(c, said)
-			x, y, ok := a.pointerInPanel()
-			if ok && a.inCorridor(x, y) {
-				c.After(50 * time.Millisecond) // the pointer may stop here
-			} else if !a.cardHovered {
+			if !a.cardHovered {
 				a.hideCard()
 				c.Invalidate() // a frame without it lets it fade out
 			}
