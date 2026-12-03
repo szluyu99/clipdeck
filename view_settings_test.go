@@ -344,3 +344,21 @@ func TestTheSnippetsHaveAShortcutOfTheirOwn(t *testing.T) {
 		t.Errorf("clearing left %q", a.store.SnippetsHotkey)
 	}
 }
+
+// TestTheSettingsShowTheNewRows covers the rows the settings gained: the lines
+// a row draws, the snippets' shortcut, the sound named for all it covers, and
+// the longer histories with a limit-free choice.
+func TestTheSettingsShowTheNewRows(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.settingsView, 620, 2000)
+	tt.Frame()
+	for _, want := range []string{
+		locales.RowRowLines(), locales.RowSnippetsHotkey(), locales.RowCopySound(),
+		locales.CountN(2000), locales.KeepDaysAll(), // 最多保存 now shows the default
+		locales.LineCount(3), locales.LineCount(5), // 行内显示的选择
+	} {
+		if !tt.HasText(want) {
+			t.Errorf("the settings lack %q", want)
+		}
+	}
+}
