@@ -332,8 +332,11 @@ func TestACorridorRunsFromTheRowToTheCard(t *testing.T) {
 	}{
 		{370, 270, true},  // between the card and its row, under the card
 		{370, 320, true},  // on the row, under the card
-		{190, 270, true},  // a little past the card's left
-		{100, 270, false}, // round its side, on the left
+		{60, 320, true},   // on the row, on its text, away from the card's side
+		{190, 60, true},   // a little past the card's left
+		{120, 290, true},  // coming back to the row's text, the way widening to it
+		{120, 250, false}, // just under the card, round its side
+		{120, 60, false},  // round the card's side
 		{370, 360, false}, // past the row, away from the card
 		{370, 20, false},  // past the card's far edge
 	} {
@@ -374,5 +377,55 @@ func TestThePreviewLengthIsTheSetting(t *testing.T) {
 	a.store.PreviewChars = 0
 	if got := a.previewChoice(); got != 1 {
 		t.Errorf("no setting is choice %d, want the default's", got)
+	}
+}
+
+// TestTheWayBackFromTheCard covers the pointer going back from the card to its
+// row's text: it leaves the card through its side, low down, and crosses the
+// left of the rows beside the card on the way; the card stays, and the row
+// keeps the choice.
+func TestTheWayBackFromTheCard(t *testing.T) {
+	a := testApp(t)
+	now := time.Now()
+	a.store.History = []Snippet{
+		{ID: "s1", Body: "短一", Updated: now},
+		{ID: "s2", Body: "短二", Updated: now.Add(-1 * time.Minute)},
+		{ID: "s3", Body: "短三", Updated: now.Add(-2 * time.Minute)},
+		{ID: "s4", Body: "短四", Updated: now.Add(-3 * time.Minute)},
+		{ID: "long", Body: longBody, Updated: now.Add(-4 * time.Minute)},
+	}
+	a.refresh()
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	showCard(t, a, tt)
+	card, row := a.cardRect, a.cardAnchor
+	if card.Y >= row.Y {
+		t.Fatalf("the card is not above its row: card %v row %v", card, row)
+	}
+	tt.Move(card.X+card.W/2, card.Y+card.H/2)
+	tt.Frame()
+	// Out through the card's left side, low down — onto the row beside the
+	// card — then to the row's text on the left.
+	from := [2]float32{card.X + 10, card.Y + card.H - 8}
+	to := [2]float32{row.X + 50, row.Y + row.H/2}
+	crossed := false
+	for i := 1; i <= 8; i++ {
+		f := float32(i) / 8
+		x, y := from[0]+f*(to[0]-from[0]), from[1]+f*(to[1]-from[1])
+		tt.Move(x, y)
+		tt.Frame()
+		tt.Advance(15 * time.Millisecond)
+		if a.hoverKey != "long" && a.hoverKey != "" {
+			crossed = true
+		}
+		if !cardShown(a) || a.cardItem.ID != "long" {
+			t.Fatalf("the card went on the way back, step %d at (%.0f, %.0f) on %q", i, x, y, a.hoverKey)
+		}
+	}
+	if !crossed {
+		t.Fatal("the way back crossed no other row: the test asks nothing")
+	}
+	if a.rows[a.selected].ID != "long" {
+		t.Errorf("the way back chose %q", a.rows[a.selected].ID)
 	}
 }

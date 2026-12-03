@@ -158,18 +158,43 @@ func (a *app) pointerOn(r ui.Rect) bool {
 const corridorSlack = float32(24)
 
 // inCorridor reports whether a point in the panel is on the way between the row
-// the card previews and the card: across the card's width, give or take a
-// little, and between the row and the card's far edge. A pointer there is going
-// to the card or coming back from it; anywhere else it has gone elsewhere.
+// the card previews and the card. Beside the card it is the card's width, a
+// little wider; on the row it is the row; across the rows between them its
+// sides slant from the card's to the row's, as a rubber band round the two.
+// Going to the card the hand aims at the card, coming back it aims at the
+// row's text on the left, and both stay inside. Round the card's side, or past
+// the two, the pointer has gone elsewhere.
 func (a *app) inCorridor(x, y float32) bool {
 	card, row := a.cardRect, a.cardAnchor
 	if card.W <= 0 || row.H <= 0 {
 		return false
 	}
-	if x < card.X-corridorSlack || x > card.X+card.W+corridorSlack {
-		return false
+	if y >= row.Y && y <= row.Y+row.H {
+		return x >= row.X && x <= row.X+row.W
 	}
-	top := min(card.Y, row.Y)
-	bottom := max(card.Y+card.H, row.Y+row.H)
-	return y >= top && y <= bottom
+	cl, cr := card.X-corridorSlack, card.X+card.W+corridorSlack
+	if y >= card.Y && y <= card.Y+card.H {
+		return x >= cl && x <= cr
+	}
+	// Between the card's near edge and the row's.
+	near, far := card.Y+card.H, row.Y
+	if card.Y > row.Y {
+		near, far = card.Y, row.Y+row.H
+	}
+	if (y-near)*(y-far) > 0 {
+		return false // past the two
+	}
+	f := (y - near) / (far - near)
+	return x >= cl+f*(row.X-cl) && x <= cr+f*(row.X+row.W-cr)
+}
+
+// pointerInPanel is where the pointer is, in the panel's points, and whether
+// the panel has a window to ask.
+func (a *app) pointerInPanel() (x, y float32, ok bool) {
+	if a.win == nil {
+		return 0, 0, false
+	}
+	b := a.win.Bounds()
+	p := mygo.Screen.CursorScreenPoint()
+	return float32(p.X - b.X), float32(p.Y - b.Y), true
 }

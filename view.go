@@ -378,9 +378,13 @@ func (a *app) view(c *ui.Context) {
 		case hoveredOK:
 			a.hoverCard(c, said, hovered, hoveredWants)
 		case a.cardItem.ID != "":
-			// Off the rows, the card stays only while the pointer is on it.
+			// Off the rows — between two, or past the list — the card stays
+			// while the pointer is on it or on the way to it.
 			a.drawCard(c, said)
-			if !a.cardHovered {
+			x, y, ok := a.pointerInPanel()
+			if ok && a.inCorridor(x, y) {
+				c.After(50 * time.Millisecond) // the pointer may stop here
+			} else if !a.cardHovered {
 				a.hideCard()
 				c.Invalidate() // a frame without it lets it fade out
 			}
