@@ -48,6 +48,12 @@ type Store struct {
 	// HideMenuBar takes the icon of ClipDeck out of the menu bar, where it
 	// is otherwise, a way to the panel when the shortcut cannot be had.
 	HideMenuBar bool `json:"hide_menu_bar,omitempty"`
+	// HideDock takes the app out of the Dock: a clipboard tool is reached by its
+	// shortcut and its menu bar icon, and an icon in the Dock is one the user
+	// clicks by mistake. The app still has windows and a menu bar.
+	HideDock bool `json:"hide_dock,omitempty"`
+	// Theme is the panel's colours: "system", "light" or "dark".
+	Theme string `json:"theme,omitempty"`
 	// HideTitle takes the app's name out of the panel's corner, which leaves the
 	// room to the search field. The menu bar and the window's own menu still say
 	// which app this is, so the name is a matter of taste.
@@ -62,6 +68,31 @@ type Store struct {
 	// takes the width it is made with and the height its rows need.
 	PanelW int `json:"panel_width,omitempty"`
 	PanelH int `json:"panel_height,omitempty"`
+}
+
+// themeChoices are the colours the settings offer, in the order they show.
+var themeChoices = []string{"system", "light", "dark"}
+
+// themeName is the theme chosen, "system" when none was.
+func (s Store) themeName() string {
+	for _, t := range themeChoices {
+		if s.Theme == t {
+			return t
+		}
+	}
+	return "system"
+}
+
+// dark reports whether the panel draws dark: its own choice, or the system's
+// when it follows it.
+func (s Store) dark(systemDark bool) bool {
+	switch s.themeName() {
+	case "dark":
+		return true
+	case "light":
+		return false
+	}
+	return systemDark
 }
 
 // menuBar says whether the menu bar shows the icon of ClipDeck.

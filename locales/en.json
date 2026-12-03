@@ -131,5 +131,12 @@
   "found": "Found {n}",
   "from": "From {app}",
   "rowPanelTitle": "Show the name",
-  "detailPanelTitle": "Turn it off and the search field takes the room the name gave up"
+  "detailPanelTitle": "Turn it off and the search field takes the room the name gave up",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "rowTheme": "Appearance",
+  "detailTheme": "The colours of the panel and the settings",
+  "rowDock": "Show in the Dock",
+  "detailDock": "Turn it off and the app lives in the menu bar and the shortcut alone"
 }

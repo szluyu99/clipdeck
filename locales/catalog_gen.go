@@ -1881,3 +1881,101 @@ func DetailPanelTitle() string { return In(i18n.Locale()).DetailPanelTitle() }
 func (msgs Messages) DetailPanelTitle() string {
 	return Catalog.Format(msgs.locale, "detailPanelTitle", nil)
 }
+
+// ThemeSystem says "跟随系统"
+// in the language the app shows.
+//
+// The colour choice that follows macOS.
+func ThemeSystem() string { return In(i18n.Locale()).ThemeSystem() }
+
+// ThemeSystem says "跟随系统"
+// in the language of msgs.
+//
+// The colour choice that follows macOS.
+func (msgs Messages) ThemeSystem() string {
+	return Catalog.Format(msgs.locale, "themeSystem", nil)
+}
+
+// ThemeLight says "浅色"
+// in the language the app shows.
+//
+// The light colour choice.
+func ThemeLight() string { return In(i18n.Locale()).ThemeLight() }
+
+// ThemeLight says "浅色"
+// in the language of msgs.
+//
+// The light colour choice.
+func (msgs Messages) ThemeLight() string {
+	return Catalog.Format(msgs.locale, "themeLight", nil)
+}
+
+// ThemeDark says "深色"
+// in the language the app shows.
+//
+// The dark colour choice.
+func ThemeDark() string { return In(i18n.Locale()).ThemeDark() }
+
+// ThemeDark says "深色"
+// in the language of msgs.
+//
+// The dark colour choice.
+func (msgs Messages) ThemeDark() string {
+	return Catalog.Format(msgs.locale, "themeDark", nil)
+}
+
+// RowTheme says "外观"
+// in the language the app shows.
+//
+// The setting for the panel's colours.
+func RowTheme() string { return In(i18n.Locale()).RowTheme() }
+
+// RowTheme says "外观"
+// in the language of msgs.
+//
+// The setting for the panel's colours.
+func (msgs Messages) RowTheme() string {
+	return Catalog.Format(msgs.locale, "rowTheme", nil)
+}
+
+// DetailTheme says "面板和设置的配色"
+// in the language the app shows.
+//
+// What the appearance setting does.
+func DetailTheme() string { return In(i18n.Locale()).DetailTheme() }
+
+// DetailTheme says "面板和设置的配色"
+// in the language of msgs.
+//
+// What the appearance setting does.
+func (msgs Messages) DetailTheme() string {
+	return Catalog.Format(msgs.locale, "detailTheme", nil)
+}
+
+// RowDock says "在 Dock 中显示"
+// in the language the app shows.
+//
+// The setting for the Dock icon.
+func RowDock() string { return In(i18n.Locale()).RowDock() }
+
+// RowDock says "在 Dock 中显示"
+// in the language of msgs.
+//
+// The setting for the Dock icon.
+func (msgs Messages) RowDock() string {
+	return Catalog.Format(msgs.locale, "rowDock", nil)
+}
+
+// DetailDock says "关掉的话只在菜单栏和快捷键里，不占 Dock 一个位置"
+// in the language the app shows.
+//
+// What the Dock setting does.
+func DetailDock() string { return In(i18n.Locale()).DetailDock() }
+
+// DetailDock says "关掉的话只在菜单栏和快捷键里，不占 Dock 一个位置"
+// in the language of msgs.
+//
+// What the Dock setting does.
+func (msgs Messages) DetailDock() string {
+	return Catalog.Format(msgs.locale, "detailDock", nil)
+}

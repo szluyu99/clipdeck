@@ -84,6 +84,7 @@ func (a *app) resumePanel() {
 // settingsView is the settings window: grouped rows, each a label with its
 // explanation on the left and its control on the right, as macOS settings.
 func (a *app) settingsView(c *ui.Context) {
+	a.applyTheme(c)
 	t := c.Theme()
 	a.settingsEscape(c)
 	group := func(title string, rows func()) {
@@ -133,6 +134,20 @@ func (a *app) settingsView(c *ui.Context) {
 					if ui.Switch(c, &on).Label(locales.RowMenuBar()).Changed() {
 						a.store.HideMenuBar = !on
 						a.syncMenuBar()
+						a.settingsChanged()
+					}
+				})
+				item(locales.RowTheme(), locales.DetailTheme(), func() {
+					choice := a.themeChoice()
+					if ui.Segmented(c, &choice, themeLabels()...).Label(locales.RowTheme()).Changed() {
+						a.setThemeChoice(choice)
+					}
+				})
+				item(locales.RowDock(), locales.DetailDock(), func() {
+					on := !a.store.HideDock
+					if ui.Switch(c, &on).Label(locales.RowDock()).Changed() {
+						a.store.HideDock = !on
+						a.syncDock()
 						a.settingsChanged()
 					}
 				})

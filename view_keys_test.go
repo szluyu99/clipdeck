@@ -158,7 +158,10 @@ func TestPanelPlaces(t *testing.T) {
 	}
 }
 
-func TestOnlyTheFirstNineAreNumbered(t *testing.T) {
+// TestEveryRowIsNumbered covers the column of numbers: every row has one, so
+// that the list reads as one list down its length. Only the first nine are
+// shortcuts — ⌘1…⌘9 — which the numbers say by how bright they are drawn.
+func TestEveryRowIsNumbered(t *testing.T) {
 	a := testApp(t)
 	for i := 0; i < 12; i++ {
 		a.store.History = append(a.store.History, Snippet{
@@ -168,25 +171,35 @@ func TestOnlyTheFirstNineAreNumbered(t *testing.T) {
 	a.refresh()
 	tt := ui.NewTester(a.view, panelWidth, 2000)
 	tt.Frame()
-	if !tt.HasText("9") {
-		t.Fatalf("the ninth row is not numbered: %q", tt.Texts())
-	}
-	// A row's number is a text of its own: a copy that happens to read "10"
-	// is not a number.
+
+	// A row's number is a text of its own: a copy that happens to read "10" is
+	// not a number.
 	numbers := map[string]bool{}
 	for _, s := range tt.Texts() {
 		if n, err := strconv.Atoi(s); err == nil && n > 0 {
 			numbers[s] = true
 		}
 	}
-	for _, past := range []string{"10", "11", "14", "15"} {
-		if numbers[past] {
-			t.Errorf("row %s is numbered, and has no shortcut: %v", past, numbers)
+	// Fifteen rows: the three the app comes with, and the twelve added.
+	for n := 1; n <= 15; n++ {
+		if !numbers[fmt.Sprint(n)] {
+			t.Errorf("row %d is not numbered: %v", n, numbers)
 		}
 	}
-	if !numbers["9"] {
-		t.Errorf("the ninth row lost its number: %v", numbers)
+	// rowNumberAlpha takes the row's index: the ninth row is 8, the tenth 9.
+	// The ninth is reached by a key and the tenth is not, which the numbers say
+	// by how bright they are.
+	if a.rowNumberAlpha(8) <= a.rowNumberAlpha(9) {
+		t.Errorf("the ninth number is no brighter than the tenth: %.2f against %.2f",
+			a.rowNumberAlpha(8), a.rowNumberAlpha(9))
 	}
+	// Holding ⌘ lights the ones the keys reach, without touching the rest.
+	a.modifiers = ui.Cmd
+	if a.rowNumberAlpha(0) <= a.rowNumberAlpha(9) {
+		t.Errorf("holding ⌘ does not light the first nine: %.2f against %.2f",
+			a.rowNumberAlpha(0), a.rowNumberAlpha(9))
+	}
+	a.modifiers = 0
 }
 
 // TestTheNumbersShowWhileCmdIsHeld covers the hint: the numbers are faint

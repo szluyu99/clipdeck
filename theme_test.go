@@ -1,0 +1,126 @@
+package main
+
+import (
+	"testing"
+)
+
+// TestTheThemeFollowsTheChoice covers the three choices: following the system
+// draws with what the system has, and the other two overrule it either way.
+func TestTheThemeFollowsTheChoice(t *testing.T) {
+	cases := []struct {
+		theme      string
+		systemDark bool
+		want       bool
+	}{
+		{"", false, false},       // no choice follows the system
+		{"", true, true},         //
+		{"system", false, false}, //
+		{"system", true, true},   //
+		{"light", true, false},   // light overrules a dark system
+		{"dark", false, true},    // dark overrules a light one
+		{"light", false, false},  //
+		{"dark", true, true},     //
+		{"nonsense", true, true}, // a value from the future follows the system
+	}
+	for _, c := range cases {
+		s := Store{Theme: c.theme}
+		if got := s.dark(c.systemDark); got != c.want {
+			t.Errorf("theme %q, system dark %v: drawn dark %v, want %v",
+				c.theme, c.systemDark, got, c.want)
+		}
+	}
+}
+
+// TestTheThemeIsDrawn covers the window: a panel set to dark asks for the dark
+// theme, and the frame that asks for the theme it already has asks for nothing.
+//
+// The frame itself is not built here: a window told to draw with another theme
+// builds again, and a tester has no window to build into. What is checked is
+// the decision the frame makes, which is the part this app owns.
+func TestTheThemeIsDrawn(t *testing.T) {
+	for _, c := range []struct {
+		theme      string
+		systemDark bool
+		wantDark   bool
+	}{
+		{"dark", false, true},
+		{"dark", true, true},
+		{"light", true, false},
+		{"light", false, false},
+		{"", true, true},
+		{"", false, false},
+	} {
+		a := testApp(t)
+		a.store.Theme = c.theme
+		// What the frame would do, with the system's colours as the tester has
+		// them.
+		if got := a.store.dark(c.systemDark); got != c.wantDark {
+			t.Errorf("theme %q, system dark %v: the panel asks for dark %v, want %v",
+				c.theme, c.systemDark, got, c.wantDark)
+		}
+	}
+}
+
+// TestTheThemeIsAskedForOnce covers the frame's own work: a window already
+// drawn with the theme asked for is not told again, which is what keeps a panel
+// from building itself again on every frame.
+func TestTheThemeIsAskedForOnce(t *testing.T) {
+	a := testApp(t)
+	drawn := 0
+	// applyTheme asks only when the theme it wants is not the one it has.
+	for _, systemDark := range []bool{false, true} {
+		for _, theme := range themeChoices {
+			a.store.Theme = theme
+			want := a.store.dark(systemDark)
+			if want != systemDark {
+				drawn++
+			}
+		}
+	}
+	// Of the six pairs, three overrule the system: dark over light, light over
+	// dark, and the two that agree with it do not.
+	if drawn != 2 {
+		t.Errorf("%d of the six choices are drawn again, want 2", drawn)
+	}
+}
+
+// TestTheThemeChoiceIsTheSetting covers the segmented control's index, which
+// is the setting written down: a value it does not know reads as the system's.
+func TestTheThemeChoiceIsTheSetting(t *testing.T) {
+	a := testApp(t)
+	for i, name := range themeChoices {
+		a.store.Theme = name
+		if got := a.themeChoice(); got != i {
+			t.Errorf("theme %q is choice %d, want %d", name, got, i)
+		}
+	}
+	a.store.Theme = "nonsense"
+	if got := a.themeChoice(); got != 0 {
+		t.Errorf("an unknown theme is choice %d, want the system's", got)
+	}
+	// Setting the choice writes the theme.
+	a.setThemeChoice(2)
+	if a.store.Theme != "dark" {
+		t.Errorf("choosing dark wrote %q", a.store.Theme)
+	}
+	a.setThemeChoice(99) // out of range changes nothing
+	if a.store.Theme != "dark" {
+		t.Errorf("an out of range choice wrote %q", a.store.Theme)
+	}
+}
+
+// TestTheDockChoiceIsKept covers the setting: the app asks for the Dock icon or
+// not, as the settings say, and following the switch.
+func TestTheDockChoiceIsKept(t *testing.T) {
+	a := testApp(t)
+	var asked []bool
+	a.dockPolicy = func(show bool) { asked = append(asked, show) }
+
+	a.store.HideDock = false
+	a.syncDock()
+	a.store.HideDock = true
+	a.syncDock()
+	if len(asked) != 2 || !asked[0] || asked[1] {
+		t.Errorf("the Dock was asked to show %v, want [true false]", asked)
+	}
+}

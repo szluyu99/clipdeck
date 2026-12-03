@@ -695,5 +695,33 @@
   "detailPanelTitle": "关掉的话，面板左上角的名字让出位置，搜索框变宽",
   "@detailPanelTitle": {
     "description": "What the setting does."
+  },
+  "themeSystem": "跟随系统",
+  "@themeSystem": {
+    "description": "The colour choice that follows macOS."
+  },
+  "themeLight": "浅色",
+  "@themeLight": {
+    "description": "The light colour choice."
+  },
+  "themeDark": "深色",
+  "@themeDark": {
+    "description": "The dark colour choice."
+  },
+  "rowTheme": "外观",
+  "@rowTheme": {
+    "description": "The setting for the panel's colours."
+  },
+  "detailTheme": "面板和设置的配色",
+  "@detailTheme": {
+    "description": "What the appearance setting does."
+  },
+  "rowDock": "在 Dock 中显示",
+  "@rowDock": {
+    "description": "The setting for the Dock icon."
+  },
+  "detailDock": "关掉的话只在菜单栏和快捷键里，不占 Dock 一个位置",
+  "@detailDock": {
+    "description": "What the Dock setting does."
   }
 }

@@ -9,6 +9,7 @@ import (
 
 func (a *app) view(c *ui.Context) {
 	a.ctx = c
+	a.applyTheme(c)
 	a.refreshRows()
 	// The row chosen when the last frame was built, whose colour is on its way
 	// out: the keys below move the choice for this one, which the end of the

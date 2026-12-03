@@ -106,6 +106,7 @@ type app struct {
 	openAs       func(title string) (string, error)
 	iconOf       func(path string) []byte // an application's icon; nil is the system's
 	source       func() Source            // the app in front; nil asks macOS
+	dockPolicy   func(show bool)          // shows or hides the Dock icon; nil is mygo's
 	inlineThumbs bool                     // make the small copies of pictures as they are copied
 	offClipboard func()                   // stops hearing the clipboard
 }
@@ -137,6 +138,7 @@ func main() {
 		a.syncMenuBar()
 		// The default menu's View menu takes ⌘R for Reload: this menu keeps
 		// the app and Edit menus, and the settings, for ⌘,.
+		a.syncDock()
 		mygo.App.SetMenu(mygo.NewMenu([]*mygo.MenuItem{
 			{Label: "ClipDeck", Submenu: []*mygo.MenuItem{
 				{Role: mygo.RoleAbout},
