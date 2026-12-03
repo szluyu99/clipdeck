@@ -170,6 +170,11 @@ func main() {
 			text := mygo.Clipboard.ReadText()
 			changed := false
 			if text != "" {
+				// A text past the limit is left out whole: half a log is not
+				// what was copied.
+				if a.store.tooLong(text) {
+					return
+				}
 				changed = addHistoryFrom(&a.store, text, from, a.store.maxHistory())
 			} else if name, w, h, ok := a.saveImage(mygo.Clipboard.ReadImage()); ok {
 				changed = addImageHistoryFrom(&a.store, name, w, h, from, a.store.maxHistory())

@@ -146,5 +146,10 @@
   "keepDays7": "7 days",
   "keepDays30": "30 days",
   "keepDays90": "90 days",
-  "keepDaysAll": "Always"
+  "keepDaysAll": "Always",
+  "rowMaxText": "Longest copy",
+  "detailMaxText": "Longer texts are not recorded, so a log copied by mistake does not fill the history",
+  "maxText100K": "100,000 characters",
+  "maxText1M": "1,000,000 characters",
+  "maxTextNone": "No limit"
 }

@@ -2091,3 +2091,73 @@ func KeepDaysAll() string { return In(i18n.Locale()).KeepDaysAll() }
 func (msgs Messages) KeepDaysAll() string {
 	return Catalog.Format(msgs.locale, "keepDaysAll", nil)
 }
+
+// RowMaxText says "单条最长"
+// in the language the app shows.
+//
+// The setting for the longest text the history records.
+func RowMaxText() string { return In(i18n.Locale()).RowMaxText() }
+
+// RowMaxText says "单条最长"
+// in the language of msgs.
+//
+// The setting for the longest text the history records.
+func (msgs Messages) RowMaxText() string {
+	return Catalog.Format(msgs.locale, "rowMaxText", nil)
+}
+
+// DetailMaxText says "超过这个长度的文字不记录，避免误复制的大段日志占满历史"
+// in the language the app shows.
+//
+// What the text limit does.
+func DetailMaxText() string { return In(i18n.Locale()).DetailMaxText() }
+
+// DetailMaxText says "超过这个长度的文字不记录，避免误复制的大段日志占满历史"
+// in the language of msgs.
+//
+// What the text limit does.
+func (msgs Messages) DetailMaxText() string {
+	return Catalog.Format(msgs.locale, "detailMaxText", nil)
+}
+
+// MaxText100K says "10 万字"
+// in the language the app shows.
+//
+// A limit of a hundred thousand characters.
+func MaxText100K() string { return In(i18n.Locale()).MaxText100K() }
+
+// MaxText100K says "10 万字"
+// in the language of msgs.
+//
+// A limit of a hundred thousand characters.
+func (msgs Messages) MaxText100K() string {
+	return Catalog.Format(msgs.locale, "maxText100K", nil)
+}
+
+// MaxText1M says "100 万字"
+// in the language the app shows.
+//
+// A limit of a million characters.
+func MaxText1M() string { return In(i18n.Locale()).MaxText1M() }
+
+// MaxText1M says "100 万字"
+// in the language of msgs.
+//
+// A limit of a million characters.
+func (msgs Messages) MaxText1M() string {
+	return Catalog.Format(msgs.locale, "maxText1M", nil)
+}
+
+// MaxTextNone says "不限"
+// in the language the app shows.
+//
+// No limit on a copy's length.
+func MaxTextNone() string { return In(i18n.Locale()).MaxTextNone() }
+
+// MaxTextNone says "不限"
+// in the language of msgs.
+//
+// No limit on a copy's length.
+func (msgs Messages) MaxTextNone() string {
+	return Catalog.Format(msgs.locale, "maxTextNone", nil)
+}

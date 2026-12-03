@@ -182,6 +182,18 @@ func (a *app) settingsView(c *ui.Context) {
 					}
 				})
 				n := len(a.store.History) - len(pinnedOnly(a.store.History))
+				item(locales.RowMaxText(), locales.DetailMaxText(), func() {
+					labels := maxTextLabels()
+					cur := labels[a.maxTextChoice()]
+					if ui.Select(c, &cur, labels).Width(110).Label(locales.RowMaxText()).Changed() {
+						for k, l := range labels {
+							if l == cur {
+								a.store.MaxText = maxTextChoices[k]
+							}
+						}
+						a.settingsChanged()
+					}
+				})
 				item(locales.RowKeepDays(), locales.DetailKeepDays(), func() {
 					choice := a.keepDaysChoice()
 					if ui.Segmented(c, &choice, keepDaysLabels()...).Label(locales.RowKeepDays()).Changed() {

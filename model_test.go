@@ -2,6 +2,7 @@ package main
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -193,5 +194,49 @@ func TestTheKeepDaysChoiceIsTheSetting(t *testing.T) {
 	a.setKeepDaysChoice(0) // 7 days
 	if len(a.store.History) != 1 || a.store.History[0].ID != "new" {
 		t.Errorf("choosing a week kept %v", a.store.History)
+	}
+}
+
+// TestATextPastTheLimitIsTooLong covers the limit on a copy's length: it counts
+// characters, not bytes, so a page of Chinese is not cut at a third of it; no
+// setting is the default; and a negative setting has no limit.
+func TestATextPastTheLimitIsTooLong(t *testing.T) {
+	s := Store{MaxText: 10}
+	if s.tooLong("一二三四五六七八九十") { // ten characters, thirty bytes
+		t.Error("ten characters are too long for a limit of ten")
+	}
+	if !s.tooLong("一二三四五六七八九十一") {
+		t.Error("eleven characters are not too long for a limit of ten")
+	}
+	if (Store{}).maxText() != defaultMaxText {
+		t.Errorf("no setting limits at %d, want %d", (Store{}).maxText(), defaultMaxText)
+	}
+	if (Store{}).tooLong(strings.Repeat("a", defaultMaxText)) {
+		t.Error("a text at the default limit is too long")
+	}
+	if !(Store{}).tooLong(strings.Repeat("a", defaultMaxText+1)) {
+		t.Error("a text past the default limit is not too long")
+	}
+	if (Store{MaxText: -1}).tooLong(strings.Repeat("a", 3*defaultMaxText)) {
+		t.Error("no limit still limits")
+	}
+}
+
+// TestTheTextLimitChoiceIsTheSetting covers the settings' select: no setting
+// reads as the default choice.
+func TestTheTextLimitChoiceIsTheSetting(t *testing.T) {
+	a := testApp(t)
+	for i, n := range maxTextChoices {
+		a.store.MaxText = n
+		if got := a.maxTextChoice(); got != i {
+			t.Errorf("limit %d is choice %d, want %d", n, got, i)
+		}
+	}
+	a.store.MaxText = 0
+	if got := a.maxTextChoice(); got != 1 {
+		t.Errorf("no setting is choice %d, want the default's", got)
+	}
+	if len(maxTextLabels()) != len(maxTextChoices) {
+		t.Error("a choice without a label")
 	}
 }

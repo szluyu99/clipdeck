@@ -755,5 +755,25 @@
   "keepDaysAll": "不限",
   "@keepDaysAll": {
     "description": "The choice that keeps every copy."
+  },
+  "rowMaxText": "单条最长",
+  "@rowMaxText": {
+    "description": "The setting for the longest text the history records."
+  },
+  "detailMaxText": "超过这个长度的文字不记录，避免误复制的大段日志占满历史",
+  "@detailMaxText": {
+    "description": "What the text limit does."
+  },
+  "maxText100K": "10 万字",
+  "@maxText100K": {
+    "description": "A limit of a hundred thousand characters."
+  },
+  "maxText1M": "100 万字",
+  "@maxText1M": {
+    "description": "A limit of a million characters."
+  },
+  "maxTextNone": "不限",
+  "@maxTextNone": {
+    "description": "No limit on a copy's length."
   }
 }

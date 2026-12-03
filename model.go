@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 )
 
 type Snippet struct {
@@ -49,6 +50,12 @@ type Store struct {
 	// limits hold: a copy goes when the history is longer than MaxHistory, and
 	// when it is older than KeepDays. A pinned copy goes by neither.
 	KeepDays int `json:"keep_days,omitempty"`
+	// MaxText is the longest text the history records, in characters: 0 is
+	// defaultMaxText, and a negative number has no limit. A copy past it is not
+	// recorded at all — a log of tens of megabytes copied by mistake would
+	// otherwise be rewritten to disk with every later copy, and half of it is
+	// not worth keeping, since pasting half of what was copied is wrong.
+	MaxText int `json:"max_text,omitempty"`
 	// HideMenuBar takes the icon of ClipDeck out of the menu bar, where it
 	// is otherwise, a way to the panel when the shortcut cannot be had.
 	HideMenuBar bool `json:"hide_menu_bar,omitempty"`
@@ -138,6 +145,36 @@ func (s Store) hotkey() string {
 		return defaultHotkey
 	}
 	return s.Hotkey
+}
+
+// defaultMaxText is the longest text the history records unless the settings
+// say otherwise: a million characters, a few megabytes, far past a long
+// document and short of a log copied by mistake.
+const defaultMaxText = 1_000_000
+
+// maxTextChoices are the limits the settings offer; -1 is none.
+var maxTextChoices = []int{100_000, 1_000_000, -1}
+
+// maxText is the longest text the history records, 0 for no limit.
+func (s Store) maxText() int {
+	switch {
+	case s.MaxText == 0:
+		return defaultMaxText
+	case s.MaxText < 0:
+		return 0
+	}
+	return s.MaxText
+}
+
+// tooLong reports whether a copy's text is past the limit the store sets.
+func (s Store) tooLong(text string) bool {
+	max := s.maxText()
+	// The bytes are an upper bound on the characters: most copies are short
+	// enough to answer without counting.
+	if max <= 0 || len(text) <= max {
+		return false
+	}
+	return utf8.RuneCountInString(text) > max
 }
 
 // keepDays is how many days a copy is kept, 0 for no limit.
@@ -523,4 +560,20 @@ func (a *app) setKeepDaysChoice(choice int) {
 	a.save()
 	a.refresh()
 	a.settingsChanged()
+}
+
+// maxTextLabels names the text limits, in the language the app shows.
+func maxTextLabels() []string {
+	return []string{locales.MaxText100K(), locales.MaxText1M(), locales.MaxTextNone()}
+}
+
+// maxTextChoice is the index of the limit chosen, for the settings' select: a
+// limit the settings do not offer reads as the default.
+func (a *app) maxTextChoice() int {
+	for i, c := range maxTextChoices {
+		if c == a.store.MaxText || (c == defaultMaxText && a.store.MaxText == 0) {
+			return i
+		}
+	}
+	return 1
 }
