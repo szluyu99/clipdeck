@@ -169,10 +169,10 @@ func TestLongCopiesAreCutForTheScreen(t *testing.T) {
 	if r := rowLine(long); len(r) > 400 || !utf8.ValidString(r) {
 		t.Fatalf("row line of %d bytes, valid %v", len(r), utf8.ValidString(r))
 	}
-	if p, cut := previewText(long); !cut || len(p) > previewMax || !utf8.ValidString(p) {
-		t.Fatalf("preview of %d bytes, cut %v", len(p), cut)
+	if p, cut := previewText(long, 5000); !cut || utf8.RuneCountInString(p) != 5000 || !utf8.ValidString(p) {
+		t.Fatalf("preview of %d characters, cut %v", utf8.RuneCountInString(p), cut)
 	}
-	if p, cut := previewText("short"); cut || p != "short" {
+	if p, cut := previewText("short", 5000); cut || p != "short" {
 		t.Fatalf("short preview %q %v", p, cut)
 	}
 }
@@ -276,3 +276,32 @@ func TestAnotherRowPutsTheCardAway(t *testing.T) {
 // chosen row's background fades in, and the row the choice came from fades out,
 // which only those two rows animate; the other rows, whose background does not
 // change, would pay for a transition every frame and show nothing for it.
+
+// TestThePreviewLengthIsTheSetting covers the card's length: no setting shows
+// the default, a choice shows that many characters — counted as characters,
+// so a page of Chinese is not a third of what it says — and the settings' index
+// reads back the choice.
+func TestThePreviewLengthIsTheSetting(t *testing.T) {
+	if (Store{}).previewChars() != defaultPreviewChars {
+		t.Errorf("no setting shows %d, want %d", (Store{}).previewChars(), defaultPreviewChars)
+	}
+	long := strings.Repeat("长", 30000)
+	for _, n := range previewChoices {
+		s := Store{PreviewChars: n}
+		p, cut := previewText(long, s.previewChars())
+		if !cut || utf8.RuneCountInString(p) != n {
+			t.Errorf("a limit of %d shows %d characters, cut %v", n, utf8.RuneCountInString(p), cut)
+		}
+	}
+	a := testApp(t)
+	for i, n := range previewChoices {
+		a.store.PreviewChars = n
+		if got := a.previewChoice(); got != i {
+			t.Errorf("%d characters is choice %d, want %d", n, got, i)
+		}
+	}
+	a.store.PreviewChars = 0
+	if got := a.previewChoice(); got != 1 {
+		t.Errorf("no setting is choice %d, want the default's", got)
+	}
+}

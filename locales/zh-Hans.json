@@ -779,5 +779,24 @@
   "openLink": "在浏览器打开（⌘O）",
   "@openLink": {
     "description": "The action that opens a copy that is a link in the browser, with its shortcut."
+  },
+  "rowPreviewLength": "预览字数",
+  "@rowPreviewLength": {
+    "description": "The setting for how much of a text the card shows."
+  },
+  "detailPreviewLength": "悬浮预览最多显示的字数，复制时总是完整的",
+  "@detailPreviewLength": {
+    "description": "What the preview length does."
+  },
+  "previewChars": "{n} 字",
+  "@previewChars": {
+    "description": "A length of preview, in characters, as a choice.",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "5000"
+      }
+    }
   }
 }

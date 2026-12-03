@@ -116,7 +116,7 @@ func (a *app) drawCard(c *ui.Context, said *labels) {
 						}
 						return
 					}
-					body, cut := previewText(x.Body)
+					body, cut := previewText(x.Body, a.store.previewChars())
 					ui.Text(c, body).FontSize(12.5).LineHeight(1.4).Selectable()
 					if cut {
 						ui.Text(c, said.cardCut).FontSize(11).TextColor(t.TextMuted)

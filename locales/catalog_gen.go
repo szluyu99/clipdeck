@@ -2177,3 +2177,45 @@ func OpenLink() string { return In(i18n.Locale()).OpenLink() }
 func (msgs Messages) OpenLink() string {
 	return Catalog.Format(msgs.locale, "openLink", nil)
 }
+
+// RowPreviewLength says "预览字数"
+// in the language the app shows.
+//
+// The setting for how much of a text the card shows.
+func RowPreviewLength() string { return In(i18n.Locale()).RowPreviewLength() }
+
+// RowPreviewLength says "预览字数"
+// in the language of msgs.
+//
+// The setting for how much of a text the card shows.
+func (msgs Messages) RowPreviewLength() string {
+	return Catalog.Format(msgs.locale, "rowPreviewLength", nil)
+}
+
+// DetailPreviewLength says "悬浮预览最多显示的字数，复制时总是完整的"
+// in the language the app shows.
+//
+// What the preview length does.
+func DetailPreviewLength() string { return In(i18n.Locale()).DetailPreviewLength() }
+
+// DetailPreviewLength says "悬浮预览最多显示的字数，复制时总是完整的"
+// in the language of msgs.
+//
+// What the preview length does.
+func (msgs Messages) DetailPreviewLength() string {
+	return Catalog.Format(msgs.locale, "detailPreviewLength", nil)
+}
+
+// PreviewChars says "{n} 字"
+// in the language the app shows.
+//
+// A length of preview, in characters, as a choice.
+func PreviewChars(n int) string { return In(i18n.Locale()).PreviewChars(n) }
+
+// PreviewChars says "{n} 字"
+// in the language of msgs.
+//
+// A length of preview, in characters, as a choice.
+func (msgs Messages) PreviewChars(n int) string {
+	return Catalog.Format(msgs.locale, "previewChars", map[string]any{"n": n})
+}

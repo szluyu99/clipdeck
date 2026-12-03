@@ -276,6 +276,13 @@ func (a *app) settingsView(c *ui.Context) {
 						a.settingsChanged()
 					}
 				})
+				item(locales.RowPreviewLength(), locales.DetailPreviewLength(), func() {
+					choice := a.previewChoice()
+					if ui.Segmented(c, &choice, previewLabels()...).Label(locales.RowPreviewLength()).Changed() {
+						a.store.PreviewChars = previewChoices[choice]
+						a.settingsChanged()
+					}
+				})
 				item(locales.RowPreview(), locales.DetailPreview(), func() {
 					choice := a.delayChoice()
 					if ui.Segmented(c, &choice, delayLabels()...).Label(locales.RowPreview()).Changed() {

@@ -56,6 +56,10 @@ type Store struct {
 	// otherwise be rewritten to disk with every later copy, and half of it is
 	// not worth keeping, since pasting half of what was copied is wrong.
 	MaxText int `json:"max_text,omitempty"`
+	// PreviewChars is how much of a text the card shows, in characters; 0 is
+	// defaultPreviewChars. The card is for telling a copy apart, not reading
+	// it, so its start is enough.
+	PreviewChars int `json:"preview_chars,omitempty"`
 	// HideMenuBar takes the icon of ClipDeck out of the menu bar, where it
 	// is otherwise, a way to the panel when the shortcut cannot be had.
 	HideMenuBar bool `json:"hide_menu_bar,omitempty"`
@@ -572,6 +576,42 @@ func maxTextLabels() []string {
 func (a *app) maxTextChoice() int {
 	for i, c := range maxTextChoices {
 		if c == a.store.MaxText || (c == defaultMaxText && a.store.MaxText == 0) {
+			return i
+		}
+	}
+	return 1
+}
+
+// defaultPreviewChars is how much of a text the card shows unless the settings
+// say otherwise.
+const defaultPreviewChars = 5000
+
+// previewChoices are the lengths the settings offer for the card.
+var previewChoices = []int{1000, 5000, 20000}
+
+// previewChars is how much of a text the card shows.
+func (s Store) previewChars() int {
+	if s.PreviewChars <= 0 {
+		return defaultPreviewChars
+	}
+	return s.PreviewChars
+}
+
+// previewLabels names the card's lengths, in the language the app shows.
+func previewLabels() []string {
+	out := make([]string, len(previewChoices))
+	for i, n := range previewChoices {
+		out[i] = locales.PreviewChars(n)
+	}
+	return out
+}
+
+// previewChoice is the index of the card's length, for the settings: a length
+// they do not offer reads as the default.
+func (a *app) previewChoice() int {
+	n := a.store.previewChars()
+	for i, c := range previewChoices {
+		if c == n {
 			return i
 		}
 	}

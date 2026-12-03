@@ -152,5 +152,8 @@
   "maxText100K": "100,000 characters",
   "maxText1M": "1,000,000 characters",
   "maxTextNone": "No limit",
-  "openLink": "Open in the browser (⌘O)"
+  "openLink": "Open in the browser (⌘O)",
+  "rowPreviewLength": "Preview length",
+  "detailPreviewLength": "How much of a text the card shows; a copy is always whole",
+  "previewChars": "{n}"
 }

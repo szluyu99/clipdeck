@@ -301,13 +301,26 @@ func (a *app) lineCount(n int) string {
 // megabytes, to show its start would take the frame.
 func rowLine(s string) string { return oneLine(head(s, 400)) }
 
-// previewMax is as much of a text as the card lays out.
-const previewMax = 20000
-
-// previewText is the start of a text the card shows, and whether it is cut.
-func previewText(s string) (string, bool) {
-	h := head(s, previewMax)
+// previewText is the first n characters of a text, as the card shows it, and
+// whether it is cut.
+func previewText(s string, n int) (string, bool) {
+	h := headRunes(s, n)
 	return h, len(h) < len(s)
+}
+
+// headRunes is the first n characters of s, whole.
+func headRunes(s string, n int) string {
+	if len(s) <= n {
+		return s // fewer bytes than n: fewer characters too
+	}
+	i := 0
+	for at := range s {
+		if i == n {
+			return s[:at]
+		}
+		i++
+	}
+	return s
 }
 
 // head is at most the first n bytes of s, cut between runes.
