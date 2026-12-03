@@ -2,6 +2,7 @@ package main
 
 import (
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -301,5 +302,32 @@ func TestSearchKeysMatchAsTheTextDoes(t *testing.T) {
 	keys.done()
 	if len(keys.keys) != 2 {
 		t.Errorf("%d texts kept for two copies", len(keys.keys))
+	}
+}
+
+// TestTheHistoryLengthChoices covers the lengths the settings offer: no setting
+// keeps the default, two thousand; unlimited keeps every copy, the pinned or
+// not, however many; and a length keeps as many.
+func TestTheHistoryLengthChoices(t *testing.T) {
+	if (Store{}).maxHistory() != 2000 {
+		t.Errorf("no setting keeps %d", (Store{}).maxHistory())
+	}
+	var s Store
+	s.MaxHistory = -1
+	for i := 0; i < 3000; i++ {
+		addHistory(&s, strings.Repeat("x", 1)+strconv.Itoa(i), s.maxHistory())
+	}
+	if len(s.History) != 3000 {
+		t.Errorf("unlimited kept %d of 3000", len(s.History))
+	}
+	s.MaxHistory = 1000
+	trimHistory(&s, s.maxHistory())
+	if len(s.History) != 1000 {
+		t.Errorf("a thousand kept %d", len(s.History))
+	}
+	a := testApp(t)
+	a.store.MaxHistory = 0
+	if got := a.maxHistoryChoiceValue(); got != 2000 {
+		t.Errorf("no setting shows as %d", got)
 	}
 }

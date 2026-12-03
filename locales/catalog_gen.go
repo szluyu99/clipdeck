@@ -804,13 +804,13 @@ func (msgs Messages) GrantAccess() string {
 	return Catalog.Format(msgs.locale, "grantAccess", nil)
 }
 
-// RowCopySound says "复制音效"
+// RowCopySound says "操作音效"
 // in the language the app shows.
 //
 // The row of the copy's sound.
 func RowCopySound() string { return In(i18n.Locale()).RowCopySound() }
 
-// RowCopySound says "复制音效"
+// RowCopySound says "操作音效"
 // in the language of msgs.
 //
 // The row of the copy's sound.
@@ -818,13 +818,13 @@ func (msgs Messages) RowCopySound() string {
 	return Catalog.Format(msgs.locale, "rowCopySound", nil)
 }
 
-// DetailCopySound says "复制时播放系统提示音"
+// DetailCopySound says "复制、收藏、置顶、删除时播放提示音"
 // in the language the app shows.
 //
 // The explanation of the copy's sound.
 func DetailCopySound() string { return In(i18n.Locale()).DetailCopySound() }
 
-// DetailCopySound says "复制时播放系统提示音"
+// DetailCopySound says "复制、收藏、置顶、删除时播放提示音"
 // in the language of msgs.
 //
 // The explanation of the copy's sound.

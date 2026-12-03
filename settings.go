@@ -164,10 +164,13 @@ func (a *app) settingsView(c *ui.Context) {
 			section(locales.SectionHistory(), func() {
 				item(locales.RowMaxHistory(), locales.DetailMaxHistory(), func() {
 					labels := make([]string, len(maxHistoryChoices))
-					cur := locales.CountN(a.store.maxHistory())
 					for k, n := range maxHistoryChoices {
 						labels[k] = locales.CountN(n)
+						if n < 0 {
+							labels[k] = locales.KeepDaysAll() // 不限
+						}
 					}
+					cur := labels[choiceOf(maxHistoryChoices, a.maxHistoryChoiceValue(), 4)]
 					if ui.Select(c, &cur, labels).Width(110).Label(locales.RowMaxHistory()).Changed() {
 						for k, l := range labels {
 							if l == cur {

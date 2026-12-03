@@ -32,6 +32,15 @@ func (a *app) setHotkey(acc string) error {
 	return nil
 }
 
+// maxHistoryChoiceValue is the length the settings show as chosen: the default
+// is the default's choice, and a length they do not offer reads as it too.
+func (a *app) maxHistoryChoiceValue() int {
+	if a.store.MaxHistory == 0 {
+		return defaultMaxHistory
+	}
+	return a.store.MaxHistory
+}
+
 // setMaxHistory keeps n copies in the history, dropping the oldest past it.
 func (a *app) setMaxHistory(n int) {
 	a.store.MaxHistory = n

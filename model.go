@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"github.com/szluyu99/clipdeck/locales"
+	"math"
 	"os"
 	"path/filepath"
 	"sort"
@@ -145,11 +146,13 @@ func (s Store) menuBar() bool { return !s.HideMenuBar }
 
 const (
 	defaultHotkey     = "CmdOrCtrl+Shift+Space"
-	defaultMaxHistory = 100
+	defaultMaxHistory = 2000
 )
 
 // The history lengths the settings offer.
-var maxHistoryChoices = []int{50, 100, 200, 500, 1000}
+// maxHistoryChoices are the lengths the settings offer; -1 keeps every copy,
+// which the age limit then bounds.
+var maxHistoryChoices = []int{100, 300, 500, 1000, 2000, 5000, -1}
 
 func (s Store) hotkey() string {
 	if s.Hotkey == "" {
@@ -197,7 +200,10 @@ func (s Store) keepDays() int {
 }
 
 func (s Store) maxHistory() int {
-	if s.MaxHistory <= 0 {
+	switch {
+	case s.MaxHistory < 0:
+		return math.MaxInt
+	case s.MaxHistory == 0:
 		return defaultMaxHistory
 	}
 	return s.MaxHistory

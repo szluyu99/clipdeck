@@ -296,11 +296,11 @@
   "@grantAccess": {
     "description": "The button to the Accessibility pane."
   },
-  "rowCopySound": "复制音效",
+  "rowCopySound": "操作音效",
   "@rowCopySound": {
     "description": "The row of the copy's sound."
   },
-  "detailCopySound": "复制时播放系统提示音",
+  "detailCopySound": "复制、收藏、置顶、删除时播放提示音",
   "@detailCopySound": {
     "description": "The explanation of the copy's sound."
   },
