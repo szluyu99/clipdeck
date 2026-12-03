@@ -362,8 +362,14 @@ func (a *app) newSettingsWindow() {
 		Width: 620, Height: 620, MinWidth: 560, MinHeight: 420,
 		Hidden: true, Content: ui.View(a.settingsView),
 	})
-	// Closing the window hides it, so that the settings open again.
+	// Closing the window hides it, so that the settings open again. Not as
+	// the app quits: quitting closes every window, and a window that will not
+	// close keeps the app from quitting, which made ⌘Q and the menu's Quit
+	// do nothing.
 	w.OnClose(func(e *mygo.CloseEvent) {
+		if a.quitting {
+			return
+		}
 		e.PreventDefault()
 		a.closeSettings()
 	})

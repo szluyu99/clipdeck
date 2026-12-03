@@ -41,6 +41,7 @@ type app struct {
 	ensureVisible bool
 	rowCut        bool                  // the row being built cut its text short
 	cutRows       map[string]bool       // the rows a frame cut short at their end, by copy: the next frame marks them
+	quitting      bool                  // the app is quitting: the settings' window closes rather than hides
 	header        [2]string             // the tabs, as they are said
 	labels        labels                // the words of the panel, said once per language
 	rowShapes     []rowShape            // what each row draws, and what a search marks in it
@@ -222,6 +223,10 @@ func main() {
 			}
 		}
 	})
+	// The windows close as the app quits, the settings' too, which otherwise
+	// only hides; a quit another listener cancels leaves them as they were.
+	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) { a.quitting = true })
+	mygo.App.OnQuitCanceled(func() { a.quitting = false })
 	mygo.App.OnWillQuit(func(_ *mygo.QuitEvent) {
 		if a.offClipboard != nil {
 			a.offClipboard()
