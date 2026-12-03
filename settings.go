@@ -35,7 +35,7 @@ func (a *app) settingsChanged() {
 // and leaves the window open, as it cancels rather than closes; anywhere else
 // it closes the settings, as does ⌘W.
 func (a *app) settingsEscape(c *ui.Context) {
-	if a.recording {
+	if a.recording || a.recordingSnippets {
 		// The keys of a recording are its own: none of them closes anything.
 		if c.Shortcut(0, ui.KeyEscape) {
 			a.cancelRecording()
@@ -51,7 +51,7 @@ func (a *app) settingsEscape(c *ui.Context) {
 // closeSettings hides the settings window, the recording going with it, and
 // brings the panel back where it was, which is where the user goes next.
 func (a *app) closeSettings() {
-	a.recording = false
+	a.recording, a.recordingSnippets = false, false
 	a.confirmClear = false
 	a.keysBack = time.Now().Add(keysQuiet)
 	if a.settingsHide != nil {
@@ -115,6 +115,7 @@ func (a *app) settingsView(c *ui.Context) {
 			section(locales.SectionGeneral(), func() {
 				item(locales.RowLanguage(), locales.DetailLanguage(), func() { a.languageControl(c) })
 				item(locales.RowHotkey(), a.hotkeyDetail(), func() { a.hotkeyControl(c) })
+				item(locales.RowSnippetsHotkey(), a.slotDetail(slotSnippets), func() { a.slotControl(c, slotSnippets) })
 				if a.win != nil {
 					item(locales.RowLaunch(), locales.DetailLaunch(), func() {
 						on := mygo.App.OpenAtLogin()

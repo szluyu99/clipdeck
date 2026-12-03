@@ -60,6 +60,7 @@ type settings struct {
 	Zoom           float32 `json:"zoom,omitempty"`
 	HideTitle      bool    `json:"hide_title,omitempty"`
 	RowLines       int     `json:"row_lines,omitempty"`
+	SnippetsHotkey string  `json:"snippets_hotkey,omitempty"`
 }
 
 const (
@@ -91,6 +92,7 @@ func (s Store) settings() settings {
 		Zoom:           s.Zoom,
 		HideTitle:      s.HideTitle,
 		RowLines:       s.RowLines,
+		SnippetsHotkey: s.SnippetsHotkey,
 	}
 }
 
@@ -117,6 +119,7 @@ func (s Store) withSettings(c settings) Store {
 	s.Zoom = c.Zoom
 	s.HideTitle = c.HideTitle
 	s.RowLines = c.RowLines
+	s.SnippetsHotkey = c.SnippetsHotkey
 	return s
 }
 
@@ -280,10 +283,15 @@ func (a *app) importBackup() {
 		a.invalidate()
 		return
 	}
+	beforePanel, beforeSnippets := a.store.hotkey(), a.store.SnippetsHotkey
 	added := mergeBackup(&a.store, b, time.Now(), func(data []byte) (string, bool) {
 		name, _, _, ok := a.saveImage(data)
 		return name, ok
 	})
+	// The backup's keys are the app's now: the system is told, since the
+	// settings came in with them and a change made through the settings
+	// registers as it saves.
+	a.resyncHotkeys(beforePanel, beforeSnippets)
 	a.save()
 	a.refresh()
 	a.resizePanel()

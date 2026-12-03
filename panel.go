@@ -259,6 +259,12 @@ func (a *app) toggle() {
 		a.hide()
 		return
 	}
+	// With a hotkey of their own for the snippets, this one is the history's:
+	// each opens its list. Without one, the panel opens where it was left.
+	if a.store.SnippetsHotkey != "" && a.tab != tabHistory {
+		a.tab = tabHistory
+		a.selected = 0
+	}
 	a.show()
 	if !a.win.IsVisible() {
 		log.Printf("toggle: the panel did not show")

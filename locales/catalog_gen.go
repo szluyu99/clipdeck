@@ -2419,3 +2419,73 @@ func DetailRowLines() string { return In(i18n.Locale()).DetailRowLines() }
 func (msgs Messages) DetailRowLines() string {
 	return Catalog.Format(msgs.locale, "detailRowLines", nil)
 }
+
+// RowSnippetsHotkey says "片段快捷键"
+// in the language the app shows.
+//
+// The setting for the keys that open the panel on the snippets.
+func RowSnippetsHotkey() string { return In(i18n.Locale()).RowSnippetsHotkey() }
+
+// RowSnippetsHotkey says "片段快捷键"
+// in the language of msgs.
+//
+// The setting for the keys that open the panel on the snippets.
+func (msgs Messages) RowSnippetsHotkey() string {
+	return Catalog.Format(msgs.locale, "rowSnippetsHotkey", nil)
+}
+
+// HotkeySnippetsReady says "直接打开片段，不设置则用 Tab 切换"
+// in the language the app shows.
+//
+// What the snippets shortcut does.
+func HotkeySnippetsReady() string { return In(i18n.Locale()).HotkeySnippetsReady() }
+
+// HotkeySnippetsReady says "直接打开片段，不设置则用 Tab 切换"
+// in the language of msgs.
+//
+// What the snippets shortcut does.
+func (msgs Messages) HotkeySnippetsReady() string {
+	return Catalog.Format(msgs.locale, "hotkeySnippetsReady", nil)
+}
+
+// HotkeyNone says "未设置"
+// in the language the app shows.
+//
+// A shortcut that is not set.
+func HotkeyNone() string { return In(i18n.Locale()).HotkeyNone() }
+
+// HotkeyNone says "未设置"
+// in the language of msgs.
+//
+// A shortcut that is not set.
+func (msgs Messages) HotkeyNone() string {
+	return Catalog.Format(msgs.locale, "hotkeyNone", nil)
+}
+
+// HotkeyClear says "清除"
+// in the language the app shows.
+//
+// The button that takes a shortcut away.
+func HotkeyClear() string { return In(i18n.Locale()).HotkeyClear() }
+
+// HotkeyClear says "清除"
+// in the language of msgs.
+//
+// The button that takes a shortcut away.
+func (msgs Messages) HotkeyClear() string {
+	return Catalog.Format(msgs.locale, "hotkeyClear", nil)
+}
+
+// HotkeyTaken says "已用于另一个快捷键"
+// in the language the app shows.
+//
+// Why a shortcut was refused: the other one has these keys.
+func HotkeyTaken() string { return In(i18n.Locale()).HotkeyTaken() }
+
+// HotkeyTaken says "已用于另一个快捷键"
+// in the language of msgs.
+//
+// Why a shortcut was refused: the other one has these keys.
+func (msgs Messages) HotkeyTaken() string {
+	return Catalog.Format(msgs.locale, "hotkeyTaken", nil)
+}

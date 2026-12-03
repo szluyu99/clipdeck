@@ -169,5 +169,10 @@
   "newSnippet": "New snippet",
   "created": "Snippet added",
   "rowRowLines": "Lines per row",
-  "detailRowLines": "Copies this short show whole, with no preview"
+  "detailRowLines": "Copies this short show whole, with no preview",
+  "rowSnippetsHotkey": "Snippets shortcut",
+  "hotkeySnippetsReady": "Opens the snippets directly; without it, Tab switches",
+  "hotkeyNone": "None",
+  "hotkeyClear": "Clear",
+  "hotkeyTaken": "Already used by the other shortcut"
 }

@@ -45,6 +45,9 @@ type Store struct {
 	// Hotkey shows and hides the panel, as GlobalShortcut takes it;
 	// empty: defaultHotkey.
 	Hotkey string `json:"hotkey,omitempty"`
+	// SnippetsHotkey shows the panel on the snippets; empty: none, so that the
+	// app takes no keys the user did not give it.
+	SnippetsHotkey string `json:"snippets_hotkey,omitempty"`
 	// MaxHistory is how many copies the history keeps; 0: defaultMaxHistory.
 	MaxHistory int `json:"max_history,omitempty"`
 	// KeepDays is how long a copy is kept, in days; 0 keeps them all. Both

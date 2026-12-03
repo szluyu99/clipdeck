@@ -79,19 +79,21 @@ type app struct {
 	editFocus     bool // the editor's body takes the keys as it opens
 
 	// The windows and the tray.
-	win           *mygo.Window
-	settingsWin   *mygo.Window
-	tray          *mygo.Tray
-	winWidth      int // the size the panel was last given by the app
-	winHeight     int
-	panelWasUp    bool      // the panel was up before the settings took the screen
-	recording     bool      // the settings wait for a new hotkey
-	hotkeyErr     string    // why the last hotkey did not register
-	keysBack      time.Time // when the keys may be asked for again
-	languagesOnce sync.Once
-	languageTags  []string // the tags of the settings' languages, "" for the system's
-	languageNames []string // their names, in themselves
-	chosen        string   // the tag the user chose
+	win               *mygo.Window
+	settingsWin       *mygo.Window
+	tray              *mygo.Tray
+	winWidth          int // the size the panel was last given by the app
+	winHeight         int
+	panelWasUp        bool      // the panel was up before the settings took the screen
+	recording         bool      // the settings wait for a new hotkey
+	hotkeyErr         string    // why the last hotkey did not register
+	recordingSnippets bool      // the settings wait for a new snippets hotkey
+	snippetsHotkeyErr string    // why the snippets hotkey did not register
+	keysBack          time.Time // when the keys may be asked for again
+	languagesOnce     sync.Once
+	languageTags      []string // the tags of the settings' languages, "" for the system's
+	languageNames     []string // their names, in themselves
+	chosen            string   // the tag the user chose
 
 	// Said to the user.
 	notice   string // the line under the list, empty for none
@@ -212,6 +214,12 @@ func main() {
 			// settings offer to try again, and the menu bar opens the panel.
 			a.hotkeyErr = e.Error()
 			log.Printf("hotkey: %v", e)
+		}
+		if acc := a.store.SnippetsHotkey; acc != "" {
+			if e := mygo.GlobalShortcut.Register(acc, a.toggleSnippets); e != nil {
+				a.snippetsHotkeyErr = e.Error()
+				log.Printf("snippets hotkey: %v", e)
+			}
 		}
 	})
 	mygo.App.OnWillQuit(func(_ *mygo.QuitEvent) {

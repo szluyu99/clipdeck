@@ -187,22 +187,46 @@ func storedHotkey(acc string) string {
 }
 
 // registered reports whether the system has the app's shortcut now.
-func (a *app) registered() bool {
-	if a.win == nil {
+func (a *app) registered() bool { return a.slotRegistered(slotPanel) }
+
+// slotRegistered reports whether the system has the slot's keys now; a slot
+// with no keys has nothing to have.
+func (a *app) slotRegistered(s hotkeySlot) bool {
+	acc := s.get(a.store)
+	if a.win == nil || acc == "" {
 		return true // under go test there is no system to ask
 	}
-	return mygo.GlobalShortcut.IsRegistered(a.store.hotkey())
+	return mygo.GlobalShortcut.IsRegistered(acc)
+}
+
+// recordingOf and errOf are the state of a slot's row in the settings.
+func (a *app) recordingOf(s hotkeySlot) *bool {
+	if s == slotSnippets {
+		return &a.recordingSnippets
+	}
+	return &a.recording
+}
+
+func (a *app) errOf(s hotkeySlot) *string {
+	if s == slotSnippets {
+		return &a.snippetsHotkeyErr
+	}
+	return &a.hotkeyErr
 }
 
 // hotkeyDetail explains the hotkey row of the settings.
-func (a *app) hotkeyDetail() string {
+func (a *app) hotkeyDetail() string { return a.slotDetail(slotPanel) }
+
+func (a *app) slotDetail(s hotkeySlot) string {
 	switch {
-	case a.recording:
+	case *a.recordingOf(s):
 		return locales.HotkeyRecording()
-	case a.hotkeyErr != "":
-		return locales.HotkeyRefused(a.hotkeyErr)
-	case !a.registered():
+	case *a.errOf(s) != "":
+		return locales.HotkeyRefused(*a.errOf(s))
+	case !a.slotRegistered(s):
 		return locales.HotkeyMissing()
+	case s == slotSnippets:
+		return locales.HotkeySnippetsReady()
 	}
 	return locales.HotkeyReady()
 }
@@ -210,17 +234,28 @@ func (a *app) hotkeyDetail() string {
 // hotkeyControl shows the hotkey, a box that takes the next key pressed
 // with a modifier as the new one once clicked, and the buttons that take the
 // default back or try again.
-func (a *app) hotkeyControl(c *ui.Context) {
+func (a *app) hotkeyControl(c *ui.Context) { a.slotControl(c, slotPanel) }
+
+func (a *app) slotControl(c *ui.Context, s hotkeySlot) {
 	t := c.Theme()
-	label := hotkeyText(a.store.hotkey())
+	recording := a.recordingOf(s)
+	acc := s.get(a.store)
+	label := hotkeyText(acc)
+	if acc == "" {
+		label = locales.HotkeyNone()
+	}
 	border := t.Border
-	if a.recording {
+	if *recording {
 		label, border = locales.HotkeyWaiting(), t.Accent
 	}
+	name := locales.RowHotkey()
+	if s == slotSnippets {
+		name = locales.RowSnippetsHotkey()
+	}
 	box := ui.Box(c).Height(26).MinWidth(120).Padding(0, 10).Center().Radius(6).
-		Background(t.Background).Border(1, border).Focusable().Label(locales.RowHotkey()).
+		Background(t.Background).Border(1, border).Focusable().Label(name).
 		HandleInput(func(ev ui.InputEvent) bool {
-			if !a.recording || ev.Kind != ui.InputKeyDown {
+			if !*recording || ev.Kind != ui.InputKeyDown {
 				return false
 			}
 			if ev.Key == ui.KeyEscape && ev.Mods == 0 {
@@ -231,54 +266,157 @@ func (a *app) hotkeyControl(c *ui.Context) {
 			if !ok {
 				return true // a modifier alone, or a key that needs one: wait for more
 			}
-			a.recording = false
-			a.applyHotkey(acc)
+			*recording = false
+			a.applySlotHotkey(s, acc)
 			return true
 		})
 	box.Children(func() { ui.Text(c, label).FontSize(13) })
 	if box.Clicked() {
-		a.recording = true
+		a.cancelRecording()
+		*recording = true
 		box.Focus()
 	}
-	if a.recording && !box.Focused() && !box.Clicked() {
+	if *recording && !box.Focused() && !box.Clicked() {
 		box.Focus()
 	}
-	if !a.registered() || a.hotkeyErr != "" {
+	if !a.slotRegistered(s) || *a.errOf(s) != "" {
 		if ui.Button(c, locales.Retry()).MinWidth(60).Shrink(0).Clicked() {
-			a.recording = false
-			a.applyHotkey(a.store.hotkey())
+			*recording = false
+			a.applySlotHotkey(s, acc)
 		}
 		return
 	}
-	if a.store.Hotkey != "" {
+	switch {
+	case s == slotPanel && a.store.Hotkey != "":
 		if ui.Button(c, locales.RestoreDefault()).MinWidth(88).Shrink(0).Clicked() {
-			a.recording = false
-			a.applyHotkey(defaultHotkey)
+			*recording = false
+			a.applySlotHotkey(s, defaultHotkey)
+		}
+	case s == slotSnippets && acc != "":
+		if ui.Button(c, locales.HotkeyClear()).MinWidth(60).Shrink(0).Clicked() {
+			*recording = false
+			a.applySlotHotkey(s, "")
 		}
 	}
 }
 
-// cancelRecording stops the settings waiting for a key, the shortcut in
-// place staying as it is.
+// cancelRecording stops the settings waiting for a key, the shortcuts in
+// place staying as they are.
 func (a *app) cancelRecording() {
-	a.recording = false
+	a.recording, a.recordingSnippets = false, false
 	a.invalidate()
 }
 
 // applyHotkey takes acc as the hotkey, if the system lets ClipDeck have it.
 // The one in place stays as it is when it does not.
-func (a *app) applyHotkey(acc string) {
-	a.hotkeyErr = ""
+func (a *app) applyHotkey(acc string) { a.applySlotHotkey(slotPanel, acc) }
+
+func (a *app) applySlotHotkey(s hotkeySlot, acc string) {
+	errp := a.errOf(s)
+	*errp = ""
+	other := hotkeySlot(1 - int(s))
+	if acc != "" && normAccel(acc) == normAccel(other.get(a.store)) {
+		// One set of keys does one thing.
+		*errp = locales.HotkeyTaken()
+		a.invalidate()
+		return
+	}
 	if a.win != nil {
-		if err := a.setHotkey(acc); err != nil {
-			a.hotkeyErr = err.Error()
+		if err := a.setSlotHotkey(s, acc); err != nil {
+			*errp = err.Error()
 			log.Printf("hotkey %s: %v", acc, err)
 			a.invalidate()
 			return
 		}
 	} else {
 		// Under go test there is no system to ask.
-		a.store.Hotkey = storedHotkey(acc)
+		s.set(&a.store, storedHotkey(acc))
 	}
 	a.settingsChanged()
+}
+
+// A hotkeySlot is one of the app's hotkeys: showing the panel on the history,
+// which it always has, or on the snippets, which it has once the user gives
+// it one.
+type hotkeySlot int
+
+const (
+	slotPanel hotkeySlot = iota
+	slotSnippets
+)
+
+// get is the slot's keys, as GlobalShortcut takes them; "" for none.
+func (s hotkeySlot) get(st Store) string {
+	if s == slotSnippets {
+		return st.SnippetsHotkey
+	}
+	return st.hotkey()
+}
+
+// set stores the slot's keys, as storedHotkey writes them.
+func (s hotkeySlot) set(st *Store, acc string) {
+	if s == slotSnippets {
+		st.SnippetsHotkey = acc
+		return
+	}
+	st.Hotkey = acc
+}
+
+// run is what the slot's keys do.
+func (s hotkeySlot) run(a *app) func() {
+	if s == slotSnippets {
+		return a.toggleSnippets
+	}
+	return a.toggle
+}
+
+// toggleSnippets shows the panel on the snippets, or puts it away when it shows
+// them already; on the history it turns to the snippets.
+func (a *app) toggleSnippets() {
+	a.ensurePanel()
+	if a.win == nil {
+		return
+	}
+	if a.win.IsVisible() {
+		if a.tab == tabSnippets {
+			a.hide()
+		} else {
+			a.switchTab(tabSnippets)
+		}
+		return
+	}
+	if a.tab != tabSnippets {
+		a.tab = tabSnippets
+		a.selected = 0
+	}
+	a.show()
+}
+
+// resyncHotkeys has the system take the store's keys after a change to them
+// that did not run through applySlotHotkey — a backup's settings — letting go
+// of the old ones. A refusal is said in the row that usually explains the
+// keys, not an error of its own.
+func (a *app) resyncHotkeys(beforePanel, beforeSnippets string) {
+	if a.win == nil {
+		return // under go test there is no system to tell
+	}
+	for _, c := range []struct {
+		slot hotkeySlot
+		old  string
+	}{{slotPanel, beforePanel}, {slotSnippets, beforeSnippets}} {
+		now := c.slot.get(a.store)
+		if normAccel(now) == normAccel(c.old) {
+			continue
+		}
+		if c.old != "" {
+			mygo.GlobalShortcut.Unregister(c.old)
+		}
+		if now == "" {
+			continue
+		}
+		if err := mygo.GlobalShortcut.Register(now, c.slot.run(a)); err != nil {
+			*a.errOf(c.slot) = err.Error()
+			log.Printf("import hotkey %s: %v", now, err)
+		}
+	}
 }

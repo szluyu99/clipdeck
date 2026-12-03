@@ -848,5 +848,25 @@
   "detailRowLines": "不超过这些行的内容直接显示，不弹预览",
   "@detailRowLines": {
     "description": "What the lines-per-row setting does."
+  },
+  "rowSnippetsHotkey": "片段快捷键",
+  "@rowSnippetsHotkey": {
+    "description": "The setting for the keys that open the panel on the snippets."
+  },
+  "hotkeySnippetsReady": "直接打开片段，不设置则用 Tab 切换",
+  "@hotkeySnippetsReady": {
+    "description": "What the snippets shortcut does."
+  },
+  "hotkeyNone": "未设置",
+  "@hotkeyNone": {
+    "description": "A shortcut that is not set."
+  },
+  "hotkeyClear": "清除",
+  "@hotkeyClear": {
+    "description": "The button that takes a shortcut away."
+  },
+  "hotkeyTaken": "已用于另一个快捷键",
+  "@hotkeyTaken": {
+    "description": "Why a shortcut was refused: the other one has these keys."
   }
 }

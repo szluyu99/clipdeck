@@ -10,25 +10,41 @@ import (
 // place. The new ones are asked for first, so that a refusal leaves the old
 // ones working, and keys the app already holds under another name are not
 // asked for twice, which the system refuses.
-func (a *app) setHotkey(acc string) error {
-	old := a.store.hotkey()
-	if !mygo.GlobalShortcut.IsRegistered(acc) {
-		if err := mygo.GlobalShortcut.Register(acc, a.toggle); err != nil {
+func (a *app) setHotkey(acc string) error { return a.setSlotHotkey(slotPanel, acc) }
+
+// setSlotHotkey has the system give acc to a hotkey of the app, the one it had
+// before let go; acc empty lets the hotkey go and takes none. The one in place
+// stays when the system does not let the app have acc.
+func (a *app) setSlotHotkey(s hotkeySlot, acc string) error {
+	old := s.get(a.store)
+	run := s.run(a)
+	if acc != "" && !mygo.GlobalShortcut.IsRegistered(acc) {
+		if err := mygo.GlobalShortcut.Register(acc, run); err != nil {
 			// A registration of ours may still hold the keys under a name of
-			// its own: take everything away and ask once more.
+			// its own: take everything away and ask once more, then put the
+			// other slot's keys, and this one's old ones on a refusal, back.
 			mygo.GlobalShortcut.UnregisterAll()
-			if again := mygo.GlobalShortcut.Register(acc, a.toggle); again != nil {
-				if e := mygo.GlobalShortcut.Register(old, a.toggle); e != nil {
-					log.Printf("hotkey %s: %v", old, e)
+			again := mygo.GlobalShortcut.Register(acc, run)
+			other := hotkeySlot(1 - int(s))
+			if o := other.get(a.store); o != "" {
+				if e := mygo.GlobalShortcut.Register(o, other.run(a)); e != nil {
+					log.Printf("hotkey %s: %v", o, e)
+				}
+			}
+			if again != nil {
+				if old != "" {
+					if e := mygo.GlobalShortcut.Register(old, run); e != nil {
+						log.Printf("hotkey %s: %v", old, e)
+					}
 				}
 				return again
 			}
 		}
 	}
-	if normAccel(acc) != normAccel(old) {
+	if old != "" && normAccel(acc) != normAccel(old) {
 		mygo.GlobalShortcut.Unregister(old)
 	}
-	a.store.Hotkey = storedHotkey(acc)
+	s.set(&a.store, storedHotkey(acc))
 	return nil
 }
 

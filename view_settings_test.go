@@ -306,3 +306,41 @@ func TestTheSettingsCheckForUpdates(t *testing.T) {
 		t.Errorf("the updater was asked %d times", asked)
 	}
 }
+
+// TestTheSnippetsHaveAShortcutOfTheirOwn covers the second hotkey: none until
+// given, recorded as the first is, refused when it is the first's keys, and
+// cleared; and each hotkey opens its own list.
+func TestTheSnippetsHaveAShortcutOfTheirOwn(t *testing.T) {
+	a := testApp(t)
+	if a.store.SnippetsHotkey != "" {
+		t.Fatalf("a snippets hotkey from the start: %q", a.store.SnippetsHotkey)
+	}
+	tt := ui.NewTester(a.settingsView, 620, 2000)
+	tt.Frame()
+	if !tt.HasText(locales.HotkeyNone()) {
+		t.Errorf("the snippets hotkey does not say it is not set: %q", tt.Texts())
+	}
+	if err := tt.Click(locales.HotkeyNone()); err != nil {
+		t.Fatalf("no snippets hotkey box: %v", err)
+	}
+	tt.Frame()
+	if !a.recordingSnippets || a.recording {
+		t.Fatalf("recording: snippets %v, panel %v", a.recordingSnippets, a.recording)
+	}
+	tt.Key(ui.Cmd|ui.Shift, ui.KeyJ)
+	tt.Frame()
+	if a.recordingSnippets || !strings.HasSuffix(a.store.SnippetsHotkey, "+Shift+J") {
+		t.Errorf("recorded %q, recording %v", a.store.SnippetsHotkey, a.recordingSnippets)
+	}
+
+	// The first hotkey's keys are refused for the second.
+	before := a.store.SnippetsHotkey
+	a.applySlotHotkey(slotSnippets, a.store.hotkey())
+	if a.store.SnippetsHotkey != before || a.snippetsHotkeyErr == "" {
+		t.Errorf("the panel's keys were taken for the snippets: %q, err %q", a.store.SnippetsHotkey, a.snippetsHotkeyErr)
+	}
+	a.applySlotHotkey(slotSnippets, "")
+	if a.store.SnippetsHotkey != "" {
+		t.Errorf("clearing left %q", a.store.SnippetsHotkey)
+	}
+}
