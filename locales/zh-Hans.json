@@ -82,7 +82,7 @@
   "@hintCopy": {
     "description": "The footer, while Enter copies."
   },
-  "hintHistoryKeys": " · ⌘S 收藏 · ⌘P 置顶 · ⌘D 删除",
+  "hintHistoryKeys": " · ⌘S 收藏 · ⌘P 置顶 · ⌘O 打开链接 · ⌘D 删除",
   "@hintHistoryKeys": {
     "description": "The rest of the footer, on the history."
   },
@@ -775,5 +775,9 @@
   "maxTextNone": "不限",
   "@maxTextNone": {
     "description": "No limit on a copy's length."
+  },
+  "openLink": "在浏览器打开（⌘O）",
+  "@openLink": {
+    "description": "The action that opens a copy that is a link in the browser, with its shortcut."
   }
 }

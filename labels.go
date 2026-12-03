@@ -24,6 +24,7 @@ type labels struct {
 	fieldTitle, fieldBody                   string
 	filterHint                              string
 	fromApp                                 string
+	openLink                                string
 }
 
 // said returns the words of the panel in the language it shows, saying them
@@ -64,6 +65,7 @@ func (a *app) said(c *ui.Context) *labels {
 		fieldBody:     locales.FieldBody(),
 		filterHint:    locales.FilterHint(),
 		fromApp:       locales.From("%s"),
+		openLink:      locales.OpenLink(),
 	}
 	return &a.labels
 }

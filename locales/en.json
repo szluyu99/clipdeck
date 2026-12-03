@@ -16,7 +16,7 @@
   "openSettings": "Settings (⌘,)",
   "hintPaste": "⏎ Paste · ⌘⏎ Copy only",
   "hintCopy": "⏎ Copy · ⌘⏎ Copy and paste",
-  "hintHistoryKeys": " · ⌘S Keep · ⌘P Pin · ⌘D Delete",
+  "hintHistoryKeys": " · ⌘S Keep · ⌘P Pin · ⌘O Open link · ⌘D Delete",
   "hintSnippetKeys": " · ⌘E Edit · ⌘[ ⌘] Reorder · ⌘D Delete",
   "emptyMatch": "Nothing matches",
   "emptySnippets": "No snippets yet: choose one in the history and press ⌘S",
@@ -151,5 +151,6 @@
   "detailMaxText": "Longer texts are not recorded, so a log copied by mistake does not fill the history",
   "maxText100K": "100,000 characters",
   "maxText1M": "1,000,000 characters",
-  "maxTextNone": "No limit"
+  "maxTextNone": "No limit",
+  "openLink": "Open in the browser (⌘O)"
 }

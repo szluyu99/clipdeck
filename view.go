@@ -77,6 +77,10 @@ func (a *app) view(c *ui.Context) {
 	if keys && !editing && c.Shortcut(ui.Cmd, ui.KeyD) {
 		a.removeSelected()
 	}
+	// ⌘O opens the chosen copy in the browser, when it is a link.
+	if keys && !editing && c.Shortcut(ui.Cmd, ui.KeyO) {
+		a.later(a.openLink)
+	}
 	if keys && !editing && c.Shortcut(ui.Cmd, ui.KeyP) && a.selected >= 0 && a.selected < len(a.rows) {
 		a.togglePin(a.rows[a.selected].ID)
 	}
@@ -251,6 +255,10 @@ func (a *app) view(c *ui.Context) {
 					}
 					// The chosen row shows what can be done to it, in the place
 					// of its details.
+					// A copy that is a link can be opened, where the copy is.
+					if chosen && linkOf(x) != "" {
+						a.rowAction(c, linkIcon, said.openLink, t.Accent, t.TextMuted, func() { a.later(func() { a.selectID(id); a.openLink() }) })
+					}
 					if chosen && a.tab == tabHistory {
 						pinLabel, pinTint := said.pinRow, t.TextMuted
 						if x.Pinned {
@@ -397,6 +405,8 @@ var digitKeys = []ui.Key{ui.Key1, ui.Key2, ui.Key3, ui.Key4, ui.Key5, ui.Key6, u
 const actionsWidth = 4*24 + 3*2
 
 var penIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`))
+
+var linkIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>`))
 
 var pinIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.8V4h6v6.8l3 3.2v2H6v-2Z"/></svg>`))
 

@@ -258,13 +258,13 @@ func (msgs Messages) HintCopy() string {
 	return Catalog.Format(msgs.locale, "hintCopy", nil)
 }
 
-// HintHistoryKeys says " · ⌘S 收藏 · ⌘P 置顶 · ⌘D 删除"
+// HintHistoryKeys says " · ⌘S 收藏 · ⌘P 置顶 · ⌘O 打开链接 · ⌘D 删除"
 // in the language the app shows.
 //
 // The rest of the footer, on the history.
 func HintHistoryKeys() string { return In(i18n.Locale()).HintHistoryKeys() }
 
-// HintHistoryKeys says " · ⌘S 收藏 · ⌘P 置顶 · ⌘D 删除"
+// HintHistoryKeys says " · ⌘S 收藏 · ⌘P 置顶 · ⌘O 打开链接 · ⌘D 删除"
 // in the language of msgs.
 //
 // The rest of the footer, on the history.
@@ -2160,4 +2160,20 @@ func MaxTextNone() string { return In(i18n.Locale()).MaxTextNone() }
 // No limit on a copy's length.
 func (msgs Messages) MaxTextNone() string {
 	return Catalog.Format(msgs.locale, "maxTextNone", nil)
+}
+
+// OpenLink says "在浏览器打开（⌘O）"
+// in the language the app shows.
+//
+// The action that opens a copy that is a link in the browser, with its
+// shortcut.
+func OpenLink() string { return In(i18n.Locale()).OpenLink() }
+
+// OpenLink says "在浏览器打开（⌘O）"
+// in the language of msgs.
+//
+// The action that opens a copy that is a link in the browser, with its
+// shortcut.
+func (msgs Messages) OpenLink() string {
+	return Catalog.Format(msgs.locale, "openLink", nil)
 }
