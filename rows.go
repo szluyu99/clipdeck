@@ -73,13 +73,12 @@ func (a *app) refresh() {
 	}
 }
 
-// makeRowTexts folds the line of each row, and counts its lines, once.
+// makeRowTexts makes what each row draws of its copy, and says its age, once
+// for the rows, rather than in every frame.
 func (a *app) makeRowTexts() {
-	if cap(a.rowTexts) < len(a.rows) {
-		a.rowTexts = make([]string, len(a.rows))
+	if cap(a.rowAges) < len(a.rows) {
 		a.rowAges = make([]string, len(a.rows))
 	} else {
-		a.rowTexts = a.rowTexts[:len(a.rows)]
 		a.rowAges = a.rowAges[:len(a.rows)]
 	}
 	if cap(a.rowShapes) < len(a.rows) {
@@ -91,7 +90,6 @@ func (a *app) makeRowTexts() {
 	// found by.
 	q := oneSpace(strings.ToLower(a.query))
 	for i, x := range a.rows {
-		a.rowTexts[i] = rowLine(x.Body)
 		a.rowShapes[i] = shapeFor(x, q, a.tab == tabSnippets)
 	}
 	a.agesAt = time.Now()
@@ -108,9 +106,6 @@ func (a *app) makeRowAges() {
 		a.rowAges[i] = a.ago(time.Since(x.Updated))
 	}
 }
-
-// rowText is the one line row i shows of its copy.
-func (a *app) rowText(i int) string { return a.rowTexts[i] }
 
 // rowAge says how old row i is.
 func (a *app) rowAge(i int) string {

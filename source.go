@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os/exec"
 	"strings"
-	"sync"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -121,8 +120,6 @@ func (a *app) sourceIcon(s Source) *ui.Bitmap {
 // sourceIconPx is how large the application icons are drawn, in pixels: the
 // rows show them small, and a big one is memory the panel does not need.
 const sourceIconPx = 32
-
-var _ sync.Once
 
 // sourceOf is the application this copy came from, unless the settings say not
 // to keep it.
