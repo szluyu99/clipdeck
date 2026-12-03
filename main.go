@@ -110,6 +110,8 @@ type app struct {
 	dockPolicy   func(show bool)          // shows or hides the Dock icon; nil is mygo's
 	openURL      func(url string) error   // opens a link in the browser; nil is mygo's
 	checkUpdates func()                   // asks for a newer release; nil is the updater's
+	undo         *undoable                // the row the last delete took, while it can come back
+	toasts       []toastMsg               // what the next frame says, beneath the rows
 	inlineThumbs bool                     // make the small copies of pictures as they are copied
 	offClipboard func()                   // stops hearing the clipboard
 }

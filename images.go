@@ -98,6 +98,10 @@ func (a *app) makeThumb(name string, data []byte) {
 // pruneImages deletes the picture files nothing refers to any more.
 func (a *app) pruneImages() {
 	used := usedImages(a.store)
+	// A row the last delete took can come back with its picture.
+	if a.undo != nil && a.undo.x.Image != "" {
+		used[a.undo.x.Image] = true
+	}
 	dir := filepath.Join(filepath.Dir(a.path), "images")
 	entries, _ := os.ReadDir(dir)
 	for _, e := range entries {

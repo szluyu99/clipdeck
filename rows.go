@@ -136,9 +136,11 @@ func (a *app) keepSelected() {
 	if a.tab != tabHistory || a.selected < 0 || a.selected >= len(a.rows) {
 		return
 	}
-	// The count on the snippets tab says it was kept: no notice is needed.
 	if keepItem(&a.store, a.rows[a.selected], time.Now()) {
 		a.save()
+		a.toast(locales.Kept())
+	} else {
+		a.toast(locales.KeptAlready())
 	}
 	if a.ctx != nil {
 		a.ctx.Invalidate()
@@ -155,12 +157,27 @@ func (a *app) removeSelected() {
 
 // remove deletes item id from the list showing, the choice staying in place.
 func (a *app) remove(id string) {
+	list := &a.store.History
 	if a.tab == tabSnippets {
-		a.store.Snippets = removeID(a.store.Snippets, id)
-	} else {
-		a.store.History = removeID(a.store.History, id)
+		list = &a.store.Snippets
 	}
+	at := -1
+	for i, x := range *list {
+		if x.ID == id {
+			at = i
+			break
+		}
+	}
+	if at < 0 {
+		return
+	}
+	gone := (*list)[at]
+	*list = removeID(*list, id)
 	a.save()
+	// The picture's file stays while the undo can bring the row back: the
+	// pruning spares it, and the next delete, which takes the undo's place,
+	// lets the one before go.
+	a.undo = &undoable{x: gone, at: at, tab: a.tab}
 	a.pruneImages()
 	a.hideCard()
 	a.lastHoverID = ""
@@ -169,10 +186,48 @@ func (a *app) remove(id string) {
 		a.selected = len(a.rows) - 1
 	}
 	a.resizePanel()
+	a.toastUndo(locales.Deleted())
 	a.invalidate()
 }
 
-// togglePin pins history item id to the top, or unpins it.
+// undoable is the row a delete took, and where it was, for as long as it can
+// be put back.
+type undoable struct {
+	x   Snippet
+	at  int
+	tab int
+}
+
+// undoRemove puts back the row the last delete took, where it was, and chooses
+// it.
+func (a *app) undoRemove() {
+	u := a.undo
+	if u == nil {
+		return
+	}
+	a.undo = nil
+	list := &a.store.History
+	if u.tab == tabSnippets {
+		list = &a.store.Snippets
+	}
+	for _, x := range *list {
+		if x.ID == u.x.ID {
+			return // back already
+		}
+	}
+	at := min(u.at, len(*list))
+	*list = append((*list)[:at:at], append([]Snippet{u.x}, (*list)[at:]...)...)
+	a.save()
+	if a.tab != u.tab {
+		a.switchTab(u.tab)
+	}
+	a.refresh()
+	a.selectID(u.x.ID)
+	a.ensureVisible = true
+	a.resizePanel()
+	a.invalidate()
+}
+
 func (a *app) togglePin(id string) {
 	if a.tab != tabHistory {
 		return
@@ -180,6 +235,11 @@ func (a *app) togglePin(id string) {
 	for i := range a.store.History {
 		if a.store.History[i].ID == id {
 			a.store.History[i].Pinned = !a.store.History[i].Pinned
+			if a.store.History[i].Pinned {
+				a.toast(locales.PinnedNow())
+			} else {
+				a.toast(locales.Unpinned())
+			}
 		}
 	}
 	a.save()

@@ -822,5 +822,29 @@
   "checkUpdatesButton": "检查更新",
   "@checkUpdatesButton": {
     "description": "The button that checks for a newer release now."
+  },
+  "deleted": "已删除",
+  "@deleted": {
+    "description": "A toast at the panel's foot after an action."
+  },
+  "undo": "撤销",
+  "@undo": {
+    "description": "A toast at the panel's foot after an action."
+  },
+  "kept": "已收藏到片段",
+  "@kept": {
+    "description": "A toast at the panel's foot after an action."
+  },
+  "keptAlready": "片段里已有",
+  "@keptAlready": {
+    "description": "A toast at the panel's foot after an action."
+  },
+  "pinnedNow": "已置顶",
+  "@pinnedNow": {
+    "description": "A toast at the panel's foot after an action."
+  },
+  "unpinned": "已取消置顶",
+  "@unpinned": {
+    "description": "A toast at the panel's foot after an action."
   }
 }

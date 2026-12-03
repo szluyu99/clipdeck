@@ -229,13 +229,42 @@ func TestTheNumbersShowWhileCmdIsHeld(t *testing.T) {
 	tt.Frame()
 }
 
-func TestKeepingHasNoNotice(t *testing.T) {
+// TestRowActionsSayWhatTheyDid covers the feedback of the row's keys: keeping,
+// pinning and deleting each say so at the panel's foot, and ring when the copy
+// sound is on.
+func TestRowActionsSayWhatTheyDid(t *testing.T) {
 	a := testApp(t)
+	rang := 0
+	a.ringFn = func() { rang++ }
+	a.store.CopySound = true
 	tt := ui.NewTester(a.view, panelWidth, 420)
-	tt.Key(ui.Cmd, ui.KeyS)
 	tt.Frame()
-	if tt.HasText("已收藏到片段") {
-		t.Fatalf("keeping still shows a notice")
+	for _, c := range []struct {
+		key  ui.Key
+		said string
+	}{
+		{ui.KeyS, locales.Kept()},
+		{ui.KeyP, locales.PinnedNow()},
+		{ui.KeyD, locales.Deleted()},
+	} {
+		before := rang
+		tt.Key(ui.Cmd, c.key)
+		tt.Frame()
+		tt.Frame()
+		if !tt.HasText(c.said) {
+			t.Errorf("⌘%v did not say %q: %q", c.key, c.said, tt.Texts())
+		}
+		if rang != before+1 {
+			t.Errorf("⌘%v rang %d times", c.key, rang-before)
+		}
+	}
+	// Silent with the sound off.
+	a.store.CopySound = false
+	before := rang
+	tt.Key(ui.Cmd, ui.KeyP)
+	tt.Frame()
+	if rang != before {
+		t.Error("an action rang with the copy sound off")
 	}
 }
 
@@ -281,6 +310,12 @@ func TestImagesInTheHistory(t *testing.T) {
 	a.switchTab(tabSnippets)
 	a.selectID(a.store.Snippets[1].ID)
 	a.remove(a.store.Snippets[1].ID)
+	// The undo can still bring the row back, picture and all.
+	if _, err := os.Stat(a.imagePath(name)); err != nil {
+		t.Fatalf("the picture went while its row could still come back: %v", err)
+	}
+	// Another delete takes the undo's place, and the picture goes.
+	a.remove(a.store.Snippets[0].ID)
 	if _, err := os.Stat(a.imagePath(name)); err == nil {
 		t.Fatal("a picture nothing refers to was kept")
 	}
@@ -664,5 +699,38 @@ func TestTabSwitchesTheListWithButtonsAbout(t *testing.T) {
 		if a.tab != want {
 			t.Fatalf("Tab %d shows tab %d, want %d", i+1, a.tab, want)
 		}
+	}
+}
+
+// TestADeleteCanBeUndone covers the undo the toast offers after ⌘D: the row
+// comes back where it was, pinned as it was, and chosen; a second undo has
+// nothing to put back.
+func TestADeleteCanBeUndone(t *testing.T) {
+	a := testApp(t)
+	a.store.History[1].Pinned = true
+	a.refresh()
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	id := a.store.History[1].ID
+	a.selectID(id)
+	tt.Key(ui.Cmd, ui.KeyD)
+	tt.Frame()
+	tt.Frame()
+	if len(a.store.History) != 2 {
+		t.Fatalf("⌘D left %d rows", len(a.store.History))
+	}
+	if err := tt.Click(locales.Undo()); err != nil {
+		t.Fatalf("no undo on the toast: %v", err)
+	}
+	tt.Frame()
+	if len(a.store.History) != 3 || a.store.History[1].ID != id || !a.store.History[1].Pinned {
+		t.Fatalf("the undo put back %v", ids(a.store.History))
+	}
+	if a.rows[a.selected].ID != id {
+		t.Errorf("the row put back is not chosen")
+	}
+	a.undoRemove()
+	if len(a.store.History) != 3 {
+		t.Errorf("a second undo changed the history: %v", ids(a.store.History))
 	}
 }

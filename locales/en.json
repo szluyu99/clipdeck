@@ -161,5 +161,11 @@
   "detailKeepSearch": "Reopen with the last search and filters",
   "sectionAbout": "About",
   "rowVersion": "Version",
-  "checkUpdatesButton": "Check"
+  "checkUpdatesButton": "Check",
+  "deleted": "Deleted",
+  "undo": "Undo",
+  "kept": "Kept as a snippet",
+  "keptAlready": "Already a snippet",
+  "pinnedNow": "Pinned",
+  "unpinned": "Unpinned"
 }

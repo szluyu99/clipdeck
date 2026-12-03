@@ -2307,3 +2307,87 @@ func CheckUpdatesButton() string { return In(i18n.Locale()).CheckUpdatesButton()
 func (msgs Messages) CheckUpdatesButton() string {
 	return Catalog.Format(msgs.locale, "checkUpdatesButton", nil)
 }
+
+// Deleted says "已删除"
+// in the language the app shows.
+//
+// A toast at the panel's foot after an action.
+func Deleted() string { return In(i18n.Locale()).Deleted() }
+
+// Deleted says "已删除"
+// in the language of msgs.
+//
+// A toast at the panel's foot after an action.
+func (msgs Messages) Deleted() string {
+	return Catalog.Format(msgs.locale, "deleted", nil)
+}
+
+// Undo says "撤销"
+// in the language the app shows.
+//
+// A toast at the panel's foot after an action.
+func Undo() string { return In(i18n.Locale()).Undo() }
+
+// Undo says "撤销"
+// in the language of msgs.
+//
+// A toast at the panel's foot after an action.
+func (msgs Messages) Undo() string {
+	return Catalog.Format(msgs.locale, "undo", nil)
+}
+
+// Kept says "已收藏到片段"
+// in the language the app shows.
+//
+// A toast at the panel's foot after an action.
+func Kept() string { return In(i18n.Locale()).Kept() }
+
+// Kept says "已收藏到片段"
+// in the language of msgs.
+//
+// A toast at the panel's foot after an action.
+func (msgs Messages) Kept() string {
+	return Catalog.Format(msgs.locale, "kept", nil)
+}
+
+// KeptAlready says "片段里已有"
+// in the language the app shows.
+//
+// A toast at the panel's foot after an action.
+func KeptAlready() string { return In(i18n.Locale()).KeptAlready() }
+
+// KeptAlready says "片段里已有"
+// in the language of msgs.
+//
+// A toast at the panel's foot after an action.
+func (msgs Messages) KeptAlready() string {
+	return Catalog.Format(msgs.locale, "keptAlready", nil)
+}
+
+// PinnedNow says "已置顶"
+// in the language the app shows.
+//
+// A toast at the panel's foot after an action.
+func PinnedNow() string { return In(i18n.Locale()).PinnedNow() }
+
+// PinnedNow says "已置顶"
+// in the language of msgs.
+//
+// A toast at the panel's foot after an action.
+func (msgs Messages) PinnedNow() string {
+	return Catalog.Format(msgs.locale, "pinnedNow", nil)
+}
+
+// Unpinned says "已取消置顶"
+// in the language the app shows.
+//
+// A toast at the panel's foot after an action.
+func Unpinned() string { return In(i18n.Locale()).Unpinned() }
+
+// Unpinned says "已取消置顶"
+// in the language of msgs.
+//
+// A toast at the panel's foot after an action.
+func (msgs Messages) Unpinned() string {
+	return Catalog.Format(msgs.locale, "unpinned", nil)
+}
