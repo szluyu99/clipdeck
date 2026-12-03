@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"strings"
 	"testing"
 	"time"
@@ -96,9 +97,9 @@ func TestTheHeightFollowsWhatTheRowsDraw(t *testing.T) {
 	}
 	// The extra is what the second line of each row needs, no more.
 	extra := tall - short
-	want := maxVisibleRows * lineText
+	want := int(math.Ceil(maxVisibleRows * lineText))
 	if extra > want+maxVisibleRows*4 {
-		t.Errorf("the two-line panel is %d taller than the single-line one, and a line is %d", extra, lineText)
+		t.Errorf("the two-line panel is %d taller than the single-line one, and a line is %.1f", extra, lineText)
 	}
 }
 

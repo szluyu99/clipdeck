@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"math"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -58,22 +59,34 @@ func (a *app) rowHeight(i int) int {
 	// A row's own height, and the space the list keeps between it and the next:
 	// the layout measures both, and a panel that leaves the space out is short
 	// by a little for every row it shows.
-	h := rowHeight - 4 + rowPitch
-	if i >= 0 && i < len(a.rows) && i < len(a.rowShapes) && a.tab == tabHistory {
-		// A row of several lines draws more than one: the height it is made
-		// with, and the lines it gained. Measured, not guessed: a line of the
-		// rows' text at the size they draw it.
-		if n := a.rowShapes[i].lines; n > 1 {
-			h += (n - 1) * lineText
+	h := rowHeight - 4
+	if i >= 0 && i < len(a.rows) && i < len(a.rowShapes) {
+		// A row is as tall as what it draws and the room kept above and
+		// below it, once that is more than the height it is made with.
+		// Measured, not guessed: a line of the rows' text at the size they
+		// draw it, and the thumbnail of a picture.
+		var drawn float64
+		switch {
+		case a.rows[i].Image != "":
+			drawn = thumbHeight
+		case a.tab == tabSnippets:
+			drawn = 2*lineText + 3 // the title, and the text under it
+		default:
+			drawn = float64(a.rowShapes[i].lines) * lineText
 		}
+		h = max(h, int(math.Ceil(drawn))+2*rowPadY)
 	}
-	return h
+	return h + rowPitch
 }
 
 const (
 	// lineText is the height of one line of a row's text at the size the rows
 	// draw it, as the layout measures it.
-	lineText = 15
+	lineText = 15.32
+	// rowPadY is the room a row keeps above and below what it draws.
+	rowPadY = 10
+	// thumbHeight is how tall a picture's row draws its thumbnail.
+	thumbHeight = 30
 	// rowPitch is the space the list keeps between two rows, as the layout
 	// measures it.
 	rowPitch = 2

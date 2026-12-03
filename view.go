@@ -219,16 +219,13 @@ func (a *app) view(c *ui.Context) {
 			// keeps the same width: choosing a row, as the pointer does,
 			// never moves the rows or their text.
 			chosen := i == a.selected
+			// The same room above and below the text of every row, however
+			// many lines it draws (rowPadY, on the text's column): without it
+			// a row of three lines touched its edges while a row of one
+			// floated in the middle of its height.
 			row := ui.Row(c).Key(x.ID).MinHeight(rowHeight-4).Padding(0, 12, 0, 8).Gap(8).AlignItems(ui.Center).Radius(6).Background(func() ui.Color {
 				if chosen {
 					return t.Accent.Alpha(.14)
-				}
-				// A row that does not show its copy whole is shaded: there is
-				// more of it, which the card shows. The shade takes no room, so
-				// learning a frame on that a line was cut moves nothing.
-				// Pictures are not: their thumbnail already says what they are.
-				if x.Image == "" && !a.rowShape(i).whole(a.cutRows[x.ID]) {
-					return t.Text.Alpha(.045)
 				}
 				return ui.Color{}
 			}())
@@ -242,11 +239,14 @@ func (a *app) view(c *ui.Context) {
 			row.Children(func() {
 				// The number ⌘ and it choose the row by.
 				a.rowNumber(c, i, t)
-				ui.Column(c).Gap(3).Grow(1).Shrink(1).MinWidth(0).Children(func() {
+				// The room above and below is the text's, not the row's: the
+				// buttons the chosen row shows are taller than a line, and a
+				// row they made taller would move as the choice did.
+				ui.Column(c).Gap(3).Grow(1).Shrink(1).MinWidth(0).Padding(rowPadY, 0, rowPadY, 0).Children(func() {
 					if x.Image != "" {
 						ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 							if b := a.thumb(x.Image); b != nil {
-								ui.Image(c, b).Size(48, 30).Fit(ui.Contain).Radius(4).Shrink(0)
+								ui.Image(c, b).Size(48, thumbHeight).Fit(ui.Contain).Radius(4).Shrink(0)
 							}
 							title := imageLabel(x)
 							if a.tab == tabSnippets && x.Title != "" {
@@ -291,7 +291,11 @@ func (a *app) view(c *ui.Context) {
 							if shape.total <= shape.lines {
 								more = locales.CardChars(utf8.RuneCountInString(x.Body))
 							}
-							ui.Text(c, more).FontSize(11).TextColor(t.TextMuted).Shrink(0).MaxLines(1)
+							// A tag, by the text's last line: there is more of
+							// this copy, and the card shows it.
+							ui.Row(c).Padding(1, 6, 1, 6).Radius(4).Background(t.Text.Alpha(.06)).Shrink(0).Children(func() {
+								ui.Text(c, more).FontSize(10.5).TextColor(t.TextMuted).MaxLines(1)
+							})
 						}
 					})
 				})
