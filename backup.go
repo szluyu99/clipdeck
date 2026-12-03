@@ -247,8 +247,7 @@ func bodyKey(x Snippet) string {
 func (a *app) exportBackup() {
 	path, err := a.askSave(locales.ExportTitle(), "ClipDeck-"+time.Now().Format("2006-01-02")+".json")
 	if err != nil {
-		a.notice = locales.ExportFailed(err.Error())
-		a.invalidate()
+		a.toastSettings(locales.ExportFailed(err.Error()))
 		return
 	}
 	if path == "" {
@@ -257,20 +256,17 @@ func (a *app) exportBackup() {
 	b := makeBackup(a.store, time.Now(), func(name string) ([]byte, error) { return os.ReadFile(a.imagePath(name)) })
 	if err := writeBackup(path, b); err != nil {
 		log.Printf("export: %v", err)
-		a.notice = locales.ExportFailed(err.Error())
-		a.invalidate()
+		a.toastSettings(locales.ExportFailed(err.Error()))
 		return
 	}
-	a.notice = locales.Exported(len(b.Snippets), filepath.Base(path))
-	a.invalidate()
+	a.toastSettings(locales.Exported(len(b.Snippets), filepath.Base(path)))
 }
 
 // importBackup asks for a backup and merges it into what the app holds.
 func (a *app) importBackup() {
 	path, err := a.askOpen(locales.ImportTitle())
 	if err != nil {
-		a.notice = locales.ImportFailed(err.Error())
-		a.invalidate()
+		a.toastSettings(locales.ImportFailed(err.Error()))
 		return
 	}
 	if path == "" {
@@ -279,8 +275,7 @@ func (a *app) importBackup() {
 	b, err := readBackup(path)
 	if err != nil {
 		log.Printf("import %s: %v", path, err)
-		a.notice = locales.ImportFailed(err.Error())
-		a.invalidate()
+		a.toastSettings(locales.ImportFailed(err.Error()))
 		return
 	}
 	beforePanel, beforeSnippets := a.store.hotkey(), a.store.SnippetsHotkey
@@ -296,8 +291,7 @@ func (a *app) importBackup() {
 	a.refresh()
 	a.resizePanel()
 	a.syncMenuBar()
-	a.notice = locales.Imported(added)
-	a.invalidate()
+	a.toastSettings(locales.Imported(added))
 }
 
 // The dialogs, as functions the tests replace: a test has no window to hang one

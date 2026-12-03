@@ -423,20 +423,17 @@ func (a *app) view(c *ui.Context) {
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 			a.rowAction(c, gearIcon, said.openSettings, t.Accent, t.TextMuted, a.openSettings)
 			ui.Spacer(c).Grow(1)
-			hint := a.notice
-			if hint == "" {
-				// What Enter does is the settings' choice; the other one is a
-				// key away, and the hint says both.
-				if a.store.PasteAfterCopy {
-					hint = said.hintPaste
-				} else {
-					hint = said.hintCopy
-				}
-				if a.tab == tabHistory {
-					hint += said.hintHistory
-				} else {
-					hint += said.hintSnippet
-				}
+			// What Enter does is the settings' choice; the other one is a
+			// key away, and the hint says both. What the panel did is said by
+			// a toast, which goes: a line here stayed until the choice moved.
+			hint := said.hintCopy
+			if a.store.PasteAfterCopy {
+				hint = said.hintPaste
+			}
+			if a.tab == tabHistory {
+				hint += said.hintHistory
+			} else {
+				hint += said.hintSnippet
 			}
 			ui.Text(c, hint).FontSize(11).TextColor(t.TextMuted)
 		})

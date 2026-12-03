@@ -325,11 +325,11 @@ func TestPinKeepsThePanel(t *testing.T) {
 	if !a.pinned || !tt.HasText("取消钉住") {
 		t.Fatalf("the pin did not take: %v", a.pinned)
 	}
-	a.notice = ""
+	a.toasts = nil
 	a.selected = 1
 	a.copy()
-	if a.copied != "第二条" || a.notice != "已复制" {
-		t.Errorf("copying while pinned: copied %q, notice %q", a.copied, a.notice)
+	if a.copied != "第二条" || a.toasted() != "已复制\n" {
+		t.Errorf("copying while pinned: copied %q, said %q", a.copied, a.toasted())
 	}
 }
 

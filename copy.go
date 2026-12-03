@@ -47,7 +47,7 @@ func (a *app) copyWith(paste bool) {
 		}
 	}
 	if err := write(text); err != nil {
-		a.notice = locales.CopyFailed(err.Error())
+		a.say(locales.CopyFailed(err.Error()))
 	} else {
 		a.copied = text
 		a.copiedAt = time.Now()
@@ -61,23 +61,27 @@ func (a *app) copyWith(paste bool) {
 // afterCopy says what a copy does next: the sound the settings ask for, then
 // the paste, or the panel left open or put away as its settings say.
 func (a *app) afterCopy(paste bool) {
-	a.notice = ""
 	if a.store.CopySound {
 		a.ring()
 	}
 	if paste {
 		if err := a.paste(); err != nil {
 			// The copy stands, and the panel stays to say what happened to
-			// the paste: a notice on a panel that closed behind the copy
-			// would be read by nobody.
-			a.notice = locales.CopiedNotPasted(err.Error())
-			a.invalidate()
+			// the paste, for a moment, as the rest of what it did: a toast
+			// on a panel that closed behind the copy would be read by
+			// nobody. Without the permission it offers the way to it.
+			msg := locales.CopiedNotPasted(err.Error())
+			if err.Error() == locales.PasteNeedsAccess() {
+				a.toasts = append(a.toasts, toastMsg{text: msg, action: locales.GrantAccess(), run: openAccessibilitySettings})
+				a.invalidate()
+			} else {
+				a.say(msg)
+			}
 		}
 		return
 	}
 	if a.store.KeepOpen || a.pinned {
-		a.notice = locales.Copied()
-		a.invalidate()
+		a.say(locales.Copied())
 		return
 	}
 	a.hide()

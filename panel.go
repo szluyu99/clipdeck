@@ -338,7 +338,6 @@ func (a *app) move(d int) {
 		return
 	}
 	a.selected = n
-	a.notice = ""
 	a.ensureVisible = true
 	a.kbdMoved = true
 	a.frozen = true // the list scrolls under a still pointer, which did not choose

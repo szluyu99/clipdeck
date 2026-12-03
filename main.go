@@ -97,7 +97,6 @@ type app struct {
 	chosen            string   // the tag the user chose
 
 	// Said to the user.
-	notice   string // the line under the list, empty for none
 	copied   string // what the last copy wrote, for the tests
 	copiedAt time.Time
 
@@ -115,7 +114,8 @@ type app struct {
 	openURL      func(url string) error   // opens a link in the browser; nil is mygo's
 	checkUpdates func()                   // asks for a newer release; nil is the updater's
 	undo         *undoable                // the row the last delete took, while it can come back
-	toasts       []toastMsg               // what the next frame says, beneath the rows
+	toasts       []toastMsg               // what the panel's next frame says, beneath the rows
+	settingsSaid []toastMsg               // what the settings' next frame says
 	inlineThumbs bool                     // make the small copies of pictures as they are copied
 	offClipboard func()                   // stops hearing the clipboard
 }

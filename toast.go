@@ -24,6 +24,13 @@ func (a *app) toast(text string) {
 	a.acted()
 }
 
+// say says text at the panel's foot, without the sound a row's action rings:
+// what a copy says follows a copy that rang already, or one that failed.
+func (a *app) say(text string) {
+	a.toasts = append(a.toasts, toastMsg{text: text})
+	a.invalidate()
+}
+
 // acted rings, as a copy does, when the settings ask for the sound: what the
 // panel did is heard as well as seen.
 func (a *app) acted() {
@@ -39,6 +46,21 @@ func (a *app) acted() {
 func (a *app) toastUndo(text string) {
 	a.toasts = append(a.toasts, toastMsg{text: text, action: locales.Undo(), run: a.undoRemove})
 	a.acted()
+}
+
+// toastSettings says text in the settings window, where the work that said it
+// was asked for: a backup, the login item.
+func (a *app) toastSettings(text string) {
+	a.settingsSaid = append(a.settingsSaid, toastMsg{text: text})
+	a.invalidate()
+}
+
+// showSettingsToasts shows what the settings' work since their last frame said.
+func (a *app) showSettingsToasts(c *ui.Context) {
+	for _, m := range a.settingsSaid {
+		c.Toast(m.text)
+	}
+	a.settingsSaid = a.settingsSaid[:0]
 }
 
 // showToasts shows what the work since the last frame said.

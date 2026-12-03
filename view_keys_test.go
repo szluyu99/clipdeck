@@ -422,8 +422,12 @@ func TestCopySaysWhyItDidNotPaste(t *testing.T) {
 	if a.copied == "" {
 		t.Error("a copy the paste could not follow was not made")
 	}
-	if !strings.Contains(a.notice, "未能粘贴") {
-		t.Errorf("the notice says %q", a.notice)
+	if !strings.Contains(a.toasted(), "未能粘贴") {
+		t.Errorf("the toast says %q", a.toasted())
+	}
+	// Without the permission the toast offers the way to it.
+	if len(a.toasts) != 1 || a.toasts[0].action != locales.GrantAccess() {
+		t.Errorf("the toast offers %+v", a.toasts)
 	}
 }
 

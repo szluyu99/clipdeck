@@ -83,6 +83,7 @@ func (a *app) settingsView(c *ui.Context) {
 	a.applyTheme(c)
 	t := c.Theme()
 	a.settingsEscape(c)
+	defer a.showSettingsToasts(c)
 	group := func(title string, rows func()) {
 		ui.Column(c).Gap(6).Children(func() {
 			ui.Text(c, title).FontSize(11).Bold().TextColor(t.TextMuted).Padding(0, 4)
@@ -121,7 +122,7 @@ func (a *app) settingsView(c *ui.Context) {
 						on := mygo.App.OpenAtLogin()
 						if ui.Switch(c, &on).Label(locales.RowLaunch()).Changed() {
 							if err := mygo.App.SetOpenAtLogin(on); err != nil {
-								a.notice = locales.LoginFailed(err.Error())
+								a.toastSettings(locales.LoginFailed(err.Error()))
 							}
 						}
 					})

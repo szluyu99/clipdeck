@@ -147,8 +147,8 @@ func TestExportAndImportSayWhatTheyDid(t *testing.T) {
 	if !strings.HasSuffix(saved, ".json") {
 		t.Errorf("the dialog was offered %q", saved)
 	}
-	if !strings.Contains(a.notice, "已导出") {
-		t.Errorf("the notice says %q", a.notice)
+	if !strings.Contains(a.toasted(), "已导出") {
+		t.Errorf("the toast says %q", a.toasted())
 	}
 
 	// Importing it into an app that holds nothing gives its two snippets back.
@@ -160,8 +160,8 @@ func TestExportAndImportSayWhatTheyDid(t *testing.T) {
 	if len(other.store.Snippets) != 2 {
 		t.Errorf("the import left %d snippets, want 2", len(other.store.Snippets))
 	}
-	if !strings.Contains(other.notice, "已导入") {
-		t.Errorf("the notice says %q", other.notice)
+	if !strings.Contains(other.toasted(), "已导入") {
+		t.Errorf("the toast says %q", other.toasted())
 	}
 	if got := loadStore(other.path); len(got.Snippets) != 2 {
 		t.Errorf("the import was not saved: %d snippets", len(got.Snippets))
@@ -178,8 +178,8 @@ func TestTheDialogsBeingPutAwayDoNothing(t *testing.T) {
 	a.openAs = func(string) (string, error) { return "", nil }
 	a.exportBackup()
 	a.importBackup()
-	if a.notice != "" {
-		t.Errorf("putting the dialog away said %q", a.notice)
+	if s := a.toasted(); s != "" {
+		t.Errorf("putting the dialog away said %q", s)
 	}
 	if len(a.store.Snippets) != 0 {
 		t.Errorf("putting the dialog away imported %d snippets", len(a.store.Snippets))

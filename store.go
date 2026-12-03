@@ -71,8 +71,9 @@ func (a *app) setMaxHistory(n int) {
 // first click asks, the second clears.
 func (a *app) clearHistory() {
 	if !a.confirmClear {
+		// The button says to click again; nothing else need.
 		a.confirmClear = true
-		a.notice = locales.ClearConfirmNotice()
+		a.invalidate()
 		return
 	}
 	kept := pinnedOnly(a.store.History)
@@ -84,8 +85,7 @@ func (a *app) clearHistory() {
 	a.pruneImages()
 	a.refresh()
 	a.resizePanel()
-	a.notice = locales.ClearedHistory(n)
-	a.invalidate()
+	a.toastSettings(locales.ClearedHistory(n))
 }
 
 // save writes the store, after a change to it.
