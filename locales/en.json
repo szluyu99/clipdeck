@@ -128,5 +128,6 @@
   "filterImages": "Pictures",
   "filterHint": "one kind",
   "filterButton": "button",
-  "found": "Found {n}"
+  "found": "Found {n}",
+  "from": "From {app}"
 }

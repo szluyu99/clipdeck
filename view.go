@@ -229,6 +229,10 @@ func (a *app) view(c *ui.Context) {
 							ui.Icon(c, pinIcon).Size(13, 13).TextColor(t.Accent).Label(said.pinned)
 						}
 						if !chosen {
+							// Where the copy came from, as the icon of the app,
+							// with its name for a reader: two copies of one line
+							// are told apart by which app they came from.
+							a.sourceMark(c, x, said, t)
 							ui.Text(c, a.rowAge(i)).FontSize(11).TextColor(t.TextMuted)
 						}
 					} else if !chosen {

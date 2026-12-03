@@ -50,6 +50,7 @@ type app struct {
 	lineTexts     []string              // how many lines a copy has, by that number
 	thumbs        map[string]*ui.Bitmap // the small copies of pictures, by name
 	pictures      map[string]*ui.Bitmap // the whole ones, by name
+	sourceIcons   map[string]*ui.Bitmap // the applications' icons, by bundle id
 	wasChosen     int                   // the row chosen when the last frame was built
 	chosenLast    int                   // the choice this frame leaves for the next
 	hovering      bool                  // the pointer is on a row in this frame
@@ -103,8 +104,10 @@ type app struct {
 	settingsHide func()             // hides the settings window
 	saveAs       func(title, name string) (string, error)
 	openAs       func(title string) (string, error)
-	inlineThumbs bool   // make the small copies of pictures as they are copied
-	offClipboard func() // stops hearing the clipboard
+	iconOf       func(path string) []byte // an application's icon; nil is the system's
+	source       func() Source            // the app in front; nil asks macOS
+	inlineThumbs bool                     // make the small copies of pictures as they are copied
+	offClipboard func()                   // stops hearing the clipboard
 }
 
 func main() {
@@ -158,12 +161,16 @@ func main() {
 			if concealed() {
 				return
 			}
+			// Which application is in front is asked before the clipboard is
+			// read: the panel may open on the copy, and by then another app is
+			// in front of this one.
+			from := a.sourceOf()
 			text := mygo.Clipboard.ReadText()
 			changed := false
 			if text != "" {
-				changed = addHistory(&a.store, text, a.store.maxHistory())
+				changed = addHistoryFrom(&a.store, text, from, a.store.maxHistory())
 			} else if name, w, h, ok := a.saveImage(mygo.Clipboard.ReadImage()); ok {
-				changed = addImageHistory(&a.store, name, w, h, a.store.maxHistory())
+				changed = addImageHistoryFrom(&a.store, name, w, h, from, a.store.maxHistory())
 			}
 			if changed {
 				a.pruneImages()

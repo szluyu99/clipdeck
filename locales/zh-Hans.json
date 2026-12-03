@@ -677,5 +677,15 @@
         "example": "7"
       }
     }
+  },
+  "from": "来自 {app}",
+  "@from": {
+    "description": "Said of where a copy came from, for a reader that cannot see the icon.",
+    "placeholders": {
+      "app": {
+        "type": "String",
+        "example": "Terminal"
+      }
+    }
   }
 }

@@ -1839,3 +1839,17 @@ func Found(n int) string { return In(i18n.Locale()).Found(n) }
 func (msgs Messages) Found(n int) string {
 	return Catalog.Format(msgs.locale, "found", map[string]any{"n": n})
 }
+
+// From says "来自 {app}"
+// in the language the app shows.
+//
+// Said of where a copy came from, for a reader that cannot see the icon.
+func From(app string) string { return In(i18n.Locale()).From(app) }
+
+// From says "来自 {app}"
+// in the language of msgs.
+//
+// Said of where a copy came from, for a reader that cannot see the icon.
+func (msgs Messages) From(app string) string {
+	return Catalog.Format(msgs.locale, "from", map[string]any{"app": app})
+}

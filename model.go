@@ -22,6 +22,10 @@ type Snippet struct {
 	Image string `json:"image,omitempty"`
 	W     int    `json:"w,omitempty"`
 	H     int    `json:"h,omitempty"`
+	// Source is the application the copy came from, which the row shows an
+	// icon of: a history is easier to read by where its lines came from than by
+	// the lines alone.
+	Source Source `json:"source,omitempty"`
 }
 type Store struct {
 	Snippets     []Snippet `json:"snippets"`
@@ -240,6 +244,12 @@ func saveSnippet(s *Store, text string, now time.Time) bool {
 // top of the history, unless the history holds it already: a picture is
 // known by its file, named by its content.
 func addImageHistory(s *Store, name string, w, h, max int) bool {
+	return addImageHistoryFrom(s, name, w, h, Source{}, max)
+}
+
+// addImageHistoryFrom is addImageHistory for a picture that knows which
+// application it came from.
+func addImageHistoryFrom(s *Store, name string, w, h int, from Source, max int) bool {
 	if name == "" {
 		return false
 	}
@@ -249,7 +259,7 @@ func addImageHistory(s *Store, name string, w, h, max int) bool {
 		}
 	}
 	now := time.Now()
-	s.History = append([]Snippet{{ID: "history-" + now.Format("20060102150405.000000000"), Title: locales.ClipboardImage(), Image: name, W: w, H: h, Updated: now}}, s.History...)
+	s.History = append([]Snippet{{ID: "history-" + now.Format("20060102150405.000000000"), Title: locales.ClipboardImage(), Image: name, W: w, H: h, Updated: now, Source: from}}, s.History...)
 	trimHistory(s, max)
 	return true
 }
@@ -329,6 +339,12 @@ func trimCopy(text string) string {
 }
 
 func addHistory(s *Store, text string, max int) bool {
+	return addHistoryFrom(s, text, Source{}, max)
+}
+
+// addHistoryFrom is addHistory for a copy that knows which application it came
+// from.
+func addHistoryFrom(s *Store, text string, from Source, max int) bool {
 	text = trimCopy(text)
 	if text == "" {
 		return false
@@ -339,7 +355,7 @@ func addHistory(s *Store, text string, max int) bool {
 		}
 	}
 	now := time.Now()
-	s.History = append([]Snippet{{ID: "history-" + now.Format("20060102150405.000000000"), Title: locales.ClipboardHistory(), Body: text, Updated: now}}, s.History...)
+	s.History = append([]Snippet{{ID: "history-" + now.Format("20060102150405.000000000"), Title: locales.ClipboardHistory(), Body: text, Updated: now, Source: from}}, s.History...)
 	// Past the limit the oldest copies go, the pinned staying.
 	trimHistory(s, max)
 	return true

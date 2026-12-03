@@ -1,6 +1,10 @@
 package main
 
 import (
+	"bytes"
+	"image"
+	"image/color"
+	"image/png"
 	"path/filepath"
 	"testing"
 	"time"
@@ -46,4 +50,17 @@ func hover(t *testing.T, tt *ui.Tester, title string) {
 	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
 	tt.Advance(300 * time.Millisecond)
 	tt.Frame()
+}
+
+// onePixelPNG is a PNG of a single black pixel, for a test that needs a real
+// picture where an icon goes.
+func onePixelPNG(t *testing.T) []byte {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	img.Set(0, 0, color.Black)
+	var b bytes.Buffer
+	if err := png.Encode(&b, img); err != nil {
+		t.Fatal(err)
+	}
+	return b.Bytes()
 }
