@@ -138,12 +138,15 @@ func main() {
 	a := &app{store: loadStore(dir + "/snippets.json"), selected: 0, path: dir + "/snippets.json"}
 	a.refresh()
 	mygo.App.WhenReady(func() {
+		// The app's place in the Dock is set before the menu bar icon is made:
+		// changing it after takes the status item away with the Dock icon, and
+		// a hidden Dock then left the app with neither.
+		a.syncDock()
 		a.ensurePanel()
 		a.newSettingsWindow()
 		a.syncMenuBar()
 		// The default menu's View menu takes ⌘R for Reload: this menu keeps
 		// the app and Edit menus, and the settings, for ⌘,.
-		a.syncDock()
 		mygo.App.SetMenu(mygo.NewMenu([]*mygo.MenuItem{
 			{Label: "ClipDeck", Submenu: []*mygo.MenuItem{
 				{Role: mygo.RoleAbout},
