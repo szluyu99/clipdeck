@@ -64,6 +64,9 @@ type Store struct {
 	// when the panel closes, so it opens again as it was left. By default it
 	// opens on the whole history.
 	KeepSearch bool `json:"keep_search,omitempty"`
+	// RowLines is how many lines of a copy of several lines its row draws; 0
+	// is defaultRowLines. A copy of no more lines is drawn whole, with no card.
+	RowLines int `json:"row_lines,omitempty"`
 	// HideMenuBar takes the icon of ClipDeck out of the menu bar, where it
 	// is otherwise, a way to the panel when the shortcut cannot be had.
 	HideMenuBar bool `json:"hide_menu_bar,omitempty"`
@@ -674,4 +677,24 @@ func previewLabels() []string {
 // they do not offer reads as the default.
 func (a *app) previewChoice() int {
 	return choiceOf(previewChoices, a.store.previewChars(), 1)
+}
+
+// defaultRowLines is how many lines a row draws unless the settings say
+// otherwise.
+const defaultRowLines = 2
+
+// rowLinesChoices are the counts the settings offer.
+var rowLinesChoices = []int{1, 2, 3, 5}
+
+// rowLines is how many lines of a copy its row draws.
+func (s Store) rowLines() int {
+	if s.RowLines <= 0 {
+		return defaultRowLines
+	}
+	return s.RowLines
+}
+
+// rowLinesChoice is the index of the count chosen, for the settings.
+func (a *app) rowLinesChoice() int {
+	return choiceOf(rowLinesChoices, a.store.rowLines(), 1)
 }

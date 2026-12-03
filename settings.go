@@ -279,6 +279,18 @@ func (a *app) settingsView(c *ui.Context) {
 						a.settingsChanged()
 					}
 				})
+				item(locales.RowRowLines(), locales.DetailRowLines(), func() {
+					choice := a.rowLinesChoice()
+					labels := make([]string, len(rowLinesChoices))
+					for i, n := range rowLinesChoices {
+						labels[i] = locales.LineCount(n)
+					}
+					if ui.Segmented(c, &choice, labels...).Label(locales.RowRowLines()).Changed() {
+						a.store.RowLines = rowLinesChoices[choice]
+						a.settingsChanged()
+						a.resizePanel()
+					}
+				})
 				item(locales.RowPreviewLength(), locales.DetailPreviewLength(), func() {
 					choice := a.previewChoice()
 					if ui.Segmented(c, &choice, previewLabels()...).Label(locales.RowPreviewLength()).Changed() {

@@ -167,5 +167,7 @@
   "pinnedNow": "Pinned",
   "unpinned": "Unpinned",
   "newSnippet": "New snippet",
-  "created": "Snippet added"
+  "created": "Snippet added",
+  "rowRowLines": "Lines per row",
+  "detailRowLines": "Copies this short show whole, with no preview"
 }

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"github.com/szluyu99/clipdeck/locales"
 	"strings"
 	"testing"
 	"time"
@@ -25,7 +26,7 @@ func TestHoverCardShowsAboveThePointer(t *testing.T) {
 	if cardShown(a) {
 		t.Fatal("card shows before any hover")
 	}
-	r, ok := tt.Find(shapeOf(Snippet{Body: longBody}).text)
+	r, ok := tt.Find(shapeOf(Snippet{Body: longBody}, defaultRowLines).text)
 	if !ok {
 		t.Fatalf("row missing: %q", tt.Texts())
 	}
@@ -53,11 +54,11 @@ func TestHoverCardShowsAboveThePointer(t *testing.T) {
 
 func TestPointerChoosesAndKeysHideThePreview(t *testing.T) {
 	a := testApp(t)
-	a.store.History[1].Body = "第二条\n尾"
+	a.store.History[1].Body = "第二条\n中\n尾"
 	a.version++
 	tt := ui.NewTester(a.view, panelWidth, 420)
 	tt.Frame()
-	r, ok := tt.Find(shapeOf(Snippet{Body: "第二条\n尾"}).text)
+	r, ok := tt.Find(shapeOf(Snippet{Body: "第二条\n中\n尾"}, defaultRowLines).text)
 	if !ok {
 		t.Fatalf("row missing: %q", tt.Texts())
 	}
@@ -68,7 +69,7 @@ func TestPointerChoosesAndKeysHideThePreview(t *testing.T) {
 	}
 	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
 	tt.Advance(300 * time.Millisecond)
-	if !tt.HasText("5 字") {
+	if !tt.HasText("7 字") {
 		t.Fatalf("no preview of the hovered row: %q", tt.Texts())
 	}
 	tt.Key(0, ui.KeyDown)
@@ -77,7 +78,7 @@ func TestPointerChoosesAndKeysHideThePreview(t *testing.T) {
 	if a.selected != 2 {
 		t.Errorf("Down with the pointer resting chose %d, want 2", a.selected)
 	}
-	if tt.HasText("5 字") {
+	if tt.HasText("7 字") {
 		t.Errorf("the preview stayed after the keys moved: %q", tt.Texts())
 	}
 	// The pointer resting where it is does not take the choice back.
@@ -93,7 +94,7 @@ func TestPointerChoosesAndKeysHideThePreview(t *testing.T) {
 func TestCardStaysPutWhilePointerMovesOnRow(t *testing.T) {
 	a := testApp(t)
 	tt := ui.NewTester(a.view, panelWidth, 420)
-	r, _ := tt.Find(shapeOf(Snippet{Body: longBody}).text)
+	r, _ := tt.Find(shapeOf(Snippet{Body: longBody}, defaultRowLines).text)
 	tt.Move(r.X+20, r.Y+r.H/2)
 	tt.Frame()
 	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
@@ -126,7 +127,7 @@ func TestCardSitsRightWhereverThePointerIs(t *testing.T) {
 	for _, dx := range []float32{20, 200} {
 		a := testApp(t)
 		tt := ui.NewTester(a.view, panelWidth, 420)
-		r, _ := tt.Find(shapeOf(Snippet{Body: longBody}).text)
+		r, _ := tt.Find(shapeOf(Snippet{Body: longBody}, defaultRowLines).text)
 		tt.Move(r.X+dx, r.Y+r.H/2)
 		tt.Frame()
 		tt.Advance(defaultHoverDelay + 50*time.Millisecond)
@@ -141,16 +142,16 @@ func TestCardSitsRightWhereverThePointerIs(t *testing.T) {
 
 func TestCardStaysWhenThePointerGoesOntoIt(t *testing.T) {
 	a := testApp(t)
-	a.store.History[2].Body = "第三条\n尾"
+	a.store.History[2].Body = "第三条\n中\n尾"
 	a.version++
 	tt := ui.NewTester(a.view, panelWidth, 420)
-	r, _ := tt.Find(shapeOf(Snippet{Body: "第三条\n尾"}).text)
+	r, _ := tt.Find(shapeOf(Snippet{Body: "第三条\n中\n尾"}, defaultRowLines).text)
 	tt.Move(r.X+r.W/2, r.Y+r.H/2)
 	tt.Frame()
 	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
 	tt.Advance(300 * time.Millisecond)
 	tt.Frame()
-	c, ok := tt.Find("5 字")
+	c, ok := tt.Find("7 字")
 	if !ok {
 		t.Fatalf("no card: %q", tt.Texts())
 	}
@@ -159,7 +160,7 @@ func TestCardStaysWhenThePointerGoesOntoIt(t *testing.T) {
 	tt.Frame()
 	tt.Advance(600 * time.Millisecond)
 	tt.Frame()
-	if !tt.HasText("5 字") {
+	if !tt.HasText("7 字") {
 		t.Fatalf("the card went as the pointer came onto it: %q", tt.Texts())
 	}
 }
@@ -184,7 +185,7 @@ func TestShortRowsHaveNoPreview(t *testing.T) {
 	a := testApp(t)
 	tt := ui.NewTester(a.view, panelWidth, 420)
 	tt.Frame()
-	r, _ := tt.Find(shapeOf(Snippet{Body: longBody}).text)
+	r, _ := tt.Find(shapeOf(Snippet{Body: longBody}, defaultRowLines).text)
 	tt.Move(r.X+r.W/2, r.Y+r.H/2)
 	tt.Frame()
 	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
@@ -203,8 +204,8 @@ func TestShortRowsHaveNoPreview(t *testing.T) {
 	if tt.HasText("3 字") || cardShown(a) {
 		t.Errorf("a short row has a card: %q", tt.Texts())
 	}
-	if !needsPreview(Snippet{Image: "x.png"}, false) || !needsPreview(Snippet{Body: "a"}, true) || needsPreview(Snippet{Body: "short"}, false) {
-		t.Errorf("needsPreview is wrong")
+	if (rowShape{lines: 1, total: 1}).whole(true) || !(rowShape{lines: 1, total: 1}).whole(false) || (rowShape{lines: 2, total: 3}).whole(false) {
+		t.Errorf("whole is wrong")
 	}
 }
 
@@ -216,7 +217,7 @@ func TestCardKeepsTheChoiceOffIt(t *testing.T) {
 	a.store.History = append(a.store.History, Snippet{ID: "h4", Title: "四", Body: "covered row\nalso covered", Updated: time.Now().Add(-3 * time.Minute)})
 	a.version++
 	tt := ui.NewTester(a.view, panelWidth, 420)
-	r, _ := tt.Find(shapeOf(Snippet{Body: longBody}).text)
+	r, _ := tt.Find(shapeOf(Snippet{Body: longBody}, defaultRowLines).text)
 	tt.Move(r.X+r.W/2, r.Y+r.H/2)
 	tt.Frame()
 	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
@@ -242,7 +243,7 @@ func TestCardKeepsTheChoiceOffIt(t *testing.T) {
 // showCard rests the pointer on the long row until its card shows.
 func showCard(t *testing.T, a *app, tt *ui.Tester) {
 	t.Helper()
-	r, _ := tt.Find(shapeOf(Snippet{Body: longBody}).text)
+	r, _ := tt.Find(shapeOf(Snippet{Body: longBody}, defaultRowLines).text)
 	tt.Move(r.X+r.W/2, r.Y+r.H/2)
 	tt.Frame()
 	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
@@ -409,5 +410,63 @@ func TestLeavingTheCardBySideChoosesTheRow(t *testing.T) {
 	tt.Frame()
 	if cardShown(a) || a.rows[a.selected].ID != "s3" {
 		t.Errorf("off the card's side onto a row: card %q, chosen %q", a.cardItem.ID, a.rows[a.selected].ID)
+	}
+}
+
+// TestAShortCopyShowsWholeWithNoCard covers the rows' lines: a copy of no more
+// lines than the row draws is shown whole, with no mark and no card; a longer
+// one says how many lines it has, and has a card; a single line cut at the
+// row's end says how long it is; and drawing more lines makes the rows taller.
+func TestAShortCopyShowsWholeWithNoCard(t *testing.T) {
+	a := testApp(t)
+	now := time.Now()
+	long := strings.Repeat("很长的一行没有换行", 20)
+	a.store.History = []Snippet{
+		{ID: "two", Body: "TWO-a\nTWO-b", Updated: now},
+		{ID: "four", Body: "FOUR-a\nFOUR-b\nFOUR-c\nFOUR-d", Updated: now.Add(-time.Minute)},
+		{ID: "wide", Body: long, Updated: now.Add(-2 * time.Minute)},
+	}
+	a.refresh()
+	tt := ui.NewTester(a.view, panelWidth, 500)
+	tt.Frame()
+	tt.Frame() // the mark of a row cut at its end follows a frame on
+	if tt.HasText(locales.LineCount(2)) {
+		t.Errorf("a copy of two lines, drawn whole, is marked: %q", tt.Texts())
+	}
+	if !tt.HasText(locales.LineCount(4)) {
+		t.Errorf("a copy of four lines, drawn in two, is not marked: %q", tt.Texts())
+	}
+	if !tt.HasText(locales.CardChars(utf8.RuneCountInString(long))) {
+		t.Errorf("a line cut at the row's end does not say how long it is: %q", tt.Texts())
+	}
+	wants := func(body string) bool {
+		r, ok := tt.Find(body)
+		if !ok {
+			t.Fatalf("row %q not drawn: %q", body, tt.Texts())
+		}
+		tt.Move(r.X+10, r.Y+r.H/2)
+		tt.Frame()
+		tt.Advance(defaultHoverDelay + 50*time.Millisecond)
+		tt.Frame()
+		return cardShown(a)
+	}
+	if wants("TWO-a\nTWO-b") {
+		t.Error("a copy drawn whole has a card")
+	}
+	if !wants("FOUR-a\nFOUR-b") {
+		t.Error("a copy not drawn whole has no card")
+	}
+
+	// Four lines in a row: the copy of four is whole, and its row taller.
+	before := a.panelHeight()
+	a.store.RowLines = 5
+	a.refresh()
+	tt.Frame()
+	tt.Frame()
+	if tt.HasText(locales.LineCount(4)) {
+		t.Errorf("a copy of four lines, drawn whole in five, is marked: %q", tt.Texts())
+	}
+	if got := a.panelHeight(); got <= before {
+		t.Errorf("five lines a row: the panel is %d, two lines %d", got, before)
 	}
 }

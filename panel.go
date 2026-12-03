@@ -59,11 +59,13 @@ func (a *app) rowHeight(i int) int {
 	// the layout measures both, and a panel that leaves the space out is short
 	// by a little for every row it shows.
 	h := rowHeight - 4 + rowPitch
-	if i >= 0 && i < len(a.rows) && a.rows[i].IsMultiline() {
-		// A row of several lines draws two where a row of one draws one: the
-		// height it is made with, and the line it gained. Measured, not
-		// guessed: a line of the rows' text at the size they draw it.
-		h += lineText
+	if i >= 0 && i < len(a.rows) && i < len(a.rowShapes) && a.tab == tabHistory {
+		// A row of several lines draws more than one: the height it is made
+		// with, and the lines it gained. Measured, not guessed: a line of the
+		// rows' text at the size they draw it.
+		if n := a.rowShapes[i].lines; n > 1 {
+			h += (n - 1) * lineText
+		}
 	}
 	return h
 }

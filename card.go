@@ -4,7 +4,6 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/szluyu99/clipdeck/locales"
-	"strings"
 	"time"
 )
 
@@ -65,12 +64,6 @@ func (a *app) hoverCard(c *ui.Context, said *labels, x Snippet, wants bool) {
 		a.cardItem, a.cardAnchor = x, a.pendingRect
 	}
 	a.drawCard(c, said)
-}
-
-// needsPreview reports whether the card has more to show than the row:
-// a picture, text of several lines, or a line the row cut short.
-func needsPreview(x Snippet, cut bool) bool {
-	return x.Image != "" || cut || strings.Contains(strings.TrimSpace(x.Body), "\n")
 }
 
 // hideCard puts the hover card away.

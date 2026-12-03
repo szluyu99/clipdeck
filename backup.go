@@ -59,6 +59,7 @@ type settings struct {
 	Theme          string  `json:"theme,omitempty"`
 	Zoom           float32 `json:"zoom,omitempty"`
 	HideTitle      bool    `json:"hide_title,omitempty"`
+	RowLines       int     `json:"row_lines,omitempty"`
 }
 
 const (
@@ -89,6 +90,7 @@ func (s Store) settings() settings {
 		Theme:          s.Theme,
 		Zoom:           s.Zoom,
 		HideTitle:      s.HideTitle,
+		RowLines:       s.RowLines,
 	}
 }
 
@@ -114,6 +116,7 @@ func (s Store) withSettings(c settings) Store {
 	s.Theme = c.Theme
 	s.Zoom = c.Zoom
 	s.HideTitle = c.HideTitle
+	s.RowLines = c.RowLines
 	return s
 }
 

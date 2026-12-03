@@ -1,8 +1,9 @@
 package main
 
 import (
-	"strings"
+	"github.com/szluyu99/clipdeck/locales"
 	"time"
+	"unicode/utf8"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -248,21 +249,36 @@ func (a *app) view(c *ui.Context) {
 						})
 						return
 					}
+					shape := a.rowShape(i)
 					if a.tab == tabHistory {
 						// A copy has no title of its own: its text is what
-						// tells it apart. A copy of several lines shows two of
-						// them, so that a snippet of code is not the same row as
-						// a line of a sentence, and the row takes the height of
-						// what it shows.
-						shape := a.rowShape(i)
+						// tells it apart. A copy of several lines shows as
+						// many of them as the settings say, so that a snippet
+						// of code is not the same row as a line of a sentence,
+						// and the row takes the height of what it shows.
 						a.rowCut = markedText(c, shape, ui.Color{}, t.Accent.Alpha(.25)).Truncated()
-						if n := strings.Count(strings.TrimSpace(x.Body), "\n"); n > 0 {
-							ui.Text(c, a.lineCount(n+1)).FontSize(11).TextColor(t.TextMuted)
-						}
-						return
+					} else {
+						ui.Text(c, x.Title).Bold().MaxLines(1)
+						a.rowCut = markedText(c, shape, t.TextMuted, t.Accent.Alpha(.25)).Truncated()
 					}
-					ui.Text(c, x.Title).Bold().MaxLines(1)
-					a.rowCut = markedText(c, a.rowShape(i), t.TextMuted, t.Accent.Alpha(.25)).Truncated()
+					// A row that does not show its copy whole says so, and how
+					// much there is: that is the row the card is for.
+					// Whether the text was cut is known once it is laid out, a
+					// frame on: the mark follows in the next, and stays as long
+					// as the rows are, rather than flickering with each frame.
+					if a.cutRows[x.ID] {
+						a.rowCut = true
+					} else if a.rowCut {
+						a.cutRows[x.ID] = true
+						c.Invalidate()
+					}
+					if !shape.whole(a.rowCut) {
+						more := a.lineCount(shape.total)
+						if shape.total <= shape.lines {
+							more = locales.CardChars(utf8.RuneCountInString(x.Body))
+						}
+						ui.Text(c, more).FontSize(11).TextColor(t.TextMuted)
+					}
 				})
 				ui.Row(c).Gap(2).Width(actionsWidth).Shrink(0).Justify(ui.End).AlignItems(ui.Center).Children(func() {
 					if a.tab == tabHistory {
@@ -348,7 +364,7 @@ func (a *app) view(c *ui.Context) {
 				}
 				if !a.kbdMoved {
 					hovered, hoveredOK, a.hovering = x, true, true
-					hoveredWants = needsPreview(x, a.rowCut)
+					hoveredWants = x.Image != "" || !a.rowShape(i).whole(a.rowCut)
 					a.rowRect = row.Bounds()
 				}
 			}

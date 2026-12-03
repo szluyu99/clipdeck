@@ -29,6 +29,9 @@ func (a *app) refreshRows() {
 }
 
 func (a *app) refresh() {
+	// What the rows cut short is learned again for the rows made now: their
+	// width, or the lines they draw, may have changed.
+	a.cutRows = map[string]bool{}
 	a.rowsMade = rowsFor{a.tab, len(a.store.History), len(a.store.Snippets), a.query, a.kind, a.fromApp.ID, a.version}
 	list := a.store.History
 	if a.tab == tabSnippets {
@@ -90,7 +93,7 @@ func (a *app) makeRowTexts() {
 	// found by.
 	q := oneSpace(strings.ToLower(a.query))
 	for i, x := range a.rows {
-		a.rowShapes[i] = shapeFor(x, q, a.tab == tabSnippets)
+		a.rowShapes[i] = shapeFor(x, q, a.tab == tabSnippets, a.store.rowLines())
 	}
 	a.agesAt = time.Now()
 	a.makeRowAges()
@@ -415,6 +418,8 @@ func numberWidth(n int) int {
 type rowShape struct {
 	text  string
 	lines int
+	// total is how many lines the copy has, of which the row draws lines.
+	total int
 	// marks are where a search's query is in text, while there is one.
 	marks [][2]int
 }
@@ -425,19 +430,24 @@ const shapeMax = 200
 
 func (a *app) rowShape(i int) rowShape { return a.rowShapes[i] }
 
+// whole reports whether the row draws all of its copy: every line of it, and
+// none cut short at the row's end. A row drawn whole needs no card.
+func (r rowShape) whole(cut bool) bool { return !cut && r.total <= r.lines }
+
 // shapeOf is what a row draws of x, and how many lines of it, which the tests
 // ask of a copy without an app.
-func shapeOf(x Snippet) rowShape {
+func shapeOf(x Snippet, n int) rowShape {
 	if !x.IsMultiline() {
-		return rowShape{text: oneSpace(x.Body), lines: 1}
+		return rowShape{text: oneSpace(x.Body), lines: 1, total: 1}
 	}
-	body := head(trimCopy(x.Body), shapeMax)
-	lines := strings.Split(body, "\n")
-	// The two lines the row shows, with the indentation they were written with:
-	// the shape of a block of code is part of what it says.
-	shown := lines[0]
-	if len(lines) > 1 {
-		shown += "\n" + lines[1]
+	all := trimCopy(x.Body)
+	total := strings.Count(all, "\n") + 1
+	// The first lines, with the indentation they were written with: the shape
+	// of a block of code is part of what it says. Only as much of the text is
+	// split as the row draws.
+	lines := strings.SplitN(head(all, shapeMax*n), "\n", n+1)
+	if len(lines) > n {
+		lines = lines[:n]
 	}
-	return rowShape{text: shown, lines: 2}
+	return rowShape{text: strings.Join(lines, "\n"), lines: len(lines), total: total}
 }

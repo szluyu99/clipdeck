@@ -2391,3 +2391,31 @@ func Created() string { return In(i18n.Locale()).Created() }
 func (msgs Messages) Created() string {
 	return Catalog.Format(msgs.locale, "created", nil)
 }
+
+// RowRowLines says "行内显示"
+// in the language the app shows.
+//
+// The setting for how many lines of a copy its row shows.
+func RowRowLines() string { return In(i18n.Locale()).RowRowLines() }
+
+// RowRowLines says "行内显示"
+// in the language of msgs.
+//
+// The setting for how many lines of a copy its row shows.
+func (msgs Messages) RowRowLines() string {
+	return Catalog.Format(msgs.locale, "rowRowLines", nil)
+}
+
+// DetailRowLines says "不超过这些行的内容直接显示，不弹预览"
+// in the language the app shows.
+//
+// What the lines-per-row setting does.
+func DetailRowLines() string { return In(i18n.Locale()).DetailRowLines() }
+
+// DetailRowLines says "不超过这些行的内容直接显示，不弹预览"
+// in the language of msgs.
+//
+// What the lines-per-row setting does.
+func (msgs Messages) DetailRowLines() string {
+	return Catalog.Format(msgs.locale, "detailRowLines", nil)
+}

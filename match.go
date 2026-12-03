@@ -25,13 +25,16 @@ const matchFar = 24
 // lower case and folded onto single spaces as matching has it: the row's own
 // lines when they hold the match, the line that does when they do not, and the
 // places of the match in what is drawn.
-func shapeFor(x Snippet, q string, title bool) rowShape {
+func shapeFor(x Snippet, q string, title bool, n int) rowShape {
 	var shape rowShape
 	if title {
 		// A snippet's second line is its text on one line.
-		shape = rowShape{text: rowLine(x.Body), lines: 1}
+		shape = rowShape{text: rowLine(x.Body), lines: 1, total: 1}
+		if x.IsMultiline() {
+			shape.total = strings.Count(trimCopy(x.Body), "\n") + 1
+		}
 	} else {
-		shape = shapeOf(x)
+		shape = shapeOf(x, n)
 	}
 	if q == "" || x.Image != "" {
 		return shape
@@ -44,8 +47,11 @@ func shapeFor(x Snippet, q string, title bool) rowShape {
 			if !strings.HasPrefix(shape.text, "…") {
 				shape.text = "…" + strings.TrimLeft(shape.text, " \t")
 			}
-			if shape.lines == 2 && next != "" {
+			if shape.lines > 1 && next != "" {
 				shape.text += "\n" + next
+				shape.lines = 2
+			} else {
+				shape.lines = 1
 			}
 		}
 	} else if shape.lines == 1 {

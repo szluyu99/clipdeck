@@ -20,7 +20,7 @@ func TestARowShowsWhereItMatched(t *testing.T) {
 	b.WriteString("这里讲校准器怎么取数\n下一行接着说\n")
 	x := Snippet{Body: b.String()}
 
-	shape := shapeFor(x, "校准器", false)
+	shape := shapeFor(x, "校准器", false, defaultRowLines)
 	if !strings.HasPrefix(shape.text, "…这里讲校准器怎么取数") {
 		t.Errorf("the row shows %q, want the line that matched", shape.text)
 	}
@@ -32,12 +32,12 @@ func TestARowShowsWhereItMatched(t *testing.T) {
 	}
 
 	// A match in the lines a row shows anyway keeps them as they are.
-	shape = shapeFor(x, "文档", false)
+	shape = shapeFor(x, "文档", false, defaultRowLines)
 	if !strings.HasPrefix(shape.text, "# 文档标题") || len(shape.marks) != 1 {
 		t.Errorf("a match in the first line moved the row: %q %v", shape.text, shape.marks)
 	}
 	// No query, no marks, and the row is what it always was.
-	if got := shapeFor(x, "", false); got.text != shapeOf(x).text || got.marks != nil {
+	if got := shapeFor(x, "", false, defaultRowLines); got.text != shapeOf(x, defaultRowLines).text || got.marks != nil {
 		t.Errorf("without a query the row is %q %v", got.text, got.marks)
 	}
 }
@@ -46,7 +46,7 @@ func TestARowShowsWhereItMatched(t *testing.T) {
 // row starts a little before the match, so that it is drawn rather than cut off.
 func TestALongLineStartsNearItsMatch(t *testing.T) {
 	line := strings.Repeat("前面的话", 15) + "关键词" + "后面"
-	shape := shapeFor(Snippet{Body: line}, "关键词", false)
+	shape := shapeFor(Snippet{Body: line}, "关键词", false, defaultRowLines)
 	if !strings.HasPrefix(shape.text, "…") || !strings.Contains(shape.text, "关键词后面") {
 		t.Errorf("the row shows %q", shape.text)
 	}
@@ -54,7 +54,7 @@ func TestALongLineStartsNearItsMatch(t *testing.T) {
 		t.Errorf("the match is %d characters in, want at most %d", n, matchLead+1)
 	}
 	// Near the start it stays where it is.
-	if got := shapeFor(Snippet{Body: "一个关键词"}, "关键词", false); got.text != "一个关键词" {
+	if got := shapeFor(Snippet{Body: "一个关键词"}, "关键词", false, defaultRowLines); got.text != "一个关键词" {
 		t.Errorf("a near match moved the row: %q", got.text)
 	}
 }
@@ -106,7 +106,7 @@ func TestTheSearchedPanelDrawsTheMatch(t *testing.T) {
 // along its line: the row says it starts past the copy's start once, not twice.
 func TestAMatchFarIntoADeepLineHasOneEllipsis(t *testing.T) {
 	body := "第一行\n第二行\n├── mock_engine.py          # Mock Engine（sglang 兼容，v2 batch scheduler）\n├── mock_im.py"
-	shape := shapeFor(Snippet{Body: body}, "sglang", false)
+	shape := shapeFor(Snippet{Body: body}, "sglang", false, defaultRowLines)
 	if strings.HasPrefix(shape.text, "……") {
 		t.Errorf("two ellipses: %q", shape.text)
 	}

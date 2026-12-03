@@ -77,7 +77,7 @@ func TestNoCopyButton(t *testing.T) {
 		}
 	}
 	// A click on a row copies it: no button needed.
-	if err := tt.Click(shapeOf(Snippet{Body: longBody}).text); err != nil {
+	if err := tt.Click(shapeOf(Snippet{Body: longBody}, defaultRowLines).text); err != nil {
 		t.Fatal(err)
 	}
 	if a.copied != longBody {
