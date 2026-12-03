@@ -223,6 +223,11 @@ func (a *app) view(c *ui.Context) {
 				if chosen {
 					return t.Accent.Alpha(.14)
 				}
+				// Every other row a shade darker, so that the eye keeps to one
+				// row across from its text to its age.
+				if i%2 == 1 {
+					return t.Text.Alpha(.035)
+				}
 				return ui.Color{}
 			}())
 			// Only the rows whose background changes animate it: the chosen one,
@@ -376,7 +381,10 @@ func (a *app) view(c *ui.Context) {
 					a.rowRect = row.Bounds()
 				}
 			}
-		}).ItemKey(func(i int) any { return a.rows[i].ID }).Fill()
+		}).ItemKey(func(i int) any { return a.rows[i].ID }).Fill().
+			// A hairline between two rows, in the room the list keeps between
+			// them: it takes no height of its own, so the panel's stays.
+			Dividers(1, t.Text.Alpha(.08))
 		a.ensureVisible = false
 		a.chosenLast = a.selected
 		_ = list
