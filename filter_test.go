@@ -216,3 +216,64 @@ func TestASearchSaysHowMuchItFound(t *testing.T) {
 		t.Errorf("a search that found nothing says %q", a.found)
 	}
 }
+
+// TestDeletingTheLastOfAKindLeavesNoFilter covers the panel when the kind it
+// shows runs out: the filter bar goes, because a list of one kind has nothing
+// to filter, and the choice with it — otherwise the list is empty with no way
+// back, and the panel says it holds nothing while it holds the other kind.
+func TestDeletingTheLastOfAKindLeavesNoFilter(t *testing.T) {
+	a := testApp(t)
+	a.tab = tabSnippets
+	a.store.Snippets = []Snippet{
+		{ID: "s1", Title: "text", Body: "text", Updated: time.Now()},
+		{ID: "s2", Title: "pic", Image: "shot.png", W: 10, H: 10, Updated: time.Now()},
+	}
+	a.refresh()
+	a.setFilterChoice(2) // pictures
+	if len(a.rows) != 1 {
+		t.Fatalf("%d rows of pictures, want 1", len(a.rows))
+	}
+
+	a.remove("s2")
+
+	// The kind chosen went with the last picture: the list shows what is left,
+	// rather than nothing at all.
+	if a.kind != filterAll {
+		t.Errorf("the filter is %d and there is nothing of that kind left", a.kind)
+	}
+	if len(a.rows) != 1 || a.rows[0].Body != "text" {
+		t.Errorf("the list holds %d rows, and one line of text is left", len(a.rows))
+	}
+	// And the panel does not claim to be empty.
+	said := a.said(nil)
+	tt := ui.NewTester(a.view, panelWidth, 460)
+	tt.Frame()
+	if tt.HasText(said.emptySnippets) || tt.HasText(said.emptyHistory) {
+		t.Errorf("the panel says it is empty: %q", tt.Texts())
+	}
+	if !tt.HasText("text") {
+		t.Errorf("the line of text is not drawn: %q", tt.Texts())
+	}
+}
+
+// TestTheKindFallsBackWhenTheListHasOneAgain covers the choice itself: a list
+// that holds one kind again drops a choice that no longer says anything.
+func TestTheKindFallsBackWhenTheListHasOneAgain(t *testing.T) {
+	a := mixedApp(t)
+	a.setFilterChoice(2) // pictures
+	if a.kind != filterImages {
+		t.Fatal("the pictures were not chosen")
+	}
+	// The pictures leave, by another road than delete: the list is rebuilt.
+	a.store.History = []Snippet{
+		{ID: "t1", Body: "a line of text", Updated: time.Now()},
+		{ID: "t2", Body: "another line", Updated: time.Now().Add(-time.Minute)},
+	}
+	a.refresh()
+	if a.kind != filterAll {
+		t.Errorf("the filter is %d and every row is text", a.kind)
+	}
+	if len(a.rows) != 2 {
+		t.Errorf("the list holds %d rows, want the 2 lines of text", len(a.rows))
+	}
+}

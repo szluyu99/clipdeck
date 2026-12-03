@@ -34,8 +34,14 @@ func (a *app) refresh() {
 		list = a.store.Snippets
 	}
 	// The filter is worth showing only when the list it filters holds both
-	// kinds: one kind alone shows the same rows whichever is chosen.
+	// kinds: one kind alone shows the same rows whichever is chosen. A choice
+	// of kind that no longer says anything goes with the bar that offered it —
+	// otherwise a list whose pictures were all deleted stays empty, filtered to
+	// a kind it no longer holds, with nothing on screen to say why.
 	a.bothKinds = hasBothKinds(list)
+	if !a.bothKinds {
+		a.kind = filterAll
+	}
 	kept := filterByKind(list, a.query, a.kind)
 	if a.tab == tabSnippets {
 		a.rows = kept
