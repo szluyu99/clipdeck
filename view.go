@@ -25,6 +25,9 @@ func (a *app) view(c *ui.Context) {
 	// it: a visible window hears a key that is not meant for it.
 	editing := a.editing.ID != ""
 	keys := a.panelKeys() && !editing
+	if keys && !editing {
+		a.zoomKeys(c)
+	}
 	if keys && !editing && c.Shortcut(ui.Cmd, ui.KeyW) {
 		a.hide()
 	}

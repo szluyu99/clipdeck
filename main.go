@@ -110,6 +110,7 @@ type app struct {
 	source       func() Source            // the app in front; nil asks macOS
 	dockPolicy   func(show bool)          // shows or hides the Dock icon; nil is mygo's
 	openURL      func(url string) error   // opens a link in the browser; nil is mygo's
+	checkUpdates func()                   // asks for a newer release; nil is the updater's
 	inlineThumbs bool                     // make the small copies of pictures as they are copied
 	offClipboard func()                   // stops hearing the clipboard
 }

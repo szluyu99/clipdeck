@@ -68,6 +68,7 @@ func (a *app) menuBarMenu() *mygo.Menu {
 	return mygo.NewMenu([]*mygo.MenuItem{
 		{Label: locales.ShowPanel(hotkeyText(a.store.hotkey())), Click: func(*mygo.MenuItem, *mygo.Window) { a.show() }},
 		{Label: locales.SettingsMenu(), Accelerator: "CmdOrCtrl+,", Click: func(*mygo.MenuItem, *mygo.Window) { a.openSettings() }},
+		updaterMenuItem(),
 		mygo.Separator(),
 		{Label: locales.QuitApp(), Accelerator: "CmdOrCtrl+Q", Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }},
 	})

@@ -101,3 +101,28 @@ func (a *app) setZoomChoice(choice int) {
 	a.resizePanel()
 	a.settingsChanged()
 }
+
+// zoomKeys are ⌘+ and ⌘- and ⌘0, as a browser has them: a step up or down the
+// sizes the settings offer, and back to 100%. ⌘= is ⌘+ without the Shift a
+// plus sign takes on most keyboards.
+func (a *app) zoomKeys(c *ui.Context) {
+	switch {
+	case c.Shortcut(ui.Cmd, ui.KeyEqual) || c.Shortcut(ui.Cmd|ui.Shift, ui.KeyEqual):
+		a.stepZoom(1)
+	case c.Shortcut(ui.Cmd, ui.KeyMinus):
+		a.stepZoom(-1)
+	case c.Shortcut(ui.Cmd, ui.Key0):
+		if a.store.zoom() != 1 {
+			a.setZoomChoice(1)
+		}
+	}
+}
+
+// stepZoom moves the size one choice up or down, and stops at either end.
+func (a *app) stepZoom(by int) {
+	next := a.zoomChoice() + by
+	if next < 0 || next >= len(zoomChoices) {
+		return
+	}
+	a.setZoomChoice(next)
+}

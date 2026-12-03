@@ -810,5 +810,17 @@
   "detailKeepSearch": "下次打开时保留搜索和筛选",
   "@detailKeepSearch": {
     "description": "What keeping the search does."
+  },
+  "sectionAbout": "关于",
+  "@sectionAbout": {
+    "description": "The settings' section that says the version."
+  },
+  "rowVersion": "版本",
+  "@rowVersion": {
+    "description": "The row that shows the app's version."
+  },
+  "checkUpdatesButton": "检查更新",
+  "@checkUpdatesButton": {
+    "description": "The button that checks for a newer release now."
   }
 }

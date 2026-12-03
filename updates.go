@@ -25,6 +25,16 @@ func updaterMenuItem() *mygo.MenuItem {
 	return item
 }
 
+// checkForUpdates asks for a newer release now, as the menu's item does. A
+// test sets checkUpdates; the app asks the updater.
+func (a *app) checkForUpdates() {
+	if a.checkUpdates != nil {
+		a.checkUpdates()
+		return
+	}
+	updater.CheckForUpdates()
+}
+
 // localFeedEnv names a directory to read updates from in place of the releases
 // this build was made to check.
 //

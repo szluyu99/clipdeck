@@ -158,5 +158,8 @@
   "clearFrom": "Show every app:",
   "onlyFrom": "Only from",
   "rowKeepSearch": "Keep search",
-  "detailKeepSearch": "Reopen with the last search and filters"
+  "detailKeepSearch": "Reopen with the last search and filters",
+  "sectionAbout": "About",
+  "rowVersion": "Version",
+  "checkUpdatesButton": "Check"
 }

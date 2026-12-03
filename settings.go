@@ -47,6 +47,7 @@ func (a *app) settingsEscape(c *ui.Context) {
 		}
 		return
 	}
+	a.zoomKeys(c)
 	if c.Shortcut(0, ui.KeyEscape) || c.Shortcut(ui.Cmd, ui.KeyW) {
 		a.closeSettings()
 	}
@@ -300,6 +301,13 @@ func (a *app) settingsView(c *ui.Context) {
 			})
 			section(locales.SectionBackup(), func() {
 				a.backupControls(c, item)
+			})
+			section(locales.SectionAbout(), func() {
+				item(locales.RowVersion(), mygo.App.Version(), func() {
+					if ui.Button(c, locales.CheckUpdatesButton()).MinWidth(72).Shrink(0).Clicked() {
+						a.later(a.checkForUpdates)
+					}
+				})
 			})
 		})
 	})

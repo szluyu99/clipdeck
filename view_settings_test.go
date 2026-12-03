@@ -289,3 +289,20 @@ func TestTheNameCanBeTakenOutOfThePanel(t *testing.T) {
 		}
 	}
 }
+
+// TestTheSettingsCheckForUpdates covers the button in the settings: it asks the
+// updater, as the menu's item does.
+func TestTheSettingsCheckForUpdates(t *testing.T) {
+	a := testApp(t)
+	asked := 0
+	a.checkUpdates = func() { asked++ }
+	tt := ui.NewTester(a.settingsView, 620, 2000)
+	tt.Frame()
+	if err := tt.Click(locales.CheckUpdatesButton()); err != nil {
+		t.Fatalf("no update button: %v", err)
+	}
+	tt.Frame()
+	if asked != 1 {
+		t.Errorf("the updater was asked %d times", asked)
+	}
+}

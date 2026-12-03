@@ -2265,3 +2265,45 @@ func DetailKeepSearch() string { return In(i18n.Locale()).DetailKeepSearch() }
 func (msgs Messages) DetailKeepSearch() string {
 	return Catalog.Format(msgs.locale, "detailKeepSearch", nil)
 }
+
+// SectionAbout says "关于"
+// in the language the app shows.
+//
+// The settings' section that says the version.
+func SectionAbout() string { return In(i18n.Locale()).SectionAbout() }
+
+// SectionAbout says "关于"
+// in the language of msgs.
+//
+// The settings' section that says the version.
+func (msgs Messages) SectionAbout() string {
+	return Catalog.Format(msgs.locale, "sectionAbout", nil)
+}
+
+// RowVersion says "版本"
+// in the language the app shows.
+//
+// The row that shows the app's version.
+func RowVersion() string { return In(i18n.Locale()).RowVersion() }
+
+// RowVersion says "版本"
+// in the language of msgs.
+//
+// The row that shows the app's version.
+func (msgs Messages) RowVersion() string {
+	return Catalog.Format(msgs.locale, "rowVersion", nil)
+}
+
+// CheckUpdatesButton says "检查更新"
+// in the language the app shows.
+//
+// The button that checks for a newer release now.
+func CheckUpdatesButton() string { return In(i18n.Locale()).CheckUpdatesButton() }
+
+// CheckUpdatesButton says "检查更新"
+// in the language of msgs.
+//
+// The button that checks for a newer release now.
+func (msgs Messages) CheckUpdatesButton() string {
+	return Catalog.Format(msgs.locale, "checkUpdatesButton", nil)
+}

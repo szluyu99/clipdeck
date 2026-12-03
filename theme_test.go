@@ -1,6 +1,7 @@
 package main
 
 import (
+	"github.com/egoist/mygo/ui"
 	"testing"
 )
 
@@ -164,5 +165,35 @@ func TestTheZoomChoiceIsTheSetting(t *testing.T) {
 	a.setZoomChoice(99)
 	if a.store.Zoom != 1.3 {
 		t.Errorf("an out of range choice wrote %v", a.store.Zoom)
+	}
+}
+
+// TestCmdPlusAndMinusZoom covers the keys a browser zooms by: ⌘+ (or ⌘=) a
+// size up, ⌘- a size down, both stopping at the ends, and ⌘0 back to 100%.
+func TestCmdPlusAndMinusZoom(t *testing.T) {
+	a := testApp(t)
+	a.dockPolicy = func(bool) {}
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	press := func(mods ui.Modifiers, k ui.Key) float32 {
+		tt.Key(mods, k)
+		tt.Frame()
+		return a.store.zoom()
+	}
+	if z := press(ui.Cmd, ui.KeyEqual); z != 1.15 {
+		t.Errorf("⌘+ from 100%% gives %v", z)
+	}
+	if z := press(ui.Cmd|ui.Shift, ui.KeyEqual); z != 1.3 {
+		t.Errorf("⌘⇧= from 115%% gives %v", z)
+	}
+	if z := press(ui.Cmd, ui.KeyEqual); z != 1.3 {
+		t.Errorf("⌘+ at the largest size gives %v", z)
+	}
+	if z := press(ui.Cmd, ui.Key0); z != 1 {
+		t.Errorf("⌘0 gives %v", z)
+	}
+	press(ui.Cmd, ui.KeyMinus)
+	if z := press(ui.Cmd, ui.KeyMinus); z != .85 {
+		t.Errorf("⌘- twice from 100%% gives %v, want the smallest", z)
 	}
 }
