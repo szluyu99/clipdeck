@@ -229,14 +229,14 @@ func (a *app) view(c *ui.Context) {
 						// a line of a sentence, and the row takes the height of
 						// what it shows.
 						shape := a.rowShape(i)
-						a.rowCut = ui.Text(c, shape.text).MaxLines(shape.lines).Truncated()
+						a.rowCut = markedText(c, shape, ui.Color{}, t.Accent.Alpha(.25)).Truncated()
 						if n := strings.Count(strings.TrimSpace(x.Body), "\n"); n > 0 {
 							ui.Text(c, a.lineCount(n+1)).FontSize(11).TextColor(t.TextMuted)
 						}
 						return
 					}
 					ui.Text(c, x.Title).Bold().MaxLines(1)
-					a.rowCut = ui.Text(c, a.rowText(i)).TextColor(t.TextMuted).MaxLines(1).Truncated()
+					a.rowCut = markedText(c, a.rowShape(i), t.TextMuted, t.Accent.Alpha(.25)).Truncated()
 				})
 				ui.Row(c).Gap(2).Width(actionsWidth).Shrink(0).Justify(ui.End).AlignItems(ui.Center).Children(func() {
 					if a.tab == tabHistory {

@@ -76,8 +76,17 @@ func (a *app) makeRowTexts() {
 		a.rowTexts = a.rowTexts[:len(a.rows)]
 		a.rowAges = a.rowAges[:len(a.rows)]
 	}
+	if cap(a.rowShapes) < len(a.rows) {
+		a.rowShapes = make([]rowShape, len(a.rows))
+	} else {
+		a.rowShapes = a.rowShapes[:len(a.rows)]
+	}
+	// The query as matching has it, so that what a row marks is what it was
+	// found by.
+	q := oneSpace(strings.ToLower(a.query))
 	for i, x := range a.rows {
 		a.rowTexts[i] = rowLine(x.Body)
+		a.rowShapes[i] = shapeFor(x, q, a.tab == tabSnippets)
 	}
 	a.agesAt = time.Now()
 	a.makeRowAges()
@@ -335,13 +344,15 @@ func numberWidth(n int) int {
 type rowShape struct {
 	text  string
 	lines int
+	// marks are where a search's query is in text, while there is one.
+	marks [][2]int
 }
 
 // shapeMax is as much of a copy of several lines as a row draws: the two lines
 // it shows are the first two, and the rest is what the card is for.
 const shapeMax = 200
 
-func (a *app) rowShape(i int) rowShape { return shapeOf(a.rows[i]) }
+func (a *app) rowShape(i int) rowShape { return a.rowShapes[i] }
 
 // shapeOf is what a row draws of x, and how many lines of it, which the tests
 // ask of a copy without an app.

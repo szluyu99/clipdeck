@@ -44,6 +44,7 @@ type app struct {
 	header        [2]string             // the tabs, as they are said
 	labels        labels                // the words of the panel, said once per language
 	rowTexts      []string              // the one line each row shows of its copy
+	rowShapes     []rowShape            // what each row draws, and what a search marks in it
 	rowAges       []string              // how old each row is, as said
 	ages          ages                  // the rows' ages, worked out
 	agesAt        time.Time             // when the ages were said
