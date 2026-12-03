@@ -294,9 +294,6 @@ func TestTheCountSharesTheKindsBar(t *testing.T) {
 	if !tt.HasText(a.found) {
 		t.Errorf("the count %q is not drawn: %q", a.found, tt.Texts())
 	}
-	if tt.HasText(a.said(nil).filterHint) {
-		t.Errorf("the hint is drawn beside the count: %q", tt.Texts())
-	}
 	// The bar is the one line above the rows: the panel is no taller for the
 	// query than the rows it found make it.
 	a.query = ""

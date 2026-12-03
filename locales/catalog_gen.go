@@ -1798,20 +1798,6 @@ func (msgs Messages) FilterImages() string {
 	return Catalog.Format(msgs.locale, "filterImages", nil)
 }
 
-// FilterHint says "只看一种"
-// in the language the app shows.
-//
-// The footer of the filter bar.
-func FilterHint() string { return In(i18n.Locale()).FilterHint() }
-
-// FilterHint says "只看一种"
-// in the language of msgs.
-//
-// The footer of the filter bar.
-func (msgs Messages) FilterHint() string {
-	return Catalog.Format(msgs.locale, "filterHint", nil)
-}
-
 // FilterButton says "按钮"
 // in the language the app shows.
 //

@@ -131,14 +131,11 @@ func (a *app) filterBar(c *ui.Context, said *labels) {
 			}
 		}
 		ui.Spacer(c).Grow(1)
-		// The end of the bar says what the search found, where there is a
-		// search: the count takes the hint's place rather than a line of its
-		// own, so typing a query does not push the rows down.
-		hint := said.filterHint
+		// The end of the bar says what a search found, rather than a line of
+		// its own, so typing a query does not push the rows down.
 		if a.found != "" {
-			hint = a.found
+			ui.Text(c, a.found).FontSize(11).TextColor(t.TextMuted)
 		}
-		ui.Text(c, hint).FontSize(11).TextColor(t.TextMuted)
 	})
 }
 

@@ -660,10 +660,6 @@
   "@filterImages": {
     "description": "The filter that shows pictures alone."
   },
-  "filterHint": "只看一种",
-  "@filterHint": {
-    "description": "The footer of the filter bar."
-  },
   "filterButton": "按钮",
   "@filterButton": {
     "description": "Said after a filter's name, for a reader: 'All button'."

@@ -575,3 +575,26 @@ func TestCmdNumberScrollsToTheRowItChooses(t *testing.T) {
 		t.Errorf("⌘1 chose the first row and the list starts at %d", first)
 	}
 }
+
+// TestARowsNumberIsWholeInALongList covers the numbers of a list of hundreds:
+// each is drawn whole, in the room the panel gives the list's largest number.
+func TestARowsNumberIsWholeInALongList(t *testing.T) {
+	a := testApp(t)
+	a.store.History = nil
+	for i := 0; i < 350; i++ {
+		a.store.History = append(a.store.History, Snippet{ID: fmt.Sprint("h", i),
+			Body: strings.Repeat("很长的一行文字", 20), Updated: time.Now().Add(-time.Duration(i) * time.Minute)})
+	}
+	a.refresh()
+	a.selected, a.ensureVisible = 340, true
+	tt := ui.NewTester(a.view, panelWidth, 500)
+	tt.Frame()
+	r, ok := tt.Find("341")
+	if !ok {
+		t.Fatalf("row 341 is not numbered: %q", tt.Texts())
+	}
+	// Three digits at 11 points are some 21 points wide.
+	if r.W < 22 {
+		t.Errorf("the number 341 is given %.0f points", r.W)
+	}
+}

@@ -126,7 +126,6 @@
   "filterAll": "All",
   "filterText": "Text",
   "filterImages": "Pictures",
-  "filterHint": "one kind",
   "filterButton": "button",
   "found": "Found {n}",
   "from": "From {app}",
