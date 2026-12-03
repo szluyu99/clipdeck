@@ -4,6 +4,23 @@ Every release is a tag; the packages are on the
 [releases page](https://github.com/szluyu99/clipdeck/releases). This file says what a version means
 when it comes up in an update prompt.
 
+## 0.8.0
+
+- **Says where each copy came from.** Every row shows the icon of the app it was copied in, so the
+  same line copied from a terminal and from a browser are told apart at a glance.
+- **Keeps indentation.** A copied block of code or a column of a log kept its first line's
+  indentation and lost the rest; every line now keeps what it was copied with.
+- **Rows of several lines show two of them**, and the panel shows eight rows instead of five, sized
+  to what the rows actually draw. Search matches what a row shows, line breaks and all.
+- **Skips what password managers mark secret.** A password copied from 1Password, Bitwarden and the
+  like is left out of the history.
+- **Every row is numbered.** The first nine are the ⌘1…⌘9 shortcuts, and holding ⌘ lights them.
+- **New settings:** appearance (system, light or dark), size (85% to 130%), whether the app shows in
+  the Dock, whether the panel shows its name, and how many days a copy is kept — beside the count
+  that was already there. Pinned copies are kept whatever their age.
+- **Fixed: deleting the last picture among the snippets left the page blank.** The pictures filter
+  stayed chosen after its bar went, so the list showed nothing with no way back.
+
 ## 0.7.1
 
 - **Fixed: the export and import dialogs waited for the panel.** A button in the settings queued
