@@ -124,3 +124,45 @@ func TestTheDockChoiceIsKept(t *testing.T) {
 		t.Errorf("the Dock was asked to show %v, want [true false]", asked)
 	}
 }
+
+// TestTheZoomIsKeptWithinReason covers the size setting: no choice is the size
+// the panel is made with, and a value from outside is held to what a window can
+// lay out.
+func TestTheZoomIsKeptWithinReason(t *testing.T) {
+	for _, c := range []struct{ set, want float32 }{
+		{0, 1},     // no choice: the size it is made with
+		{.85, .85}, //
+		{1.3, 1.3}, //
+		{.1, .5},   // below what a window can lay out
+		{9, 2},     // above it
+		{-3, 1},    // a negative is no choice
+	} {
+		s := Store{Zoom: c.set}
+		if got := s.zoom(); got != c.want {
+			t.Errorf("zoom %v gives %v, want %v", c.set, got, c.want)
+		}
+	}
+}
+
+// TestTheZoomChoiceIsTheSetting covers the segmented control's index.
+func TestTheZoomChoiceIsTheSetting(t *testing.T) {
+	a := testApp(t)
+	for i, z := range zoomChoices {
+		a.store.Zoom = z
+		if got := a.zoomChoice(); got != i {
+			t.Errorf("zoom %v is choice %d, want %d", z, got, i)
+		}
+	}
+	a.store.Zoom = .99 // a size the settings do not offer reads as 100%
+	if got := a.zoomChoice(); got != 1 {
+		t.Errorf("an unknown zoom is choice %d, want 100%%", got)
+	}
+	a.setZoomChoice(3)
+	if a.store.Zoom != 1.3 {
+		t.Errorf("choosing 130%% wrote %v", a.store.Zoom)
+	}
+	a.setZoomChoice(99)
+	if a.store.Zoom != 1.3 {
+		t.Errorf("an out of range choice wrote %v", a.store.Zoom)
+	}
+}

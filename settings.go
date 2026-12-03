@@ -143,6 +143,12 @@ func (a *app) settingsView(c *ui.Context) {
 						a.setThemeChoice(choice)
 					}
 				})
+				item(locales.RowZoom(), locales.DetailZoom(), func() {
+					choice := a.zoomChoice()
+					if ui.Segmented(c, &choice, zoomLabels()...).Label(locales.RowZoom()).Changed() {
+						a.setZoomChoice(choice)
+					}
+				})
 				item(locales.RowDock(), locales.DetailDock(), func() {
 					on := !a.store.HideDock
 					if ui.Switch(c, &on).Label(locales.RowDock()).Changed() {
@@ -176,6 +182,12 @@ func (a *app) settingsView(c *ui.Context) {
 					}
 				})
 				n := len(a.store.History) - len(pinnedOnly(a.store.History))
+				item(locales.RowKeepDays(), locales.DetailKeepDays(), func() {
+					choice := a.keepDaysChoice()
+					if ui.Segmented(c, &choice, keepDaysLabels()...).Label(locales.RowKeepDays()).Changed() {
+						a.setKeepDaysChoice(choice)
+					}
+				})
 				item(locales.RowClearHistory(), locales.DetailClearHistory(n), func() {
 					label := locales.ClearNow()
 					if a.confirmClear {

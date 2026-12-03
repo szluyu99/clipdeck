@@ -17,6 +17,7 @@ import (
 // when macOS turns dark at sunset: the theme it has then is the one the app
 // draws with, read from the context rather than remembered.
 func (a *app) applyTheme(c *ui.Context) {
+	c.SetZoom(a.store.zoom())
 	systemDark := c.Theme().Dark
 	want := a.store.dark(systemDark)
 	have := c.Theme().Dark
@@ -70,4 +71,33 @@ func (a *app) syncDock() {
 		return
 	}
 	mygo.App.SetActivationPolicy(mygo.ActivationPolicyRegular)
+}
+
+// zoomLabels names the size choices, as percentages.
+func zoomLabels() []string {
+	return []string{"85%", "100%", "115%", "130%"}
+}
+
+// zoomChoice is the index of the size chosen, for ui.Segmented.
+func (a *app) zoomChoice() int {
+	z := a.store.zoom()
+	for i, c := range zoomChoices {
+		if c == z {
+			return i
+		}
+	}
+	return 1 // 100%
+}
+
+// setZoomChoice takes the index a segmented control reports.
+func (a *app) setZoomChoice(choice int) {
+	if choice < 0 || choice >= len(zoomChoices) {
+		return
+	}
+	a.store.Zoom = zoomChoices[choice]
+	// The panel's own size is in the points it asks for, which the zoom then
+	// scales: asking for the same points again keeps the panel the size the
+	// user dragged it to, at the new scale.
+	a.resizePanel()
+	a.settingsChanged()
 }

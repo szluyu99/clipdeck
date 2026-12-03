@@ -105,3 +105,93 @@ func TestTheHistoryStillRefusesSpace(t *testing.T) {
 		t.Errorf("blank copies were kept: %d history, %d snippets", len(s.History), len(s.Snippets))
 	}
 }
+
+// TestACopyIsKeptForSoManyDays covers the age limit: a copy older than the
+// store keeps goes, a pinned one stays whatever its age, and no limit keeps
+// everything.
+func TestACopyIsKeptForSoManyDays(t *testing.T) {
+	now := time.Now()
+	fresh := Snippet{ID: "fresh", Body: "today", Updated: now}
+	old := Snippet{ID: "old", Body: "a month ago", Updated: now.AddDate(0, 0, -30)}
+	pinnedOld := Snippet{ID: "pinned", Body: "old but kept", Pinned: true, Updated: now.AddDate(0, 0, -30)}
+
+	s := Store{History: []Snippet{fresh, old, pinnedOld}, KeepDays: 7}
+	trimHistoryByAge(&s, now)
+	if len(s.History) != 2 {
+		t.Fatalf("%d copies kept, want the fresh one and the pinned one: %v", len(s.History), s.History)
+	}
+	for _, x := range s.History {
+		if x.ID == "old" {
+			t.Error("a copy from a month ago was kept with a week's limit")
+		}
+	}
+
+	// No limit keeps everything, however old.
+	s = Store{History: []Snippet{fresh, old}, KeepDays: 0}
+	trimHistoryByAge(&s, now)
+	if len(s.History) != 2 {
+		t.Errorf("%d copies kept with no limit, want both", len(s.History))
+	}
+	// A negative setting is no limit too, rather than a limit that keeps
+	// nothing.
+	s = Store{History: []Snippet{fresh, old}, KeepDays: -3}
+	trimHistoryByAge(&s, now)
+	if len(s.History) != 2 {
+		t.Errorf("%d copies kept with a negative limit, want both", len(s.History))
+	}
+
+	// The edge: a copy exactly at the limit is old enough to go, and one a
+	// second newer stays.
+	s = Store{History: []Snippet{
+		{ID: "edge", Updated: now.AddDate(0, 0, -7)},
+		{ID: "just", Updated: now.AddDate(0, 0, -7).Add(time.Second)},
+	}, KeepDays: 7}
+	trimHistoryByAge(&s, now)
+	if len(s.History) != 1 || s.History[0].ID != "just" {
+		t.Errorf("the edge kept %v, want only the one a second newer", s.History)
+	}
+}
+
+// TestTheAgeLimitRunsWithTheLengthLimit covers where the age is applied: a copy
+// recorded goes through both limits, so a history that is short but old does
+// not grow a copy a day older forever.
+func TestTheAgeLimitRunsWithTheLengthLimit(t *testing.T) {
+	var s Store
+	s.KeepDays = 1
+	// A copy from two days ago, put in by hand as an earlier run would have.
+	s.History = []Snippet{{ID: "old", Body: "two days ago", Updated: time.Now().AddDate(0, 0, -2)}}
+	if !addHistory(&s, "today", 10) {
+		t.Fatal("the copy was not recorded")
+	}
+	for _, x := range s.History {
+		if x.ID == "old" {
+			t.Error("the copy from two days ago survived a copy made today")
+		}
+	}
+}
+
+// TestTheKeepDaysChoiceIsTheSetting covers the segmented control's index for the
+// age limit, and that choosing an age applies it at once.
+func TestTheKeepDaysChoiceIsTheSetting(t *testing.T) {
+	a := testApp(t)
+	for i, days := range keepDaysChoices {
+		a.store.KeepDays = days
+		if got := a.keepDaysChoice(); got != i {
+			t.Errorf("%d days is choice %d, want %d", days, got, i)
+		}
+	}
+	a.store.KeepDays = 42 // an age the settings do not offer reads as "always"
+	if got := a.keepDaysChoice(); got != 3 {
+		t.Errorf("an unknown age is choice %d, want the last", got)
+	}
+	// Choosing an age applies it there and then: an old copy goes without
+	// waiting for the next copy to trigger a trim.
+	a.store.History = []Snippet{
+		{ID: "old", Body: "a month ago", Updated: time.Now().AddDate(0, 0, -30)},
+		{ID: "new", Body: "today", Updated: time.Now()},
+	}
+	a.setKeepDaysChoice(0) // 7 days
+	if len(a.store.History) != 1 || a.store.History[0].ID != "new" {
+		t.Errorf("choosing a week kept %v", a.store.History)
+	}
+}

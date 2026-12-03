@@ -1979,3 +1979,115 @@ func DetailDock() string { return In(i18n.Locale()).DetailDock() }
 func (msgs Messages) DetailDock() string {
 	return Catalog.Format(msgs.locale, "detailDock", nil)
 }
+
+// RowZoom says "界面缩放"
+// in the language the app shows.
+//
+// The setting for the panel's scale.
+func RowZoom() string { return In(i18n.Locale()).RowZoom() }
+
+// RowZoom says "界面缩放"
+// in the language of msgs.
+//
+// The setting for the panel's scale.
+func (msgs Messages) RowZoom() string {
+	return Catalog.Format(msgs.locale, "rowZoom", nil)
+}
+
+// DetailZoom says "面板和设置的整体大小"
+// in the language the app shows.
+//
+// What the size setting does.
+func DetailZoom() string { return In(i18n.Locale()).DetailZoom() }
+
+// DetailZoom says "面板和设置的整体大小"
+// in the language of msgs.
+//
+// What the size setting does.
+func (msgs Messages) DetailZoom() string {
+	return Catalog.Format(msgs.locale, "detailZoom", nil)
+}
+
+// RowKeepDays says "保留天数"
+// in the language the app shows.
+//
+// The setting for how long a copy is kept.
+func RowKeepDays() string { return In(i18n.Locale()).RowKeepDays() }
+
+// RowKeepDays says "保留天数"
+// in the language of msgs.
+//
+// The setting for how long a copy is kept.
+func (msgs Messages) RowKeepDays() string {
+	return Catalog.Format(msgs.locale, "rowKeepDays", nil)
+}
+
+// DetailKeepDays says "超过这个天数的复制会被清掉，置顶的除外"
+// in the language the app shows.
+//
+// What the age setting does.
+func DetailKeepDays() string { return In(i18n.Locale()).DetailKeepDays() }
+
+// DetailKeepDays says "超过这个天数的复制会被清掉，置顶的除外"
+// in the language of msgs.
+//
+// What the age setting does.
+func (msgs Messages) DetailKeepDays() string {
+	return Catalog.Format(msgs.locale, "detailKeepDays", nil)
+}
+
+// KeepDays7 says "7 天"
+// in the language the app shows.
+//
+// The week choice.
+func KeepDays7() string { return In(i18n.Locale()).KeepDays7() }
+
+// KeepDays7 says "7 天"
+// in the language of msgs.
+//
+// The week choice.
+func (msgs Messages) KeepDays7() string {
+	return Catalog.Format(msgs.locale, "keepDays7", nil)
+}
+
+// KeepDays30 says "30 天"
+// in the language the app shows.
+//
+// The month choice.
+func KeepDays30() string { return In(i18n.Locale()).KeepDays30() }
+
+// KeepDays30 says "30 天"
+// in the language of msgs.
+//
+// The month choice.
+func (msgs Messages) KeepDays30() string {
+	return Catalog.Format(msgs.locale, "keepDays30", nil)
+}
+
+// KeepDays90 says "90 天"
+// in the language the app shows.
+//
+// The quarter choice.
+func KeepDays90() string { return In(i18n.Locale()).KeepDays90() }
+
+// KeepDays90 says "90 天"
+// in the language of msgs.
+//
+// The quarter choice.
+func (msgs Messages) KeepDays90() string {
+	return Catalog.Format(msgs.locale, "keepDays90", nil)
+}
+
+// KeepDaysAll says "不限"
+// in the language the app shows.
+//
+// The choice that keeps every copy.
+func KeepDaysAll() string { return In(i18n.Locale()).KeepDaysAll() }
+
+// KeepDaysAll says "不限"
+// in the language of msgs.
+//
+// The choice that keeps every copy.
+func (msgs Messages) KeepDaysAll() string {
+	return Catalog.Format(msgs.locale, "keepDaysAll", nil)
+}

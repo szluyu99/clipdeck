@@ -723,5 +723,37 @@
   "detailDock": "关掉的话只在菜单栏和快捷键里，不占 Dock 一个位置",
   "@detailDock": {
     "description": "What the Dock setting does."
+  },
+  "rowZoom": "界面缩放",
+  "@rowZoom": {
+    "description": "The setting for the panel's scale."
+  },
+  "detailZoom": "面板和设置的整体大小",
+  "@detailZoom": {
+    "description": "What the size setting does."
+  },
+  "rowKeepDays": "保留天数",
+  "@rowKeepDays": {
+    "description": "The setting for how long a copy is kept."
+  },
+  "detailKeepDays": "超过这个天数的复制会被清掉，置顶的除外",
+  "@detailKeepDays": {
+    "description": "What the age setting does."
+  },
+  "keepDays7": "7 天",
+  "@keepDays7": {
+    "description": "The week choice."
+  },
+  "keepDays30": "30 天",
+  "@keepDays30": {
+    "description": "The month choice."
+  },
+  "keepDays90": "90 天",
+  "@keepDays90": {
+    "description": "The quarter choice."
+  },
+  "keepDaysAll": "不限",
+  "@keepDaysAll": {
+    "description": "The choice that keeps every copy."
   }
 }

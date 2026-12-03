@@ -45,6 +45,10 @@ type Store struct {
 	Hotkey string `json:"hotkey,omitempty"`
 	// MaxHistory is how many copies the history keeps; 0: defaultMaxHistory.
 	MaxHistory int `json:"max_history,omitempty"`
+	// KeepDays is how long a copy is kept, in days; 0 keeps them all. Both
+	// limits hold: a copy goes when the history is longer than MaxHistory, and
+	// when it is older than KeepDays. A pinned copy goes by neither.
+	KeepDays int `json:"keep_days,omitempty"`
 	// HideMenuBar takes the icon of ClipDeck out of the menu bar, where it
 	// is otherwise, a way to the panel when the shortcut cannot be had.
 	HideMenuBar bool `json:"hide_menu_bar,omitempty"`
@@ -54,6 +58,11 @@ type Store struct {
 	HideDock bool `json:"hide_dock,omitempty"`
 	// Theme is the panel's colours: "system", "light" or "dark".
 	Theme string `json:"theme,omitempty"`
+	// Zoom scales the panel and the settings, as a browser zooms a page: 1 is
+	// the size they are made with, and 0 is 1. It is how the panel fits a
+	// screen that is larger or smaller than the one it was made for, and eyes
+	// that want the rows bigger.
+	Zoom float32 `json:"zoom,omitempty"`
 	// HideTitle takes the app's name out of the panel's corner, which leaves the
 	// room to the search field. The menu bar and the window's own menu still say
 	// which app this is, so the name is a matter of taste.
@@ -68,6 +77,24 @@ type Store struct {
 	// takes the width it is made with and the height its rows need.
 	PanelW int `json:"panel_width,omitempty"`
 	PanelH int `json:"panel_height,omitempty"`
+}
+
+// zoomChoices are the sizes the settings offer, as percentages.
+var zoomChoices = []float32{.85, 1, 1.15, 1.3}
+
+// zoom is the scale the panel is drawn at: the choice, or 1 when none was made,
+// kept within what a window can lay out.
+func (s Store) zoom() float32 {
+	if s.Zoom <= 0 {
+		return 1
+	}
+	if s.Zoom < .5 {
+		return .5
+	}
+	if s.Zoom > 2 {
+		return 2
+	}
+	return s.Zoom
 }
 
 // themeChoices are the colours the settings offer, in the order they show.
@@ -111,6 +138,14 @@ func (s Store) hotkey() string {
 		return defaultHotkey
 	}
 	return s.Hotkey
+}
+
+// keepDays is how many days a copy is kept, 0 for no limit.
+func (s Store) keepDays() int {
+	if s.KeepDays < 0 {
+		return 0
+	}
+	return s.KeepDays
 }
 
 func (s Store) maxHistory() int {
@@ -299,8 +334,27 @@ func addImageHistoryFrom(s *Store, name string, w, h int, from Source, max int) 
 	return true
 }
 
+// trimHistoryByAge drops the copies older than the store keeps, the pinned
+// staying: a history that only counted its length would grow a copy a day
+// older for as long as copies are few.
+func trimHistoryByAge(s *Store, now time.Time) {
+	days := s.keepDays()
+	if days <= 0 {
+		return
+	}
+	oldest := now.AddDate(0, 0, -days)
+	kept := s.History[:0]
+	for _, x := range s.History {
+		if x.Pinned || x.Updated.After(oldest) {
+			kept = append(kept, x)
+		}
+	}
+	s.History = kept
+}
+
 // trimHistory drops the oldest copies past max, the pinned staying.
 func trimHistory(s *Store, max int) {
+	trimHistoryByAge(s, time.Now())
 	for len(s.History) > max {
 		i := len(s.History) - 1
 		for i >= 0 && s.History[i].Pinned {
@@ -434,4 +488,39 @@ func containsFold(s, q string) bool {
 // line of a sentence by its shape, not only by reading it.
 func (x Snippet) IsMultiline() bool {
 	return x.Image == "" && strings.Contains(trimCopy(x.Body), "\n")
+}
+
+// keepDaysChoices are the ages the settings offer, in days; 0 keeps them all.
+var keepDaysChoices = []int{7, 30, 90, 0}
+
+// keepDaysLabels names the ages, in the language the app shows.
+func keepDaysLabels() []string {
+	return []string{
+		locales.KeepDays7(), locales.KeepDays30(), locales.KeepDays90(), locales.KeepDaysAll(),
+	}
+}
+
+// keepDaysChoice is the index of the age chosen, for ui.Segmented.
+func (a *app) keepDaysChoice() int {
+	days := a.store.keepDays()
+	for i, c := range keepDaysChoices {
+		if c == days {
+			return i
+		}
+	}
+	return 3 // keep them all
+}
+
+// setKeepDaysChoice takes the index a segmented control reports.
+func (a *app) setKeepDaysChoice(choice int) {
+	if choice < 0 || choice >= len(keepDaysChoices) {
+		return
+	}
+	a.store.KeepDays = keepDaysChoices[choice]
+	// The copies that are too old go now, rather than at the next copy: the
+	// setting says what the history holds, and it should hold it at once.
+	trimHistory(&a.store, a.store.maxHistory())
+	a.save()
+	a.refresh()
+	a.settingsChanged()
 }
