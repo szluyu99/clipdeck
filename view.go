@@ -250,35 +250,43 @@ func (a *app) view(c *ui.Context) {
 						return
 					}
 					shape := a.rowShape(i)
-					if a.tab == tabHistory {
+					if a.tab == tabSnippets {
+						ui.Text(c, x.Title).Bold().MaxLines(1)
+					}
+					// The text, and beside its last line the mark of a row
+					// that does not show its copy whole. The mark sits on the
+					// text's line, not under it: whether the text was cut is
+					// known only once it is laid out, a frame on, and a mark
+					// on a line of its own then made the row taller and
+					// pushed every row under it down as the panel opened.
+					ui.Row(c).Gap(6).AlignItems(ui.End).MinWidth(0).Children(func() {
 						// A copy has no title of its own: its text is what
 						// tells it apart. A copy of several lines shows as
 						// many of them as the settings say, so that a snippet
 						// of code is not the same row as a line of a sentence,
 						// and the row takes the height of what it shows.
-						a.rowCut = markedText(c, shape, ui.Color{}, t.Accent.Alpha(.25)).Truncated()
-					} else {
-						ui.Text(c, x.Title).Bold().MaxLines(1)
-						a.rowCut = markedText(c, shape, t.TextMuted, t.Accent.Alpha(.25)).Truncated()
-					}
-					// A row that does not show its copy whole says so, and how
-					// much there is: that is the row the card is for.
-					// Whether the text was cut is known once it is laid out, a
-					// frame on: the mark follows in the next, and stays as long
-					// as the rows are, rather than flickering with each frame.
-					if a.cutRows[x.ID] {
-						a.rowCut = true
-					} else if a.rowCut {
-						a.cutRows[x.ID] = true
-						c.Invalidate()
-					}
-					if !shape.whole(a.rowCut) {
-						more := a.lineCount(shape.total)
-						if shape.total <= shape.lines {
-							more = locales.CardChars(utf8.RuneCountInString(x.Body))
+						color := ui.Color{}
+						if a.tab == tabSnippets {
+							color = t.TextMuted
 						}
-						ui.Text(c, more).FontSize(11).TextColor(t.TextMuted)
-					}
+						a.rowCut = markedText(c, shape, color, t.Accent.Alpha(.25)).Grow(1).Shrink(1).MinWidth(0).Truncated()
+						// The mark, once shown, stays as long as the rows are,
+						// rather than flickering with each frame: the text it
+						// narrows stays cut.
+						if a.cutRows[x.ID] {
+							a.rowCut = true
+						} else if a.rowCut {
+							a.cutRows[x.ID] = true
+							c.Invalidate()
+						}
+						if !shape.whole(a.rowCut) {
+							more := a.lineCount(shape.total)
+							if shape.total <= shape.lines {
+								more = locales.CardChars(utf8.RuneCountInString(x.Body))
+							}
+							ui.Text(c, more).FontSize(11).TextColor(t.TextMuted).Shrink(0).MaxLines(1)
+						}
+					})
 				})
 				ui.Row(c).Gap(2).Width(actionsWidth).Shrink(0).Justify(ui.End).AlignItems(ui.Center).Children(func() {
 					if a.tab == tabHistory {

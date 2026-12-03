@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -98,5 +99,59 @@ func TestTheHeightFollowsWhatTheRowsDraw(t *testing.T) {
 	want := maxVisibleRows * lineText
 	if extra > want+maxVisibleRows*4 {
 		t.Errorf("the two-line panel is %d taller than the single-line one, and a line is %d", extra, lineText)
+	}
+}
+
+// TestTheRowsStayPutAsThePanelOpens covers the frame a panel opens on: whether
+// a row's text was cut is known only once it is laid out, so the first frame
+// draws the rows without the mark of a cut row. Where the mark took a line of
+// its own, that frame's rows were shorter and the next pushed them down, a
+// jump each time the panel opened.
+func TestTheRowsStayPutAsThePanelOpens(t *testing.T) {
+	make := func() *app {
+		a := testApp(t)
+		a.store.History = nil
+		for i, b := range []string{
+			"MARK0 short",
+			"MARK1 " + strings.Repeat("long text ", 30),
+			"MARK2 a\nMARK2 " + strings.Repeat("wide ", 40),
+			"MARK3 a\nb\nc\nd",
+			"MARK4 short",
+		} {
+			a.store.History = append(a.store.History, Snippet{ID: fmt.Sprint("h", i), Body: b,
+				Updated: time.Now().Add(-time.Duration(i) * time.Minute)})
+		}
+		a.store.PanelH = 0
+		a.refresh()
+		return a
+	}
+	places := func(a *app, tt *ui.Tester) []ui.Rect {
+		var out []ui.Rect
+		for i := range a.rows {
+			r, _ := tt.Find(a.rowShapes[i].text)
+			out = append(out, r)
+		}
+		return out
+	}
+	settled := make()
+	ts := ui.NewTester(settled.view, panelWidth, settled.panelHeight())
+	ts.Frame()
+
+	// Every frame as the first: nothing known yet of what was cut. The key
+	// changes each frame so the layout keeps nothing of the last.
+	first, pass := make(), 0
+	tf := ui.NewTester(func(c *ui.Context) {
+		pass++
+		first.cutRows = map[string]bool{}
+		ui.Column(c).Key(fmt.Sprint("frame", pass)).Grow(1).Children(func() { first.view(c) })
+		first.cutRows = map[string]bool{}
+	}, panelWidth, first.panelHeight())
+	tf.Frame()
+
+	want, got := places(settled, ts), places(first, tf)
+	for i := range want {
+		if want[i].Y != got[i].Y || want[i].H != got[i].H {
+			t.Errorf("row %d is at %.1f+%.1f as the panel opens and %.1f+%.1f after", i, got[i].Y, got[i].H, want[i].Y, want[i].H)
+		}
 	}
 }
