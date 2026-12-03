@@ -74,6 +74,8 @@ way in.
 | Switch between history and snippets | Tab |
 | Back to the search field | ⌘F |
 | Keep a copy as a snippet | ⌘S |
+| Write a new snippet | ⌘N |
+| Open a copy that is a link | ⌘O |
 | Pin or unpin (history) | ⌘P |
 | Delete | ⌘D |
 | Move a snippet up or down | ⌘[ / ⌘] |

@@ -4,6 +4,34 @@ Every release is a tag; the packages are on the
 [releases page](https://github.com/szluyu99/clipdeck/releases). This file says what a version means
 when it comes up in an update prompt.
 
+## 0.8.1
+
+- **Fixed: ⌘Q and Quit did nothing.** The settings window hid itself instead of closing, and a
+  window that will not close stops the app from quitting, even with the settings never opened.
+- **Fixed: rows jumped as the panel opened.** A row cut short learned so a frame late, and the line
+  that said so pushed the rows under it down. The mark now sits beside the text's last line.
+- **What the panel did is said for a moment, then goes.** A copy, a paste the system refused, an
+  export or an import showed a line in the footer that stayed until the choice moved. They are
+  toasts now, the settings' own in the settings window, and a paste refused for want of the
+  Accessibility permission offers the way to it. Deleting a row offers Undo.
+- **Rows are easier to tell apart.** A hairline between them, the same room above and below the
+  text of every row however many lines it shows, and a small tag ("205 chars", "7 lines") on a row
+  that shows only part of its copy.
+- **Short copies show whole.** A copy of no more lines than the row shows needs no card, and has
+  none; how many lines a row shows (1, 2, 3 or 5) is a setting.
+- **Search shows where it matched**, the line that matched and the words marked, and a search's
+  count sits at the end of the kinds' bar.
+- **Copies of one app**: press the icon at a row's end to see only what was copied there.
+- **New keys:** ⌘N writes a new snippet, ⌘O opens a copy that is a link, ⌘+ ⌘- ⌘0 zoom, and the
+  snippets can have a shortcut of their own.
+- **New settings:** a limit on how long a copy may be, how much of a text the card shows, longer
+  histories, and whether the panel opens on the whole history or as it was left.
+- **The card stays while the pointer is on its way to it**, or on its row, and goes as soon as the
+  pointer leaves both.
+- **Backups take the snippets' pictures and every setting.** A copy made again moves to the top,
+  and the row the keys chose stays chosen under a still pointer. Tab switches the lists again past
+  the panel's buttons, and ⌘1…⌘9 scroll back to the row they choose.
+
 ## 0.8.0
 
 - **Says where each copy came from.** Every row shows the icon of the app it was copied in, so the
