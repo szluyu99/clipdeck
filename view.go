@@ -223,10 +223,12 @@ func (a *app) view(c *ui.Context) {
 				if chosen {
 					return t.Accent.Alpha(.14)
 				}
-				// Every other row a shade darker, so that the eye keeps to one
-				// row across from its text to its age.
-				if i%2 == 1 {
-					return t.Text.Alpha(.035)
+				// A row that does not show its copy whole is shaded: there is
+				// more of it, which the card shows. The shade takes no room, so
+				// learning a frame on that a line was cut moves nothing.
+				// Pictures are not: their thumbnail already says what they are.
+				if x.Image == "" && !a.rowShape(i).whole(a.cutRows[x.ID]) {
+					return t.Text.Alpha(.045)
 				}
 				return ui.Color{}
 			}())
