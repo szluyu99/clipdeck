@@ -276,6 +276,13 @@ func (a *app) settingsView(c *ui.Context) {
 						a.settingsChanged()
 					}
 				})
+				item(locales.RowKeepSearch(), locales.DetailKeepSearch(), func() {
+					on := a.store.KeepSearch
+					if ui.Switch(c, &on).Label(locales.RowKeepSearch()).Changed() {
+						a.store.KeepSearch = on
+						a.settingsChanged()
+					}
+				})
 				item(locales.RowPreviewLength(), locales.DetailPreviewLength(), func() {
 					choice := a.previewChoice()
 					if ui.Segmented(c, &choice, previewLabels()...).Label(locales.RowPreviewLength()).Changed() {

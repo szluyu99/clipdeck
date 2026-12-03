@@ -2237,3 +2237,31 @@ func OnlyFrom() string { return In(i18n.Locale()).OnlyFrom() }
 func (msgs Messages) OnlyFrom() string {
 	return Catalog.Format(msgs.locale, "onlyFrom", nil)
 }
+
+// RowKeepSearch says "保留搜索"
+// in the language the app shows.
+//
+// The setting that keeps the query and filters when the panel closes.
+func RowKeepSearch() string { return In(i18n.Locale()).RowKeepSearch() }
+
+// RowKeepSearch says "保留搜索"
+// in the language of msgs.
+//
+// The setting that keeps the query and filters when the panel closes.
+func (msgs Messages) RowKeepSearch() string {
+	return Catalog.Format(msgs.locale, "rowKeepSearch", nil)
+}
+
+// DetailKeepSearch says "再次打开时保留搜索词和筛选"
+// in the language the app shows.
+//
+// What keeping the search does.
+func DetailKeepSearch() string { return In(i18n.Locale()).DetailKeepSearch() }
+
+// DetailKeepSearch says "再次打开时保留搜索词和筛选"
+// in the language of msgs.
+//
+// What keeping the search does.
+func (msgs Messages) DetailKeepSearch() string {
+	return Catalog.Format(msgs.locale, "detailKeepSearch", nil)
+}

@@ -60,6 +60,10 @@ type Store struct {
 	// defaultPreviewChars. The card is for telling a copy apart, not reading
 	// it, so its start is enough.
 	PreviewChars int `json:"preview_chars,omitempty"`
+	// KeepSearch keeps what narrowed the list — the query, the kind, the app —
+	// when the panel closes, so it opens again as it was left. By default it
+	// opens on the whole history.
+	KeepSearch bool `json:"keep_search,omitempty"`
 	// HideMenuBar takes the icon of ClipDeck out of the menu bar, where it
 	// is otherwise, a way to the panel when the shortcut cannot be had.
 	HideMenuBar bool `json:"hide_menu_bar,omitempty"`

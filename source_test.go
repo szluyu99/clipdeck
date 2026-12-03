@@ -248,3 +248,27 @@ func ids(xs []Snippet) []string {
 	}
 	return out
 }
+
+// TestThePanelOpensOnTheWholeHistory covers opening the panel again: by default
+// the query, the kind and the app it was narrowed to are let go; with the
+// setting on the panel opens as it was left.
+func TestThePanelOpensOnTheWholeHistory(t *testing.T) {
+	a := sourcedApp(t)
+	narrow := func() {
+		a.query, a.kind = "git", filterText
+		a.showFrom(a.store.History[1].Source)
+	}
+	narrow()
+	a.opening()
+	if a.query != "" || a.kind != filterAll || a.filtering() || a.selected != 0 || len(a.rows) != 4 {
+		t.Errorf("opened on query %q kind %d narrowed %v chosen %d rows %v", a.query, a.kind, a.filtering(), a.selected, ids(a.rows))
+	}
+
+	a.store.KeepSearch = true
+	narrow()
+	a.opening()
+	// The kind is not asked: a history of text alone has no kinds to keep.
+	if a.query != "git" || !a.filtering() || len(a.rows) != 1 {
+		t.Errorf("with the search kept it opened on query %q kind %d narrowed %v rows %v", a.query, a.kind, a.filtering(), ids(a.rows))
+	}
+}

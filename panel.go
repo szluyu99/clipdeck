@@ -158,7 +158,7 @@ func (a *app) show() {
 	if a.win == nil {
 		return
 	}
-	a.refresh()
+	a.opening()
 	a.resizePanel()
 	a.opened = false // the search field takes the keys again
 	w, h := a.panelSize()
@@ -322,4 +322,26 @@ func (a *app) move(d int) {
 	a.kbdMoved = true
 	a.frozen = true // the list scrolls under a still pointer, which did not choose
 	a.hideCard()
+}
+
+// opening makes the rows the panel opens on: the whole history, unless the
+// settings keep the search it was left with.
+func (a *app) opening() {
+	if !a.store.KeepSearch {
+		a.resetSearch()
+	}
+	a.refresh()
+}
+
+// resetSearch lets go of what narrowed the list, as the panel opens: the query,
+// the kind and the app, and the choice goes back to the first row.
+func (a *app) resetSearch() {
+	if a.query == "" && a.kind == filterAll && a.fromApp.ID == "" {
+		return
+	}
+	a.query = ""
+	a.kind = filterAll
+	a.fromApp = Source{}
+	a.selected = 0
+	a.ensureVisible = true
 }

@@ -156,5 +156,7 @@
   "detailPreviewLength": "How much of a text the card shows; a copy is always whole",
   "previewChars": "{n}",
   "clearFrom": "Show every app:",
-  "onlyFrom": "Only from"
+  "onlyFrom": "Only from",
+  "rowKeepSearch": "Keep search",
+  "detailKeepSearch": "Reopen with the last query and filters"
 }

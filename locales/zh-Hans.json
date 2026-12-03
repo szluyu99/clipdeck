@@ -802,5 +802,13 @@
   "onlyFrom": "只看来自",
   "@onlyFrom": {
     "description": "The tooltip of a row's app icon, before the app's name: pressing it shows that app's copies alone."
+  },
+  "rowKeepSearch": "保留搜索",
+  "@rowKeepSearch": {
+    "description": "The setting that keeps the query and filters when the panel closes."
+  },
+  "detailKeepSearch": "再次打开时保留搜索词和筛选",
+  "@detailKeepSearch": {
+    "description": "What keeping the search does."
   }
 }
