@@ -364,15 +364,33 @@ func addImageHistoryFrom(s *Store, name string, w, h int, from Source, max int) 
 	if name == "" {
 		return false
 	}
-	for _, x := range s.History {
-		if x.Image == name {
-			return false
-		}
-	}
 	now := time.Now()
+	if bumpHistory(s, func(x Snippet) bool { return x.Image == name }, from, now) {
+		return true
+	}
 	s.History = append([]Snippet{{ID: "history-" + now.Format("20060102150405.000000000"), Title: locales.ClipboardImage(), Image: name, W: w, H: h, Updated: now, Source: from}}, s.History...)
 	trimHistory(s, max)
 	return true
+}
+
+// bumpHistory moves the copy that is, to the top of the history, as copied
+// now, and reports whether there was one. The row keeps its id, so the panel's
+// choice stays with it, and its pin; it takes the app it came from this time
+// when that is known, and keeps the one it had when it is not.
+func bumpHistory(s *Store, is func(Snippet) bool, from Source, now time.Time) bool {
+	for i, x := range s.History {
+		if !is(x) {
+			continue
+		}
+		x.Updated = now
+		if from.known() {
+			x.Source = from
+		}
+		copy(s.History[1:i+1], s.History[:i])
+		s.History[0] = x
+		return true
+	}
+	return false
 }
 
 // trimHistoryByAge drops the copies older than the store keeps, the pinned
@@ -479,12 +497,13 @@ func addHistoryFrom(s *Store, text string, from Source, max int) bool {
 	if text == "" {
 		return false
 	}
-	for _, x := range s.History {
-		if x.Body == text {
-			return false
-		}
-	}
 	now := time.Now()
+	// A text copied again is the newest copy: the row it has goes to the top,
+	// pinned or not as it was, with the app it was copied from this time when
+	// the app is known.
+	if bumpHistory(s, func(x Snippet) bool { return x.Image == "" && x.Body == text }, from, now) {
+		return true
+	}
 	s.History = append([]Snippet{{ID: "history-" + now.Format("20060102150405.000000000"), Title: locales.ClipboardHistory(), Body: text, Updated: now, Source: from}}, s.History...)
 	// Past the limit the oldest copies go, the pinned staying.
 	trimHistory(s, max)

@@ -182,9 +182,18 @@ func main() {
 				changed = addImageHistoryFrom(&a.store, name, w, h, from, a.store.maxHistory())
 			}
 			if changed {
+				// The rows move under the choice — a copy made again goes to the
+				// top — and the choice stays with the row it was on.
+				chosen := ""
+				if a.selected >= 0 && a.selected < len(a.rows) {
+					chosen = a.rows[a.selected].ID
+				}
 				a.pruneImages()
 				a.save()
 				a.refresh()
+				if chosen != "" {
+					a.selectID(chosen)
+				}
 				a.recorded()
 				if a.ctx != nil {
 					a.ctx.Invalidate()

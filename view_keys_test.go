@@ -249,8 +249,12 @@ func TestImagesInTheHistory(t *testing.T) {
 	if !ok || w != 40 || h != 20 {
 		t.Fatalf("saveImage: %q %d×%d %v", name, w, h, ok)
 	}
-	if !addImageHistory(&a.store, name, w, h, 100) || addImageHistory(&a.store, name, w, h, 100) {
-		t.Fatal("a picture should be added once")
+	before := len(a.store.History)
+	if !addImageHistory(&a.store, name, w, h, 100) || !addImageHistory(&a.store, name, w, h, 100) {
+		t.Fatal("a picture copied twice is not the newest copy")
+	}
+	if len(a.store.History) != before+1 || a.store.History[0].Image != name {
+		t.Fatal("a picture should be kept once, at the top")
 	}
 	a.refresh()
 	var wrote []byte

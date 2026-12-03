@@ -86,7 +86,9 @@ func TestTheSourceMarkIsDrawn(t *testing.T) {
 		return Source{ID: "com.example.App", Name: "Example", Path: "/Applications/Example.app"}
 	}
 	a.store.History = []Snippet{
-		{ID: "h1", Body: "from an app", Source: a.source(), Updated: time.Now()},
+		// The copy from nowhere is the newer, so that it is the chosen row
+		// and the one from an app shows its mark.
+		{ID: "h1", Body: "from an app", Source: a.source(), Updated: time.Now().Add(-time.Minute)},
 		{ID: "h2", Body: "from nowhere", Updated: time.Now()},
 	}
 	a.refresh()

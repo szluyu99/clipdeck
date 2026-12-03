@@ -7,17 +7,29 @@ import (
 	"time"
 )
 
-// TestAddHistoryDeduplicates covers a copy made twice: the second is not
-// kept, and the comparison is of what is kept — the trailing space a copy
-// carries dropped, its indentation kept — so copying "line\n" twice is one
-// copy, while " first" and "first" stay apart, as they read.
+// TestAddHistoryDeduplicates covers a copy made twice: it is kept once, at the
+// top, as the newest copy; and the comparison is of what is kept — the trailing
+// space a copy carries dropped, its indentation kept — so copying "line\n"
+// twice is one copy, while " first" and "first" stay apart, as they read.
 func TestAddHistoryDeduplicates(t *testing.T) {
 	s := Store{}
-	if !addHistory(&s, "first\n", 3) || !addHistory(&s, "second", 3) || addHistory(&s, "first", 3) {
+	if !addHistory(&s, "first\n", 3) || !addHistory(&s, "second", 3) {
 		t.Fatalf("unexpected history additions: %#v", s.History)
 	}
-	if len(s.History) != 2 || s.History[0].Body != "second" || s.History[1].Body != "first" {
+	firstID := s.History[1].ID
+	s.History[1].Pinned = true
+	if !addHistory(&s, "first", 3) {
+		t.Fatal("copying a text again did not move it")
+	}
+	if len(s.History) != 2 || s.History[0].Body != "first" || s.History[1].Body != "second" {
 		t.Fatalf("history = %#v", s.History)
+	}
+	// The row is the same row, pin and all.
+	if s.History[0].ID != firstID || !s.History[0].Pinned {
+		t.Errorf("the copy moved as another row: %#v", s.History[0])
+	}
+	if !s.History[0].Updated.After(s.History[1].Updated) {
+		t.Error("the copy moved to the top is not the newest")
 	}
 	// An indented line is another line of text, not the same one.
 	if !addHistory(&s, "  first", 3) {
@@ -238,5 +250,27 @@ func TestTheTextLimitChoiceIsTheSetting(t *testing.T) {
 	}
 	if len(maxTextLabels()) != len(maxTextChoices) {
 		t.Error("a choice without a label")
+	}
+}
+
+// TestACopyAgainTakesItsNewSource covers the app a copy came from: copied again
+// in another app it says the new one, and copied again from nowhere known it
+// keeps the one it had.
+func TestACopyAgainTakesItsNewSource(t *testing.T) {
+	var s Store
+	term := Source{ID: "com.apple.Terminal", Name: "Terminal"}
+	chrome := Source{ID: "com.google.Chrome", Name: "Chrome"}
+	addHistoryFrom(&s, "git status", term, 10)
+	addHistoryFrom(&s, "other", term, 10)
+	addHistoryFrom(&s, "git status", chrome, 10)
+	if s.History[0].Body != "git status" || s.History[0].Source.ID != chrome.ID {
+		t.Errorf("copied again in Chrome: %#v", s.History[0])
+	}
+	addHistoryFrom(&s, "other", Source{}, 10)
+	if s.History[0].Body != "other" || s.History[0].Source.ID != term.ID {
+		t.Errorf("copied again from an unknown app: %#v", s.History[0])
+	}
+	if len(s.History) != 2 {
+		t.Errorf("%d copies of two texts", len(s.History))
 	}
 }
