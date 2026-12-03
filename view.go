@@ -326,7 +326,7 @@ func (a *app) view(c *ui.Context) {
 			}
 			// The card covers rows of its own, on their right: the pointer on
 			// it is not on the row under it, which must not take the choice.
-			if row.Hovered() && !a.cardHovered && !a.pointerOn(a.cardRect) {
+			if row.Hovered() && !a.onCard() {
 				px, py, _ := row.PointerPosition()
 				wx, wy := row.LocalToWindow(px, py)
 				if a.frozen && (wx != a.hoverX || wy != a.hoverY) {

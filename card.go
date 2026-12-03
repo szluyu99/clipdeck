@@ -134,12 +134,20 @@ func (a *app) drawCard(c *ui.Context, said *labels) {
 					}
 				})
 			})
+		was := a.cardHovered
 		a.cardHovered = card.Hovered()
 		a.cardRect = card.Bounds()
 		if !a.cardHovered {
 			// The pointer may be over the card a frame before it says so: the
 			// bounds answer now, where the hover lags behind a frame.
 			a.cardHovered = a.pointerOn(a.cardRect)
+		}
+		if was && !a.cardHovered {
+			// The pointer left the card. The rows built this frame still took
+			// it for on the card, and passed it by: the next frame, now, has
+			// the row under it take the choice and the card go, rather than
+			// whenever the pointer moves again.
+			c.Invalidate()
 		}
 	})
 }
@@ -153,4 +161,17 @@ func (a *app) pointerOn(r ui.Rect) bool {
 	p := mygo.Screen.CursorScreenPoint()
 	x, y := float32(p.X-b.X), float32(p.Y-b.Y)
 	return x >= r.X && x < r.X+r.W && y >= r.Y && y < r.Y+r.H
+}
+
+// onCard says whether the pointer is on the card now: where the panel has a
+// window, by where the pointer is, which does not lag a frame as the card's
+// hover does; under a test, by the hover.
+func (a *app) onCard() bool {
+	if a.cardItem.ID == "" {
+		return false
+	}
+	if a.win != nil {
+		return a.pointerOn(a.cardRect)
+	}
+	return a.cardHovered
 }

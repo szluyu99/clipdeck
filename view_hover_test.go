@@ -383,3 +383,31 @@ func TestTheCardGoesOffItsRowAndItself(t *testing.T) {
 		t.Errorf("the row the pointer went to was not chosen: %q", a.rows[a.selected].ID)
 	}
 }
+
+// TestLeavingTheCardBySideChoosesTheRow covers the pointer going off the card
+// through its side onto a row beside it: the card goes in that frame, and the
+// row is chosen, with no further move of the pointer.
+func TestLeavingTheCardBySideChoosesTheRow(t *testing.T) {
+	a := testApp(t)
+	now := time.Now()
+	a.store.History = []Snippet{
+		{ID: "s1", Body: "短一", Updated: now},
+		{ID: "s2", Body: "短二", Updated: now.Add(-1 * time.Minute)},
+		{ID: "s3", Body: "短三", Updated: now.Add(-2 * time.Minute)},
+		{ID: "s4", Body: "短四", Updated: now.Add(-3 * time.Minute)},
+		{ID: "long", Body: longBody, Updated: now.Add(-4 * time.Minute)},
+	}
+	a.refresh()
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	showCard(t, a, tt)
+	card := a.cardRect
+	tt.Move(card.X+card.W/2, card.Y+card.H/2)
+	tt.Frame()
+	r3, _ := tt.Find("短三")
+	tt.Move(card.X-6, r3.Y+r3.H/2)
+	tt.Frame()
+	if cardShown(a) || a.rows[a.selected].ID != "s3" {
+		t.Errorf("off the card's side onto a row: card %q, chosen %q", a.cardItem.ID, a.rows[a.selected].ID)
+	}
+}
