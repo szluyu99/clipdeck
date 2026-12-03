@@ -1,8 +1,13 @@
 package main
 
 import (
+	"bytes"
+	"image"
+	"image/color"
+	"image/png"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -33,7 +38,7 @@ func backupApp(t *testing.T) *app {
 func TestTheBackupHoldsTheSnippetsAndTheSettings(t *testing.T) {
 	a := backupApp(t)
 	path := filepath.Join(t.TempDir(), "b.json")
-	if err := writeBackup(path, makeBackup(a.store, time.Now())); err != nil {
+	if err := writeBackup(path, makeBackup(a.store, time.Now(), noPictures)); err != nil {
 		t.Fatal(err)
 	}
 	got, err := readBackup(path)
@@ -100,9 +105,9 @@ func TestImportAddsSnippetsOnce(t *testing.T) {
 		},
 		Hotkey:     "Cmd+Shift+K",
 		MaxHistory: 200,
-	}, time.Now())
+	}, time.Now(), noPictures)
 
-	added := mergeBackup(&a.store, other, time.Now())
+	added := mergeBackup(&a.store, other, time.Now(), keepNone)
 	if added != 1 {
 		t.Errorf("importing added %d snippets, want 1", added)
 	}
@@ -234,5 +239,92 @@ func TestThePanelStillRunsItsRows(t *testing.T) {
 	}
 	if len(a.pending) != 0 {
 		t.Errorf("%d actions are still queued", len(a.pending))
+	}
+}
+
+func noPictures(string) ([]byte, error) { return nil, os.ErrNotExist }
+func keepNone([]byte) (string, bool)    { return "", false }
+
+// TestABackupCarriesItsPictures covers a picture snippet taken to another Mac:
+// the backup holds the picture, and the copy that imports it saves it and shows
+// it, rather than a row naming a file it does not have.
+func TestABackupCarriesItsPictures(t *testing.T) {
+	from := testApp(t)
+	var buf bytes.Buffer
+	img := image.NewRGBA(image.Rect(0, 0, 8, 4))
+	img.Set(2, 2, color.RGBA{0, 128, 255, 255})
+	png.Encode(&buf, img)
+	name, w, h, ok := from.saveImage(buf.Bytes())
+	if !ok {
+		t.Fatal("the picture was not saved")
+	}
+	from.store.Snippets = append(from.store.Snippets, Snippet{ID: "pic", Title: "图", Image: name, W: w, H: h, Updated: time.Now()})
+	path := filepath.Join(t.TempDir(), "b.json")
+	b := makeBackup(from.store, time.Now(), func(n string) ([]byte, error) { return os.ReadFile(from.imagePath(n)) })
+	if err := writeBackup(path, b); err != nil {
+		t.Fatal(err)
+	}
+
+	// Another copy of the app, in another folder: none of the first's files.
+	to := testApp(t)
+	read, err := readBackup(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	added := mergeBackup(&to.store, read, time.Now(), func(data []byte) (string, bool) {
+		n, _, _, ok := to.saveImage(data)
+		return n, ok
+	})
+	var got Snippet
+	for _, x := range to.store.Snippets {
+		if x.Image != "" {
+			got = x
+		}
+	}
+	if added == 0 || got.Image == "" {
+		t.Fatalf("the picture snippet was not imported: %d added, %v", added, to.store.Snippets)
+	}
+	data, err := os.ReadFile(to.imagePath(got.Image))
+	if err != nil || !bytes.Equal(data, buf.Bytes()) {
+		t.Errorf("the imported picture is not the one exported: %v", err)
+	}
+	if got.W != 8 || got.H != 4 {
+		t.Errorf("the picture's size came as %d×%d", got.W, got.H)
+	}
+
+	// A backup that names a picture it does not hold imports no empty row.
+	delete(read.Images, name)
+	to2 := testApp(t)
+	before := len(to2.store.Snippets)
+	mergeBackup(&to2.store, read, time.Now(), func([]byte) (string, bool) { return "x.png", true })
+	for _, x := range to2.store.Snippets[before:] {
+		if x.Image != "" {
+			t.Errorf("a picture snippet without its picture was imported: %v", x)
+		}
+	}
+}
+
+// TestABackupCarriesEverySetting covers the settings a backup holds against the
+// store's: every field of the store but the history, the snippets and where the
+// panel last was is a setting, and a backup that forgot one would restore the
+// rest and quietly drop it.
+func TestABackupCarriesEverySetting(t *testing.T) {
+	notSettings := map[string]bool{"Snippets": true, "History": true, "LastX": true, "LastY": true, "HasLast": true}
+	have := map[string]bool{}
+	st := reflect.TypeOf(settings{})
+	for i := 0; i < st.NumField(); i++ {
+		have[st.Field(i).Name] = true
+	}
+	s := reflect.TypeOf(Store{})
+	for i := 0; i < s.NumField(); i++ {
+		if n := s.Field(i).Name; !notSettings[n] && !have[n] {
+			t.Errorf("the backup does not carry the setting %s", n)
+		}
+	}
+	// And they go both ways.
+	in := Store{Theme: "dark", Zoom: 1.15, KeepDays: 30, MaxText: 100000, PreviewChars: 1000, KeepSearch: true, HideDock: true, HideTitle: true}
+	out := Store{}.withSettings(in.settings())
+	if out.Theme != "dark" || out.Zoom != 1.15 || out.KeepDays != 30 || out.MaxText != 100000 || out.PreviewChars != 1000 || !out.KeepSearch || !out.HideDock || !out.HideTitle {
+		t.Errorf("the settings came back as %+v", out)
 	}
 }

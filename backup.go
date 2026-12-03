@@ -31,22 +31,34 @@ type backup struct {
 	// Snippets and Settings are what the app keeps.
 	Snippets []Snippet `json:"snippets"`
 	Settings settings  `json:"settings"`
+	// Images are the pictures the snippets show, by the name a snippet knows
+	// them by: a snippet names its picture's file, and a backup read on
+	// another Mac has no such file. encoding/json writes the bytes as base64.
+	Images map[string][]byte `json:"images,omitempty"`
 }
 
 // settings is the store without what a backup does not carry: the history, and
 // where the panel happened to be.
 type settings struct {
-	PositionMode   string `json:"position_mode,omitempty"`
-	KeepOpen       bool   `json:"keep_open_after_copy,omitempty"`
-	CopyOnDouble   bool   `json:"copy_on_double_click,omitempty"`
-	HoverDelayMs   int    `json:"hover_delay_ms,omitempty"`
-	Hotkey         string `json:"hotkey,omitempty"`
-	MaxHistory     int    `json:"max_history,omitempty"`
-	HideMenuBar    bool   `json:"hide_menu_bar,omitempty"`
-	CopySound      bool   `json:"copy_sound,omitempty"`
-	PasteAfterCopy bool   `json:"paste_after_copy,omitempty"`
-	PanelW         int    `json:"panel_width,omitempty"`
-	PanelH         int    `json:"panel_height,omitempty"`
+	PositionMode   string  `json:"position_mode,omitempty"`
+	KeepOpen       bool    `json:"keep_open_after_copy,omitempty"`
+	CopyOnDouble   bool    `json:"copy_on_double_click,omitempty"`
+	HoverDelayMs   int     `json:"hover_delay_ms,omitempty"`
+	Hotkey         string  `json:"hotkey,omitempty"`
+	MaxHistory     int     `json:"max_history,omitempty"`
+	HideMenuBar    bool    `json:"hide_menu_bar,omitempty"`
+	CopySound      bool    `json:"copy_sound,omitempty"`
+	PasteAfterCopy bool    `json:"paste_after_copy,omitempty"`
+	PanelW         int     `json:"panel_width,omitempty"`
+	PanelH         int     `json:"panel_height,omitempty"`
+	KeepDays       int     `json:"keep_days,omitempty"`
+	MaxText        int     `json:"max_text,omitempty"`
+	PreviewChars   int     `json:"preview_chars,omitempty"`
+	KeepSearch     bool    `json:"keep_search,omitempty"`
+	HideDock       bool    `json:"hide_dock,omitempty"`
+	Theme          string  `json:"theme,omitempty"`
+	Zoom           float32 `json:"zoom,omitempty"`
+	HideTitle      bool    `json:"hide_title,omitempty"`
 }
 
 const (
@@ -69,6 +81,14 @@ func (s Store) settings() settings {
 		PasteAfterCopy: s.PasteAfterCopy,
 		PanelW:         s.PanelW,
 		PanelH:         s.PanelH,
+		KeepDays:       s.KeepDays,
+		MaxText:        s.MaxText,
+		PreviewChars:   s.PreviewChars,
+		KeepSearch:     s.KeepSearch,
+		HideDock:       s.HideDock,
+		Theme:          s.Theme,
+		Zoom:           s.Zoom,
+		HideTitle:      s.HideTitle,
 	}
 }
 
@@ -86,19 +106,43 @@ func (s Store) withSettings(c settings) Store {
 	s.PasteAfterCopy = c.PasteAfterCopy
 	s.PanelW = c.PanelW
 	s.PanelH = c.PanelH
+	s.KeepDays = c.KeepDays
+	s.MaxText = c.MaxText
+	s.PreviewChars = c.PreviewChars
+	s.KeepSearch = c.KeepSearch
+	s.HideDock = c.HideDock
+	s.Theme = c.Theme
+	s.Zoom = c.Zoom
+	s.HideTitle = c.HideTitle
 	return s
 }
 
-// makeBackup is the store as a backup: its snippets, its settings, no history.
-func makeBackup(s Store, now time.Time) backup {
-	return backup{
+// makeBackup is the store as a backup: its snippets with their pictures, its
+// settings, no history. read reads a picture by name; one it cannot read is
+// left out, and its snippet with it, rather than written as an empty row.
+func makeBackup(s Store, now time.Time, read func(name string) ([]byte, error)) backup {
+	b := backup{
 		Format:    backupFormat,
 		Version:   backupVersion,
 		CreatedAt: now,
 		App:       "ClipDeck " + mygo.Version,
-		Snippets:  s.Snippets,
 		Settings:  s.settings(),
 	}
+	for _, x := range s.Snippets {
+		if x.Image != "" {
+			data, err := read(x.Image)
+			if err != nil {
+				log.Printf("backup: picture %s: %v", x.Image, err)
+				continue
+			}
+			if b.Images == nil {
+				b.Images = map[string][]byte{}
+			}
+			b.Images[x.Image] = data
+		}
+		b.Snippets = append(b.Snippets, x)
+	}
+	return b
 }
 
 // writeBackup writes b to path, beside its name and moved onto it, so that a
@@ -141,7 +185,11 @@ func readBackup(path string) (backup, error) {
 // mergeBackup puts a backup into the store: its settings, and its snippets
 // after the ones this copy has, skipping the ones it already holds. It reports
 // how many snippets it added.
-func mergeBackup(s *Store, b backup, now time.Time) int {
+//
+// A picture snippet takes its picture from the backup through keep, which saves
+// it and names it; one whose picture is not in the backup is skipped, as an
+// empty row would be.
+func mergeBackup(s *Store, b backup, now time.Time, keep func(data []byte) (string, bool)) int {
 	*s = s.withSettings(b.Settings)
 	have := make(map[string]bool, len(s.Snippets))
 	for _, x := range s.Snippets {
@@ -149,6 +197,17 @@ func mergeBackup(s *Store, b backup, now time.Time) int {
 	}
 	added := 0
 	for _, x := range b.Snippets {
+		if x.Image != "" {
+			data, ok := b.Images[x.Image]
+			if !ok {
+				continue
+			}
+			name, saved := keep(data)
+			if !saved {
+				continue
+			}
+			x.Image = name
+		}
 		key := bodyKey(x)
 		if key == "" || have[key] {
 			continue
@@ -189,7 +248,7 @@ func (a *app) exportBackup() {
 	if path == "" {
 		return // the user put the dialog away
 	}
-	b := makeBackup(a.store, time.Now())
+	b := makeBackup(a.store, time.Now(), func(name string) ([]byte, error) { return os.ReadFile(a.imagePath(name)) })
 	if err := writeBackup(path, b); err != nil {
 		log.Printf("export: %v", err)
 		a.notice = locales.ExportFailed(err.Error())
@@ -218,7 +277,10 @@ func (a *app) importBackup() {
 		a.invalidate()
 		return
 	}
-	added := mergeBackup(&a.store, b, time.Now())
+	added := mergeBackup(&a.store, b, time.Now(), func(data []byte) (string, bool) {
+		name, _, _, ok := a.saveImage(data)
+		return name, ok
+	})
 	a.save()
 	a.refresh()
 	a.resizePanel()
