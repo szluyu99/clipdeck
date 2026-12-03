@@ -76,13 +76,13 @@ func (msgs Messages) SearchPlaceholder() string {
 	return Catalog.Format(msgs.locale, "searchPlaceholder", nil)
 }
 
-// PinPanel says "钉住：点别处不收起"
+// PinPanel says "钉住面板"
 // in the language the app shows.
 //
 // The pin button, unpinned.
 func PinPanel() string { return In(i18n.Locale()).PinPanel() }
 
-// PinPanel says "钉住：点别处不收起"
+// PinPanel says "钉住面板"
 // in the language of msgs.
 //
 // The pin button, unpinned.
@@ -300,13 +300,13 @@ func (msgs Messages) EmptyMatch() string {
 	return Catalog.Format(msgs.locale, "emptyMatch", nil)
 }
 
-// EmptySnippets says "还没有片段：在历史里选中一条，按 ⌘S 收藏"
+// EmptySnippets says "还没有片段，在历史中按 ⌘S 收藏"
 // in the language the app shows.
 //
 // The snippets, empty.
 func EmptySnippets() string { return In(i18n.Locale()).EmptySnippets() }
 
-// EmptySnippets says "还没有片段：在历史里选中一条，按 ⌘S 收藏"
+// EmptySnippets says "还没有片段，在历史中按 ⌘S 收藏"
 // in the language of msgs.
 //
 // The snippets, empty.
@@ -314,13 +314,13 @@ func (msgs Messages) EmptySnippets() string {
 	return Catalog.Format(msgs.locale, "emptySnippets", nil)
 }
 
-// EmptyHistory says "复制点什么，它会出现在这里"
+// EmptyHistory says "复制的内容会出现在这里"
 // in the language the app shows.
 //
 // The history, empty.
 func EmptyHistory() string { return In(i18n.Locale()).EmptyHistory() }
 
-// EmptyHistory says "复制点什么，它会出现在这里"
+// EmptyHistory says "复制的内容会出现在这里"
 // in the language of msgs.
 //
 // The history, empty.
@@ -426,13 +426,13 @@ func (msgs Messages) CardPictureSize(w int, h int) string {
 	return Catalog.Format(msgs.locale, "cardPictureSize", map[string]any{"w": w, "h": h})
 }
 
-// CardCut says "…… 预览只显示开头，复制后可得到全文"
+// CardCut says "仅预览开头，复制可得全文"
 // in the language the app shows.
 //
 // Under a preview that was cut short.
 func CardCut() string { return In(i18n.Locale()).CardCut() }
 
-// CardCut says "…… 预览只显示开头，复制后可得到全文"
+// CardCut says "仅预览开头，复制可得全文"
 // in the language of msgs.
 //
 // Under a preview that was cut short.
@@ -468,13 +468,13 @@ func (msgs Messages) CopyFailed(error string) string {
 	return Catalog.Format(msgs.locale, "copyFailed", map[string]any{"error": error})
 }
 
-// CopiedNotPasted says "已复制，没粘贴：{error}"
+// CopiedNotPasted says "已复制，未能粘贴：{error}"
 // in the language the app shows.
 //
 // The notice of a copy whose paste failed.
 func CopiedNotPasted(error string) string { return In(i18n.Locale()).CopiedNotPasted(error) }
 
-// CopiedNotPasted says "已复制，没粘贴：{error}"
+// CopiedNotPasted says "已复制，未能粘贴：{error}"
 // in the language of msgs.
 //
 // The notice of a copy whose paste failed.
@@ -580,13 +580,13 @@ func (msgs Messages) RowLaunch() string {
 	return Catalog.Format(msgs.locale, "rowLaunch", nil)
 }
 
-// DetailLaunch says "开机后 ClipDeck 在后台运行，随时可唤起"
+// DetailLaunch says "开机后在后台运行"
 // in the language the app shows.
 //
 // The explanation of the login row.
 func DetailLaunch() string { return In(i18n.Locale()).DetailLaunch() }
 
-// DetailLaunch says "开机后 ClipDeck 在后台运行，随时可唤起"
+// DetailLaunch says "开机后在后台运行"
 // in the language of msgs.
 //
 // The explanation of the login row.
@@ -594,13 +594,13 @@ func (msgs Messages) DetailLaunch() string {
 	return Catalog.Format(msgs.locale, "detailLaunch", nil)
 }
 
-// RowMenuBar says "出现在菜单栏"
+// RowMenuBar says "菜单栏图标"
 // in the language the app shows.
 //
 // The row of the menu bar icon.
 func RowMenuBar() string { return In(i18n.Locale()).RowMenuBar() }
 
-// RowMenuBar says "出现在菜单栏"
+// RowMenuBar says "菜单栏图标"
 // in the language of msgs.
 //
 // The row of the menu bar icon.
@@ -608,13 +608,13 @@ func (msgs Messages) RowMenuBar() string {
 	return Catalog.Format(msgs.locale, "rowMenuBar", nil)
 }
 
-// DetailMenuBar says "菜单栏的图标随时能打开面板；关掉后只能用快捷键"
+// DetailMenuBar says "关闭后只能用快捷键打开"
 // in the language the app shows.
 //
 // The explanation of the menu bar row.
 func DetailMenuBar() string { return In(i18n.Locale()).DetailMenuBar() }
 
-// DetailMenuBar says "菜单栏的图标随时能打开面板；关掉后只能用快捷键"
+// DetailMenuBar says "关闭后只能用快捷键打开"
 // in the language of msgs.
 //
 // The explanation of the menu bar row.
@@ -650,13 +650,13 @@ func (msgs Messages) RowMaxHistory() string {
 	return Catalog.Format(msgs.locale, "rowMaxHistory", nil)
 }
 
-// DetailMaxHistory says "超出后最早的历史被删除，置顶的不算在内"
+// DetailMaxHistory says "超出时删除最早的，置顶除外"
 // in the language the app shows.
 //
 // The explanation of the history's length.
 func DetailMaxHistory() string { return In(i18n.Locale()).DetailMaxHistory() }
 
-// DetailMaxHistory says "超出后最早的历史被删除，置顶的不算在内"
+// DetailMaxHistory says "超出时删除最早的，置顶除外"
 // in the language of msgs.
 //
 // The explanation of the history's length.
@@ -678,13 +678,13 @@ func (msgs Messages) RowClearHistory() string {
 	return Catalog.Format(msgs.locale, "rowClearHistory", nil)
 }
 
-// DetailClearHistory says "删除 {n} 条未置顶的历史，置顶的和片段保留"
+// DetailClearHistory says "删除 {n} 条未置顶的历史"
 // in the language the app shows.
 //
 // The explanation of the clear row.
 func DetailClearHistory(n int) string { return In(i18n.Locale()).DetailClearHistory(n) }
 
-// DetailClearHistory says "删除 {n} 条未置顶的历史，置顶的和片段保留"
+// DetailClearHistory says "删除 {n} 条未置顶的历史"
 // in the language of msgs.
 //
 // The explanation of the clear row.
@@ -734,13 +734,13 @@ func (msgs Messages) SectionCopy() string {
 	return Catalog.Format(msgs.locale, "sectionCopy", nil)
 }
 
-// RowEnterAction says "按回车时"
+// RowEnterAction says "回车"
 // in the language the app shows.
 //
 // The row of what Enter does.
 func RowEnterAction() string { return In(i18n.Locale()).RowEnterAction() }
 
-// RowEnterAction says "按回车时"
+// RowEnterAction says "回车"
 // in the language of msgs.
 //
 // The row of what Enter does.
@@ -748,13 +748,13 @@ func (msgs Messages) RowEnterAction() string {
 	return Catalog.Format(msgs.locale, "rowEnterAction", nil)
 }
 
-// DetailEnterAction says "「粘贴到刚才的应用」需要辅助功能权限；粘贴时面板总是收起"
+// DetailEnterAction says "粘贴需要辅助功能权限"
 // in the language the app shows.
 //
 // The explanation of what Enter does.
 func DetailEnterAction() string { return In(i18n.Locale()).DetailEnterAction() }
 
-// DetailEnterAction says "「粘贴到刚才的应用」需要辅助功能权限；粘贴时面板总是收起"
+// DetailEnterAction says "粘贴需要辅助功能权限"
 // in the language of msgs.
 //
 // The explanation of what Enter does.
@@ -818,13 +818,13 @@ func (msgs Messages) RowCopySound() string {
 	return Catalog.Format(msgs.locale, "rowCopySound", nil)
 }
 
-// DetailCopySound says "复制时响一下系统的提示音：在别的应用里复制、存进历史时响，在面板里复制也响"
+// DetailCopySound says "复制时播放系统提示音"
 // in the language the app shows.
 //
 // The explanation of the copy's sound.
 func DetailCopySound() string { return In(i18n.Locale()).DetailCopySound() }
 
-// DetailCopySound says "复制时响一下系统的提示音：在别的应用里复制、存进历史时响，在面板里复制也响"
+// DetailCopySound says "复制时播放系统提示音"
 // in the language of msgs.
 //
 // The explanation of the copy's sound.
@@ -832,13 +832,13 @@ func (msgs Messages) DetailCopySound() string {
 	return Catalog.Format(msgs.locale, "detailCopySound", nil)
 }
 
-// RowCopyMode says "复制方式"
+// RowCopyMode says "鼠标复制"
 // in the language the app shows.
 //
 // The row of the click that copies.
 func RowCopyMode() string { return In(i18n.Locale()).RowCopyMode() }
 
-// RowCopyMode says "复制方式"
+// RowCopyMode says "鼠标复制"
 // in the language of msgs.
 //
 // The row of the click that copies.
@@ -846,13 +846,13 @@ func (msgs Messages) RowCopyMode() string {
 	return Catalog.Format(msgs.locale, "rowCopyMode", nil)
 }
 
-// DetailCopyMode says "双击复制时，单击只选中条目"
+// DetailCopyMode says "选双击时，单击只选中"
 // in the language the app shows.
 //
 // The explanation of how a click copies.
 func DetailCopyMode() string { return In(i18n.Locale()).DetailCopyMode() }
 
-// DetailCopyMode says "双击复制时，单击只选中条目"
+// DetailCopyMode says "选双击时，单击只选中"
 // in the language of msgs.
 //
 // The explanation of how a click copies.
@@ -902,13 +902,13 @@ func (msgs Messages) RowCloseAfter() string {
 	return Catalog.Format(msgs.locale, "rowCloseAfter", nil)
 }
 
-// DetailCloseAfter says "关闭时，复制完面板自动收起；面板钉住时总是保留"
+// DetailCloseAfter says "钉住面板时不关闭"
 // in the language the app shows.
 //
 // The explanation of what a copy leaves behind.
 func DetailCloseAfter() string { return In(i18n.Locale()).DetailCloseAfter() }
 
-// DetailCloseAfter says "关闭时，复制完面板自动收起；面板钉住时总是保留"
+// DetailCloseAfter says "钉住面板时不关闭"
 // in the language of msgs.
 //
 // The explanation of what a copy leaves behind.
@@ -944,13 +944,13 @@ func (msgs Messages) RowPanelPlace() string {
 	return Catalog.Format(msgs.locale, "rowPanelPlace", nil)
 }
 
-// DetailPanelPlace says "跟随鼠标时面板角落对着指针；上次位置记住你把面板拖到的地方"
+// DetailPanelPlace says "面板打开的位置"
 // in the language the app shows.
 //
 // The explanation of where the panel opens.
 func DetailPanelPlace() string { return In(i18n.Locale()).DetailPanelPlace() }
 
-// DetailPanelPlace says "跟随鼠标时面板角落对着指针；上次位置记住你把面板拖到的地方"
+// DetailPanelPlace says "面板打开的位置"
 // in the language of msgs.
 //
 // The explanation of where the panel opens.
@@ -1042,13 +1042,13 @@ func (msgs Messages) RowPreview() string {
 	return Catalog.Format(msgs.locale, "rowPreview", nil)
 }
 
-// DetailPreview says "只在内容显示不全时出现：多行文本、过长的一行、图片"
+// DetailPreview says "内容显示不全时才出现"
 // in the language the app shows.
 //
 // The explanation of the hover preview.
 func DetailPreview() string { return In(i18n.Locale()).DetailPreview() }
 
-// DetailPreview says "只在内容显示不全时出现：多行文本、过长的一行、图片"
+// DetailPreview says "内容显示不全时才出现"
 // in the language of msgs.
 //
 // The explanation of the hover preview.
@@ -1112,13 +1112,13 @@ func (msgs Messages) DelayLong() string {
 	return Catalog.Format(msgs.locale, "delayLong", nil)
 }
 
-// LoginFailed says "设置登录启动失败：{error}"
+// LoginFailed says "开机启动设置失败：{error}"
 // in the language the app shows.
 //
 // The notice of a login item that could not be set.
 func LoginFailed(error string) string { return In(i18n.Locale()).LoginFailed(error) }
 
-// LoginFailed says "设置登录启动失败：{error}"
+// LoginFailed says "开机启动设置失败：{error}"
 // in the language of msgs.
 //
 // The notice of a login item that could not be set.
@@ -1140,13 +1140,13 @@ func (msgs Messages) OpenFailed(error string) string {
 	return Catalog.Format(msgs.locale, "openFailed", map[string]any{"error": error})
 }
 
-// HotkeyReady says "在任何应用里按下，显示或收起面板"
+// HotkeyReady says "在任意应用中按下，打开或关闭面板"
 // in the language the app shows.
 //
 // The shortcut, working.
 func HotkeyReady() string { return In(i18n.Locale()).HotkeyReady() }
 
-// HotkeyReady says "在任何应用里按下，显示或收起面板"
+// HotkeyReady says "在任意应用中按下，打开或关闭面板"
 // in the language of msgs.
 //
 // The shortcut, working.
@@ -1154,13 +1154,13 @@ func (msgs Messages) HotkeyReady() string {
 	return Catalog.Format(msgs.locale, "hotkeyReady", nil)
 }
 
-// HotkeyRecording says "按下新的组合键（需含 ⌘、⌃ 或 ⌥），Esc 取消"
+// HotkeyRecording says "按下新组合键（需含 ⌘、⌃ 或 ⌥），Esc 取消"
 // in the language the app shows.
 //
 // The shortcut, waiting for keys.
 func HotkeyRecording() string { return In(i18n.Locale()).HotkeyRecording() }
 
-// HotkeyRecording says "按下新的组合键（需含 ⌘、⌃ 或 ⌥），Esc 取消"
+// HotkeyRecording says "按下新组合键（需含 ⌘、⌃ 或 ⌥），Esc 取消"
 // in the language of msgs.
 //
 // The shortcut, waiting for keys.
@@ -1168,13 +1168,13 @@ func (msgs Messages) HotkeyRecording() string {
 	return Catalog.Format(msgs.locale, "hotkeyRecording", nil)
 }
 
-// HotkeyRefused says "没能拿到这个组合键：{error}"
+// HotkeyRefused says "无法使用这个组合键：{error}"
 // in the language the app shows.
 //
 // The shortcut the system refused.
 func HotkeyRefused(error string) string { return In(i18n.Locale()).HotkeyRefused(error) }
 
-// HotkeyRefused says "没能拿到这个组合键：{error}"
+// HotkeyRefused says "无法使用这个组合键：{error}"
 // in the language of msgs.
 //
 // The shortcut the system refused.
@@ -1182,13 +1182,13 @@ func (msgs Messages) HotkeyRefused(error string) string {
 	return Catalog.Format(msgs.locale, "hotkeyRefused", map[string]any{"error": error})
 }
 
-// HotkeyMissing says "这个组合键现在没生效，按重试再拿一次"
+// HotkeyMissing says "组合键未生效，点重试"
 // in the language the app shows.
 //
 // The shortcut that is not registered.
 func HotkeyMissing() string { return In(i18n.Locale()).HotkeyMissing() }
 
-// HotkeyMissing says "这个组合键现在没生效，按重试再拿一次"
+// HotkeyMissing says "组合键未生效，点重试"
 // in the language of msgs.
 //
 // The shortcut that is not registered.
@@ -1196,13 +1196,13 @@ func (msgs Messages) HotkeyMissing() string {
 	return Catalog.Format(msgs.locale, "hotkeyMissing", nil)
 }
 
-// HotkeyWaiting says "请按键…"
+// HotkeyWaiting says "请按键"
 // in the language the app shows.
 //
 // The shortcut box, waiting.
 func HotkeyWaiting() string { return In(i18n.Locale()).HotkeyWaiting() }
 
-// HotkeyWaiting says "请按键…"
+// HotkeyWaiting says "请按键"
 // in the language of msgs.
 //
 // The shortcut box, waiting.
@@ -1434,13 +1434,13 @@ func (msgs Messages) PasteNeedsAccess() string {
 	return Catalog.Format(msgs.locale, "pasteNeedsAccess", nil)
 }
 
-// PasteNoEvent says "没能造出按键事件"
+// PasteNoEvent says "无法发送按键"
 // in the language the app shows.
 //
 // The paste, when the event cannot be made.
 func PasteNoEvent() string { return In(i18n.Locale()).PasteNoEvent() }
 
-// PasteNoEvent says "没能造出按键事件"
+// PasteNoEvent says "无法发送按键"
 // in the language of msgs.
 //
 // The paste, when the event cannot be made.
@@ -1476,13 +1476,13 @@ func (msgs Messages) RowLanguage() string {
 	return Catalog.Format(msgs.locale, "rowLanguage", nil)
 }
 
-// DetailLanguage says "整个应用的语言，包括系统给的菜单和控件"
+// DetailLanguage says "包括系统菜单和控件"
 // in the language the app shows.
 //
 // The explanation of the language row.
 func DetailLanguage() string { return In(i18n.Locale()).DetailLanguage() }
 
-// DetailLanguage says "整个应用的语言，包括系统给的菜单和控件"
+// DetailLanguage says "包括系统菜单和控件"
 // in the language of msgs.
 //
 // The explanation of the language row.
@@ -1504,13 +1504,13 @@ func (msgs Messages) LanguageSystem() string {
 	return Catalog.Format(msgs.locale, "languageSystem", nil)
 }
 
-// PasteOnlyMacOS says "只有 macOS 支持粘贴到其他应用"
+// PasteOnlyMacOS says "仅 macOS 支持粘贴到其他应用"
 // in the language the app shows.
 //
 // The paste, on a platform that cannot type for another app.
 func PasteOnlyMacOS() string { return In(i18n.Locale()).PasteOnlyMacOS() }
 
-// PasteOnlyMacOS says "只有 macOS 支持粘贴到其他应用"
+// PasteOnlyMacOS says "仅 macOS 支持粘贴到其他应用"
 // in the language of msgs.
 //
 // The paste, on a platform that cannot type for another app.
@@ -1532,13 +1532,13 @@ func (msgs Messages) RowExport() string {
 	return Catalog.Format(msgs.locale, "rowExport", nil)
 }
 
-// DetailExport says "片段和设置存成一个 JSON 文件；历史不包含在内"
+// DetailExport says "导出片段和设置，不含历史"
 // in the language the app shows.
 //
 // The explanation of a backup.
 func DetailExport() string { return In(i18n.Locale()).DetailExport() }
 
-// DetailExport says "片段和设置存成一个 JSON 文件；历史不包含在内"
+// DetailExport says "导出片段和设置，不含历史"
 // in the language of msgs.
 //
 // The explanation of a backup.
@@ -1546,13 +1546,13 @@ func (msgs Messages) DetailExport() string {
 	return Catalog.Format(msgs.locale, "detailExport", nil)
 }
 
-// ExportButton says "导出…"
+// ExportButton says "导出"
 // in the language the app shows.
 //
 // The button that writes a backup.
 func ExportButton() string { return In(i18n.Locale()).ExportButton() }
 
-// ExportButton says "导出…"
+// ExportButton says "导出"
 // in the language of msgs.
 //
 // The button that writes a backup.
@@ -1616,13 +1616,13 @@ func (msgs Messages) RowImport() string {
 	return Catalog.Format(msgs.locale, "rowImport", nil)
 }
 
-// DetailImport says "从备份里加片段并恢复设置；已有的片段不会重复"
+// DetailImport says "导入片段和设置，已有的片段不重复"
 // in the language the app shows.
 //
 // The explanation of importing.
 func DetailImport() string { return In(i18n.Locale()).DetailImport() }
 
-// DetailImport says "从备份里加片段并恢复设置；已有的片段不会重复"
+// DetailImport says "导入片段和设置，已有的片段不重复"
 // in the language of msgs.
 //
 // The explanation of importing.
@@ -1630,13 +1630,13 @@ func (msgs Messages) DetailImport() string {
 	return Catalog.Format(msgs.locale, "detailImport", nil)
 }
 
-// ImportButton says "导入…"
+// ImportButton says "导入"
 // in the language the app shows.
 //
 // The button that reads a backup.
 func ImportButton() string { return In(i18n.Locale()).ImportButton() }
 
-// ImportButton says "导入…"
+// ImportButton says "导入"
 // in the language of msgs.
 //
 // The button that reads a backup.
@@ -1700,13 +1700,13 @@ func (msgs Messages) ImportNotABackup() string {
 	return Catalog.Format(msgs.locale, "importNotABackup", nil)
 }
 
-// ImportTooNew says "这个备份来自更新的版本（第 {version} 版）"
+// ImportTooNew says "备份来自更新的版本（第 {version} 版）"
 // in the language the app shows.
 //
 // Why an import was refused.
 func ImportTooNew(version int) string { return In(i18n.Locale()).ImportTooNew(version) }
 
-// ImportTooNew says "这个备份来自更新的版本（第 {version} 版）"
+// ImportTooNew says "备份来自更新的版本（第 {version} 版）"
 // in the language of msgs.
 //
 // Why an import was refused.
@@ -1854,13 +1854,13 @@ func (msgs Messages) RowPanelTitle() string {
 	return Catalog.Format(msgs.locale, "rowPanelTitle", nil)
 }
 
-// DetailPanelTitle says "关掉的话，面板左上角的名字让出位置，搜索框变宽"
+// DetailPanelTitle says "关闭后搜索框更宽"
 // in the language the app shows.
 //
 // What the setting does.
 func DetailPanelTitle() string { return In(i18n.Locale()).DetailPanelTitle() }
 
-// DetailPanelTitle says "关掉的话，面板左上角的名字让出位置，搜索框变宽"
+// DetailPanelTitle says "关闭后搜索框更宽"
 // in the language of msgs.
 //
 // What the setting does.
@@ -1924,13 +1924,13 @@ func (msgs Messages) RowTheme() string {
 	return Catalog.Format(msgs.locale, "rowTheme", nil)
 }
 
-// DetailTheme says "面板和设置的配色"
+// DetailTheme says ""
 // in the language the app shows.
 //
 // What the appearance setting does.
 func DetailTheme() string { return In(i18n.Locale()).DetailTheme() }
 
-// DetailTheme says "面板和设置的配色"
+// DetailTheme says ""
 // in the language of msgs.
 //
 // What the appearance setting does.
@@ -1938,13 +1938,13 @@ func (msgs Messages) DetailTheme() string {
 	return Catalog.Format(msgs.locale, "detailTheme", nil)
 }
 
-// RowDock says "在 Dock 中显示"
+// RowDock says "Dock 图标"
 // in the language the app shows.
 //
 // The setting for the Dock icon.
 func RowDock() string { return In(i18n.Locale()).RowDock() }
 
-// RowDock says "在 Dock 中显示"
+// RowDock says "Dock 图标"
 // in the language of msgs.
 //
 // The setting for the Dock icon.
@@ -1952,13 +1952,13 @@ func (msgs Messages) RowDock() string {
 	return Catalog.Format(msgs.locale, "rowDock", nil)
 }
 
-// DetailDock says "关掉的话只在菜单栏和快捷键里，不占 Dock 一个位置"
+// DetailDock says "关闭后只在菜单栏显示"
 // in the language the app shows.
 //
 // What the Dock setting does.
 func DetailDock() string { return In(i18n.Locale()).DetailDock() }
 
-// DetailDock says "关掉的话只在菜单栏和快捷键里，不占 Dock 一个位置"
+// DetailDock says "关闭后只在菜单栏显示"
 // in the language of msgs.
 //
 // What the Dock setting does.
@@ -1980,13 +1980,13 @@ func (msgs Messages) RowZoom() string {
 	return Catalog.Format(msgs.locale, "rowZoom", nil)
 }
 
-// DetailZoom says "面板和设置的整体大小"
+// DetailZoom says ""
 // in the language the app shows.
 //
 // What the size setting does.
 func DetailZoom() string { return In(i18n.Locale()).DetailZoom() }
 
-// DetailZoom says "面板和设置的整体大小"
+// DetailZoom says ""
 // in the language of msgs.
 //
 // What the size setting does.
@@ -2008,13 +2008,13 @@ func (msgs Messages) RowKeepDays() string {
 	return Catalog.Format(msgs.locale, "rowKeepDays", nil)
 }
 
-// DetailKeepDays says "超过这个天数的复制会被清掉，置顶的除外"
+// DetailKeepDays says "过期的历史自动删除，置顶除外"
 // in the language the app shows.
 //
 // What the age setting does.
 func DetailKeepDays() string { return In(i18n.Locale()).DetailKeepDays() }
 
-// DetailKeepDays says "超过这个天数的复制会被清掉，置顶的除外"
+// DetailKeepDays says "过期的历史自动删除，置顶除外"
 // in the language of msgs.
 //
 // What the age setting does.
@@ -2092,13 +2092,13 @@ func (msgs Messages) RowMaxText() string {
 	return Catalog.Format(msgs.locale, "rowMaxText", nil)
 }
 
-// DetailMaxText says "超过这个长度的文字不记录，避免误复制的大段日志占满历史"
+// DetailMaxText says "超出长度的文字不记录"
 // in the language the app shows.
 //
 // What the text limit does.
 func DetailMaxText() string { return In(i18n.Locale()).DetailMaxText() }
 
-// DetailMaxText says "超过这个长度的文字不记录，避免误复制的大段日志占满历史"
+// DetailMaxText says "超出长度的文字不记录"
 // in the language of msgs.
 //
 // What the text limit does.
@@ -2148,14 +2148,14 @@ func (msgs Messages) MaxTextNone() string {
 	return Catalog.Format(msgs.locale, "maxTextNone", nil)
 }
 
-// OpenLink says "在浏览器打开（⌘O）"
+// OpenLink says "打开链接（⌘O）"
 // in the language the app shows.
 //
 // The action that opens a copy that is a link in the browser, with its
 // shortcut.
 func OpenLink() string { return In(i18n.Locale()).OpenLink() }
 
-// OpenLink says "在浏览器打开（⌘O）"
+// OpenLink says "打开链接（⌘O）"
 // in the language of msgs.
 //
 // The action that opens a copy that is a link in the browser, with its
@@ -2178,13 +2178,13 @@ func (msgs Messages) RowPreviewLength() string {
 	return Catalog.Format(msgs.locale, "rowPreviewLength", nil)
 }
 
-// DetailPreviewLength says "悬浮预览最多显示的字数，复制时总是完整的"
+// DetailPreviewLength says "复制时总是完整内容"
 // in the language the app shows.
 //
 // What the preview length does.
 func DetailPreviewLength() string { return In(i18n.Locale()).DetailPreviewLength() }
 
-// DetailPreviewLength says "悬浮预览最多显示的字数，复制时总是完整的"
+// DetailPreviewLength says "复制时总是完整内容"
 // in the language of msgs.
 //
 // What the preview length does.
@@ -2252,13 +2252,13 @@ func (msgs Messages) RowKeepSearch() string {
 	return Catalog.Format(msgs.locale, "rowKeepSearch", nil)
 }
 
-// DetailKeepSearch says "再次打开时保留搜索词和筛选"
+// DetailKeepSearch says "下次打开时保留搜索和筛选"
 // in the language the app shows.
 //
 // What keeping the search does.
 func DetailKeepSearch() string { return In(i18n.Locale()).DetailKeepSearch() }
 
-// DetailKeepSearch says "再次打开时保留搜索词和筛选"
+// DetailKeepSearch says "下次打开时保留搜索和筛选"
 // in the language of msgs.
 //
 // What keeping the search does.

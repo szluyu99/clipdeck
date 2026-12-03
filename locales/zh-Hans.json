@@ -24,7 +24,7 @@
   "@searchPlaceholder": {
     "description": "The search field."
   },
-  "pinPanel": "钉住：点别处不收起",
+  "pinPanel": "钉住面板",
   "@pinPanel": {
     "description": "The pin button, unpinned."
   },
@@ -94,11 +94,11 @@
   "@emptyMatch": {
     "description": "The list, with a search that matches nothing."
   },
-  "emptySnippets": "还没有片段：在历史里选中一条，按 ⌘S 收藏",
+  "emptySnippets": "还没有片段，在历史中按 ⌘S 收藏",
   "@emptySnippets": {
     "description": "The snippets, empty."
   },
-  "emptyHistory": "复制点什么，它会出现在这里",
+  "emptyHistory": "复制的内容会出现在这里",
   "@emptyHistory": {
     "description": "The history, empty."
   },
@@ -164,7 +164,7 @@
       }
     }
   },
-  "cardCut": "…… 预览只显示开头，复制后可得到全文",
+  "cardCut": "仅预览开头，复制可得全文",
   "@cardCut": {
     "description": "Under a preview that was cut short."
   },
@@ -182,7 +182,7 @@
       }
     }
   },
-  "copiedNotPasted": "已复制，没粘贴：{error}",
+  "copiedNotPasted": "已复制，未能粘贴：{error}",
   "@copiedNotPasted": {
     "description": "The notice of a copy whose paste failed.",
     "placeholders": {
@@ -226,15 +226,15 @@
   "@rowLaunch": {
     "description": "The row that opens the app at login."
   },
-  "detailLaunch": "开机后 ClipDeck 在后台运行，随时可唤起",
+  "detailLaunch": "开机后在后台运行",
   "@detailLaunch": {
     "description": "The explanation of the login row."
   },
-  "rowMenuBar": "出现在菜单栏",
+  "rowMenuBar": "菜单栏图标",
   "@rowMenuBar": {
     "description": "The row of the menu bar icon."
   },
-  "detailMenuBar": "菜单栏的图标随时能打开面板；关掉后只能用快捷键",
+  "detailMenuBar": "关闭后只能用快捷键打开",
   "@detailMenuBar": {
     "description": "The explanation of the menu bar row."
   },
@@ -246,7 +246,7 @@
   "@rowMaxHistory": {
     "description": "The row of the history's length."
   },
-  "detailMaxHistory": "超出后最早的历史被删除，置顶的不算在内",
+  "detailMaxHistory": "超出时删除最早的，置顶除外",
   "@detailMaxHistory": {
     "description": "The explanation of the history's length."
   },
@@ -254,7 +254,7 @@
   "@rowClearHistory": {
     "description": "The row that empties the history."
   },
-  "detailClearHistory": "删除 {n} 条未置顶的历史，置顶的和片段保留",
+  "detailClearHistory": "删除 {n} 条未置顶的历史",
   "@detailClearHistory": {
     "description": "The explanation of the clear row.",
     "placeholders": {
@@ -276,11 +276,11 @@
   "@sectionCopy": {
     "description": "The group of the copy's settings."
   },
-  "rowEnterAction": "按回车时",
+  "rowEnterAction": "回车",
   "@rowEnterAction": {
     "description": "The row of what Enter does."
   },
-  "detailEnterAction": "「粘贴到刚才的应用」需要辅助功能权限；粘贴时面板总是收起",
+  "detailEnterAction": "粘贴需要辅助功能权限",
   "@detailEnterAction": {
     "description": "The explanation of what Enter does."
   },
@@ -300,15 +300,15 @@
   "@rowCopySound": {
     "description": "The row of the copy's sound."
   },
-  "detailCopySound": "复制时响一下系统的提示音：在别的应用里复制、存进历史时响，在面板里复制也响",
+  "detailCopySound": "复制时播放系统提示音",
   "@detailCopySound": {
     "description": "The explanation of the copy's sound."
   },
-  "rowCopyMode": "复制方式",
+  "rowCopyMode": "鼠标复制",
   "@rowCopyMode": {
     "description": "The row of the click that copies."
   },
-  "detailCopyMode": "双击复制时，单击只选中条目",
+  "detailCopyMode": "选双击时，单击只选中",
   "@detailCopyMode": {
     "description": "The explanation of how a click copies."
   },
@@ -324,7 +324,7 @@
   "@rowCloseAfter": {
     "description": "The row of what a copy leaves behind."
   },
-  "detailCloseAfter": "关闭时，复制完面板自动收起；面板钉住时总是保留",
+  "detailCloseAfter": "钉住面板时不关闭",
   "@detailCloseAfter": {
     "description": "The explanation of what a copy leaves behind."
   },
@@ -336,7 +336,7 @@
   "@rowPanelPlace": {
     "description": "The row of where the panel opens."
   },
-  "detailPanelPlace": "跟随鼠标时面板角落对着指针；上次位置记住你把面板拖到的地方",
+  "detailPanelPlace": "面板打开的位置",
   "@detailPanelPlace": {
     "description": "The explanation of where the panel opens."
   },
@@ -364,7 +364,7 @@
   "@rowPreview": {
     "description": "The row of the hover preview."
   },
-  "detailPreview": "只在内容显示不全时出现：多行文本、过长的一行、图片",
+  "detailPreview": "内容显示不全时才出现",
   "@detailPreview": {
     "description": "The explanation of the hover preview."
   },
@@ -384,7 +384,7 @@
   "@delayLong": {
     "description": "A preview after a second."
   },
-  "loginFailed": "设置登录启动失败：{error}",
+  "loginFailed": "开机启动设置失败：{error}",
   "@loginFailed": {
     "description": "The notice of a login item that could not be set.",
     "placeholders": {
@@ -404,15 +404,15 @@
       }
     }
   },
-  "hotkeyReady": "在任何应用里按下，显示或收起面板",
+  "hotkeyReady": "在任意应用中按下，打开或关闭面板",
   "@hotkeyReady": {
     "description": "The shortcut, working."
   },
-  "hotkeyRecording": "按下新的组合键（需含 ⌘、⌃ 或 ⌥），Esc 取消",
+  "hotkeyRecording": "按下新组合键（需含 ⌘、⌃ 或 ⌥），Esc 取消",
   "@hotkeyRecording": {
     "description": "The shortcut, waiting for keys."
   },
-  "hotkeyRefused": "没能拿到这个组合键：{error}",
+  "hotkeyRefused": "无法使用这个组合键：{error}",
   "@hotkeyRefused": {
     "description": "The shortcut the system refused.",
     "placeholders": {
@@ -422,11 +422,11 @@
       }
     }
   },
-  "hotkeyMissing": "这个组合键现在没生效，按重试再拿一次",
+  "hotkeyMissing": "组合键未生效，点重试",
   "@hotkeyMissing": {
     "description": "The shortcut that is not registered."
   },
-  "hotkeyWaiting": "请按键…",
+  "hotkeyWaiting": "请按键",
   "@hotkeyWaiting": {
     "description": "The shortcut box, waiting."
   },
@@ -516,7 +516,7 @@
   "@pasteNeedsAccess": {
     "description": "The paste, without the permission to type for another app."
   },
-  "pasteNoEvent": "没能造出按键事件",
+  "pasteNoEvent": "无法发送按键",
   "@pasteNoEvent": {
     "description": "The paste, when the event cannot be made."
   },
@@ -534,7 +534,7 @@
   "@rowLanguage": {
     "description": "The row of the language."
   },
-  "detailLanguage": "整个应用的语言，包括系统给的菜单和控件",
+  "detailLanguage": "包括系统菜单和控件",
   "@detailLanguage": {
     "description": "The explanation of the language row."
   },
@@ -542,7 +542,7 @@
   "@languageSystem": {
     "description": "The language follows the system's."
   },
-  "pasteOnlyMacOS": "只有 macOS 支持粘贴到其他应用",
+  "pasteOnlyMacOS": "仅 macOS 支持粘贴到其他应用",
   "@pasteOnlyMacOS": {
     "description": "The paste, on a platform that cannot type for another app."
   },
@@ -550,11 +550,11 @@
   "@rowExport": {
     "description": "The row that writes a backup."
   },
-  "detailExport": "片段和设置存成一个 JSON 文件；历史不包含在内",
+  "detailExport": "导出片段和设置，不含历史",
   "@detailExport": {
     "description": "The explanation of a backup."
   },
-  "exportButton": "导出…",
+  "exportButton": "导出",
   "@exportButton": {
     "description": "The button that writes a backup."
   },
@@ -590,11 +590,11 @@
   "@rowImport": {
     "description": "The row that reads a backup."
   },
-  "detailImport": "从备份里加片段并恢复设置；已有的片段不会重复",
+  "detailImport": "导入片段和设置，已有的片段不重复",
   "@detailImport": {
     "description": "The explanation of importing."
   },
-  "importButton": "导入…",
+  "importButton": "导入",
   "@importButton": {
     "description": "The button that reads a backup."
   },
@@ -626,7 +626,7 @@
   "@importNotABackup": {
     "description": "Why an import was refused."
   },
-  "importTooNew": "这个备份来自更新的版本（第 {version} 版）",
+  "importTooNew": "备份来自更新的版本（第 {version} 版）",
   "@importTooNew": {
     "description": "Why an import was refused.",
     "placeholders": {
@@ -688,7 +688,7 @@
   "@rowPanelTitle": {
     "description": "The setting for the app's name in the panel."
   },
-  "detailPanelTitle": "关掉的话，面板左上角的名字让出位置，搜索框变宽",
+  "detailPanelTitle": "关闭后搜索框更宽",
   "@detailPanelTitle": {
     "description": "What the setting does."
   },
@@ -708,15 +708,15 @@
   "@rowTheme": {
     "description": "The setting for the panel's colours."
   },
-  "detailTheme": "面板和设置的配色",
+  "detailTheme": "",
   "@detailTheme": {
     "description": "What the appearance setting does."
   },
-  "rowDock": "在 Dock 中显示",
+  "rowDock": "Dock 图标",
   "@rowDock": {
     "description": "The setting for the Dock icon."
   },
-  "detailDock": "关掉的话只在菜单栏和快捷键里，不占 Dock 一个位置",
+  "detailDock": "关闭后只在菜单栏显示",
   "@detailDock": {
     "description": "What the Dock setting does."
   },
@@ -724,7 +724,7 @@
   "@rowZoom": {
     "description": "The setting for the panel's scale."
   },
-  "detailZoom": "面板和设置的整体大小",
+  "detailZoom": "",
   "@detailZoom": {
     "description": "What the size setting does."
   },
@@ -732,7 +732,7 @@
   "@rowKeepDays": {
     "description": "The setting for how long a copy is kept."
   },
-  "detailKeepDays": "超过这个天数的复制会被清掉，置顶的除外",
+  "detailKeepDays": "过期的历史自动删除，置顶除外",
   "@detailKeepDays": {
     "description": "What the age setting does."
   },
@@ -756,7 +756,7 @@
   "@rowMaxText": {
     "description": "The setting for the longest text the history records."
   },
-  "detailMaxText": "超过这个长度的文字不记录，避免误复制的大段日志占满历史",
+  "detailMaxText": "超出长度的文字不记录",
   "@detailMaxText": {
     "description": "What the text limit does."
   },
@@ -772,7 +772,7 @@
   "@maxTextNone": {
     "description": "No limit on a copy's length."
   },
-  "openLink": "在浏览器打开（⌘O）",
+  "openLink": "打开链接（⌘O）",
   "@openLink": {
     "description": "The action that opens a copy that is a link in the browser, with its shortcut."
   },
@@ -780,7 +780,7 @@
   "@rowPreviewLength": {
     "description": "The setting for how much of a text the card shows."
   },
-  "detailPreviewLength": "悬浮预览最多显示的字数，复制时总是完整的",
+  "detailPreviewLength": "复制时总是完整内容",
   "@detailPreviewLength": {
     "description": "What the preview length does."
   },
@@ -807,7 +807,7 @@
   "@rowKeepSearch": {
     "description": "The setting that keeps the query and filters when the panel closes."
   },
-  "detailKeepSearch": "再次打开时保留搜索词和筛选",
+  "detailKeepSearch": "下次打开时保留搜索和筛选",
   "@detailKeepSearch": {
     "description": "What keeping the search does."
   }

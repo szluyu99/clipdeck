@@ -387,7 +387,7 @@ func TestCopySaysWhyItDidNotPaste(t *testing.T) {
 	if a.copied == "" {
 		t.Error("a copy the paste could not follow was not made")
 	}
-	if !strings.Contains(a.notice, "没粘贴") {
+	if !strings.Contains(a.notice, "未能粘贴") {
 		t.Errorf("the notice says %q", a.notice)
 	}
 }

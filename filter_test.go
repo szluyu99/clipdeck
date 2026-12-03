@@ -1,6 +1,7 @@
 package main
 
 import (
+	"github.com/szluyu99/clipdeck/locales"
 	"strings"
 	"testing"
 	"time"
@@ -145,7 +146,7 @@ func TestTheFilterIsNotInTheEmptyText(t *testing.T) {
 	}
 	said := a.said(nil)
 	text := a.emptyText(said)
-	if strings.Contains(text, "复制点什么") {
+	if strings.Contains(text, locales.EmptyHistory()) {
 		t.Errorf("a narrowed list with nothing in it says %q", text)
 	}
 }

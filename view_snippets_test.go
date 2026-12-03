@@ -95,12 +95,12 @@ func TestEmptyListsSayWhy(t *testing.T) {
 	a := testApp(t)
 	a.store.History, a.store.Snippets = nil, nil
 	tt := ui.NewTester(a.view, panelWidth, 420)
-	if !tt.HasText("复制点什么，它会出现在这里") {
+	if !tt.HasText(locales.EmptyHistory()) {
 		t.Errorf("empty history: %q", tt.Texts())
 	}
 	tt.Key(0, ui.KeyTab)
 	tt.Frame()
-	if !tt.HasText("还没有片段：在历史里选中一条，按 ⌘S 收藏") {
+	if !tt.HasText(locales.EmptySnippets()) {
 		t.Errorf("empty snippets: %q", tt.Texts())
 	}
 }
@@ -318,7 +318,7 @@ func TestPinKeepsThePanel(t *testing.T) {
 	a := testApp(t)
 	tt := ui.NewTester(a.view, panelWidth, 420)
 	tt.Frame()
-	if err := tt.Click("钉住：点别处不收起"); err != nil {
+	if err := tt.Click(locales.PinPanel()); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()

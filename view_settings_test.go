@@ -151,7 +151,7 @@ func TestRetryWhenTheKeysAreNotHad(t *testing.T) {
 	if !tt.HasText(locales.Retry()) {
 		t.Errorf("no retry: %q", tt.Texts())
 	}
-	if !tt.HasText("没能拿到这个组合键") {
+	if !tt.HasText(locales.HotkeyRefused("被别的应用占着")) {
 		t.Errorf("the reason is not shown: %q", tt.Texts())
 	}
 	a.hotkeyErr = ""
