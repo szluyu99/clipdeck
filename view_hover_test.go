@@ -239,13 +239,9 @@ func TestCardKeepsTheChoiceOffIt(t *testing.T) {
 	}
 }
 
-// TestAnotherRowPutsTheCardAway covers the pointer going to another row: it may
-// only be crossing it on the way to the card, so the card stays, and the row
-// does not take the choice; resting on the row as long as a preview waits puts
-// the card away, the row having nothing more to show, and chooses the row.
-func TestAnotherRowPutsTheCardAway(t *testing.T) {
-	a := testApp(t)
-	tt := ui.NewTester(a.view, panelWidth, 420)
+// showCard rests the pointer on the long row until its card shows.
+func showCard(t *testing.T, a *app, tt *ui.Tester) {
+	t.Helper()
 	r, _ := tt.Find(shapeOf(Snippet{Body: longBody}).text)
 	tt.Move(r.X+r.W/2, r.Y+r.H/2)
 	tt.Frame()
@@ -253,59 +249,97 @@ func TestAnotherRowPutsTheCardAway(t *testing.T) {
 	tt.Advance(300 * time.Millisecond)
 	tt.Frame()
 	if !cardShown(a) {
-		t.Fatalf("no card to put away: %q", tt.Texts())
+		t.Fatalf("no card: %q", tt.Texts())
 	}
-	chosen := a.rows[a.selected].ID
+}
+
+// TestAnotherRowPutsTheCardAway covers the pointer going to another row away
+// from the card — round its side, on the left of the rows: it has gone
+// elsewhere, so the card goes at once and the row takes the choice.
+func TestAnotherRowPutsTheCardAway(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	showCard(t, a, tt)
 	r2, ok := tt.Find("第二条")
 	if !ok {
 		t.Fatalf("no second row: %q", tt.Texts())
 	}
-	// The card covers the right of the rows: the left of the next one is the
-	// part of it the pointer can reach.
-	tt.Move(r2.X+40, r2.Y+r2.H/2)
-	tt.Frame()
-	if !cardShown(a) {
-		t.Errorf("the card went as the pointer crossed another row")
-	}
-	if a.rows[a.selected].ID != chosen {
-		t.Errorf("a row the pointer crossed took the choice")
-	}
-	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
+	tt.Move(r2.X+10, r2.Y+r2.H/2)
 	tt.Frame()
 	if cardShown(a) || a.cardItem.ID != "" {
-		t.Errorf("the card stayed while the pointer rested on a row with nothing more to show: %q", a.cardItem.ID)
+		t.Errorf("the card stayed as the pointer went to a row away from it: %q", a.cardItem.ID)
 	}
-	if a.rows[a.selected].ID == chosen {
-		t.Error("resting on the row did not choose it")
+	if a.rows[a.selected].Body != "第二条" {
+		t.Errorf("the row the pointer went to did not take the choice: %q", a.rows[a.selected].Body)
 	}
 }
 
-// TestTheCardSurvivesTheWayToIt covers the path from a row to its card, across
-// the rows between: the card stays, and the pointer reaches it.
+// TestTheCardSurvivesTheWayToIt covers the way between a row and its card: a
+// row crossed there, under the card, leaves the card and the choice as they
+// are, and the pointer reaches the card.
 func TestTheCardSurvivesTheWayToIt(t *testing.T) {
 	a := testApp(t)
-	tt := ui.NewTester(a.view, panelWidth, 420)
-	r, _ := tt.Find(shapeOf(Snippet{Body: longBody}).text)
-	tt.Move(r.X+r.W/2, r.Y+r.H/2)
-	tt.Frame()
-	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
-	tt.Advance(300 * time.Millisecond)
-	tt.Frame()
-	if !cardShown(a) {
-		t.Fatal("no card")
+	// The long copy low in the list, so that its card is above it with other
+	// rows between.
+	now := time.Now()
+	a.store.History = []Snippet{
+		{ID: "s1", Body: "短一", Updated: now},
+		{ID: "s2", Body: "短二", Updated: now.Add(-1 * time.Minute)},
+		{ID: "s3", Body: "短三", Updated: now.Add(-2 * time.Minute)},
+		{ID: "s4", Body: "短四", Updated: now.Add(-3 * time.Minute)},
+		{ID: "long", Body: longBody, Updated: now.Add(-4 * time.Minute)},
 	}
-	want := a.cardItem.ID
-	// Across the second row, briefly, then onto the card.
-	r2, _ := tt.Find("第二条")
-	tt.Move(r2.X+40, r2.Y+r2.H/2)
+	a.refresh()
+	tt := ui.NewTester(a.view, panelWidth, 420)
 	tt.Frame()
+	showCard(t, a, tt)
+	card, row := a.cardRect, a.cardAnchor
+	if card.Y >= row.Y {
+		t.Fatalf("the card is not above its row: card %v row %v", card, row)
+	}
+	// Between the card's bottom and the long row's top: the row above the
+	// long one, under the card's width.
+	if card.Y+card.H >= row.Y {
+		t.Fatalf("no rows between the card and its row: card %v row %v", card, row)
+	}
+	x := card.X + card.W/2
+	tt.Move(x, (card.Y+card.H+row.Y)/2)
+	tt.Frame()
+	if a.hoverKey == "long" || a.hoverKey == "" {
+		t.Fatalf("the pointer is not on a row between: %q", a.hoverKey)
+	}
 	tt.Advance(60 * time.Millisecond)
 	tt.Frame()
-	tt.Move(a.cardRect.X+a.cardRect.W/2, a.cardRect.Y+a.cardRect.H/2)
+	if !cardShown(a) || a.cardItem.ID != "long" || a.rows[a.selected].ID != "long" {
+		t.Fatalf("crossing toward the card: shown %v item %q chosen %q", cardShown(a), a.cardItem.ID, a.rows[a.selected].ID)
+	}
+	tt.Move(card.X+card.W/2, card.Y+card.H/2)
 	tt.Frame()
 	tt.Frame()
-	if !cardShown(a) || a.cardItem.ID != want || !a.cardHovered {
+	if !cardShown(a) || a.cardItem.ID != "long" || !a.cardHovered {
 		t.Errorf("the card did not survive the way to it: shown %v item %q on it %v", cardShown(a), a.cardItem.ID, a.cardHovered)
+	}
+}
+
+// TestACorridorRunsFromTheRowToTheCard covers its geometry: under the card's
+// width, give or take, between the row and the card's far edge; not on the
+// left of the rows, and not past the card.
+func TestACorridorRunsFromTheRowToTheCard(t *testing.T) {
+	a := &app{cardRect: ui.Rect{X: 200, Y: 40, W: 340, H: 200}, cardAnchor: ui.Rect{X: 14, Y: 300, W: 532, H: 42}}
+	for _, c := range []struct {
+		x, y float32
+		want bool
+	}{
+		{370, 270, true},  // between the card and its row, under the card
+		{370, 320, true},  // on the row, under the card
+		{190, 270, true},  // a little past the card's left
+		{100, 270, false}, // round its side, on the left
+		{370, 360, false}, // past the row, away from the card
+		{370, 20, false},  // past the card's far edge
+	} {
+		if got := a.inCorridor(c.x, c.y); got != c.want {
+			t.Errorf("(%v, %v) in the way: %v, want %v", c.x, c.y, got, c.want)
+		}
 	}
 }
 

@@ -40,12 +40,18 @@ func (a *app) hoverCard(c *ui.Context, said *labels, x Snippet, wants bool) {
 		a.hoverKey, a.hoverSince = x.ID, now
 		a.pendingRect = a.rowRect
 	}
+	if a.cardItem.ID != "" && x.ID != a.cardItem.ID && !a.inCorridor(a.hoverX, a.hoverY) {
+		// Another row, away from the way to the card: the pointer went
+		// somewhere else, and the card goes at once.
+		a.cardItem, a.cardHovered, a.cardRect = Snippet{}, false, ui.Rect{}
+		a.selectID(x.ID)
+	}
 	if wait := a.hoverDelay() - now.Sub(a.hoverSince); wait > 0 {
 		c.After(wait)
 		if a.cardItem.ID != "" && x.ID != a.cardItem.ID {
-			// The pointer is crossing another row, on its way to the card,
-			// perhaps: the card stays where it is, and the row has not taken
-			// the choice, until the pointer rests on it.
+			// The pointer is crossing another row on the way to the card: the
+			// card stays where it is, and the row has not taken the choice,
+			// until the pointer rests on it.
 			a.drawCard(c, said)
 		}
 		return
@@ -145,4 +151,25 @@ func (a *app) pointerOn(r ui.Rect) bool {
 	p := mygo.Screen.CursorScreenPoint()
 	x, y := float32(p.X-b.X), float32(p.Y-b.Y)
 	return x >= r.X && x < r.X+r.W && y >= r.Y && y < r.Y+r.H
+}
+
+// corridorSlack is how far past the card's sides the way to it reaches, in
+// points: a hand moving up or down to the card does not keep to its edges.
+const corridorSlack = float32(24)
+
+// inCorridor reports whether a point in the panel is on the way between the row
+// the card previews and the card: across the card's width, give or take a
+// little, and between the row and the card's far edge. A pointer there is going
+// to the card or coming back from it; anywhere else it has gone elsewhere.
+func (a *app) inCorridor(x, y float32) bool {
+	card, row := a.cardRect, a.cardAnchor
+	if card.W <= 0 || row.H <= 0 {
+		return false
+	}
+	if x < card.X-corridorSlack || x > card.X+card.W+corridorSlack {
+		return false
+	}
+	top := min(card.Y, row.Y)
+	bottom := max(card.Y+card.H, row.Y+row.H)
+	return y >= top && y <= bottom
 }
