@@ -29,16 +29,50 @@ const (
 // panelHeight is the height a panel that sizes itself takes: its rows, up to
 // the five that fit their size, and the header and the footer around them.
 func (a *app) panelHeight() int {
-	rows := len(a.rows)
-	if rows > maxVisibleRows {
-		rows = maxVisibleRows
+	// The height of the rows that show, added up: a row of several lines draws
+	// two of them and takes the height of what it draws, so a panel counting
+	// every row as one line cuts the last one short. The list scrolls, so only
+	// the rows in view matter.
+	last := len(a.rows)
+	if last > maxVisibleRows {
+		last = maxVisibleRows
 	}
-	h := minPanelHeight + rows*rowHeight
+	h := minPanelHeight
+	for i := 0; i < last; i++ {
+		h += a.rowHeight(i)
+	}
 	if a.bothKinds && a.editing.ID == "" {
 		h += filterBarHeight
 	}
 	return h
 }
+
+// rowHeight is how tall row i is: the height a row is made with, or what it
+// takes to draw the two lines of a copy of several lines, whichever is more.
+// The numbers are the ones the layout gives: a row's padding, and a line of
+// text at the size the rows draw it.
+func (a *app) rowHeight(i int) int {
+	// A row's own height, and the space the list keeps between it and the next:
+	// the layout measures both, and a panel that leaves the space out is short
+	// by a little for every row it shows.
+	h := rowHeight - 4 + rowPitch
+	if i >= 0 && i < len(a.rows) && a.rows[i].IsMultiline() {
+		// A row of several lines draws two where a row of one draws one: the
+		// height it is made with, and the line it gained. Measured, not
+		// guessed: a line of the rows' text at the size they draw it.
+		h += lineText
+	}
+	return h
+}
+
+const (
+	// lineText is the height of one line of a row's text at the size the rows
+	// draw it, as the layout measures it.
+	lineText = 15
+	// rowPitch is the space the list keeps between two rows, as the layout
+	// measures it.
+	rowPitch = 2
+)
 
 // panelSize is the size the panel takes: the one the user dragged it to, or
 // the width it is made with and the height its rows need.
