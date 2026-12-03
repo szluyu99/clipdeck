@@ -105,9 +105,12 @@ func (a *app) view(c *ui.Context) {
 	panel.Children(func() {
 		ui.Row(c).Gap(10).Children(func() {
 			// The panel has no title bar: its title moves it. The name is small
-			// and quiet — the menu bar already says which app this is, and the
-			// room is worth more to the list.
-			ui.Text(c, "ClipDeck").FontSize(13).Bold().TextColor(t.TextMuted)
+			// and quiet, and the settings may take it away: the menu bar already
+			// says which app this is, and the room is worth more to the search
+			// field beside it.
+			if !a.store.HideTitle {
+				ui.Text(c, "ClipDeck").FontSize(13).Bold().TextColor(t.TextMuted)
+			}
 			// These are click targets, not a focusable segmented control: arrow
 			// keys must remain list navigation keys.
 			ui.Text(c, a.header[tabHistory]).
@@ -127,7 +130,11 @@ func (a *app) view(c *ui.Context) {
 				}()).
 				OnClick(func() { a.switchTab(tabSnippets) })
 			ui.Spacer(c).Grow(1).Height(28)
-			f = ui.SearchField(c, &a.query).Width(240).Label(said.search)
+			searchW := float32(240)
+			if a.store.HideTitle {
+				searchW = 300 // the room the name gave up
+			}
+			f = ui.SearchField(c, &a.query).Width(searchW).Label(said.search)
 			if f.Changed() {
 				a.refresh()
 				a.resizePanel()

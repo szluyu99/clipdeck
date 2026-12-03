@@ -687,5 +687,13 @@
         "example": "Terminal"
       }
     }
+  },
+  "rowPanelTitle": "显示标题",
+  "@rowPanelTitle": {
+    "description": "The setting for the app's name in the panel."
+  },
+  "detailPanelTitle": "关掉的话，面板左上角的名字让出位置，搜索框变宽",
+  "@detailPanelTitle": {
+    "description": "What the setting does."
   }
 }

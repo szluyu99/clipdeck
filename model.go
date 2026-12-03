@@ -48,6 +48,10 @@ type Store struct {
 	// HideMenuBar takes the icon of ClipDeck out of the menu bar, where it
 	// is otherwise, a way to the panel when the shortcut cannot be had.
 	HideMenuBar bool `json:"hide_menu_bar,omitempty"`
+	// HideTitle takes the app's name out of the panel's corner, which leaves the
+	// room to the search field. The menu bar and the window's own menu still say
+	// which app this is, so the name is a matter of taste.
+	HideTitle bool `json:"hide_title,omitempty"`
 	// CopySound plays the system's alert when a copy is made, so that copying
 	// a panel that closes behind it is heard as well as seen.
 	CopySound bool `json:"copy_sound,omitempty"`

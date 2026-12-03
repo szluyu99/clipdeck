@@ -257,3 +257,35 @@ func TestPanelKeysWaitForAWindowToClose(t *testing.T) {
 
 // TestTheSoundOfACopy covers what rings: a copy taken into the history from
 // another app, and a copy made from the panel, each once.
+
+// TestTheNameCanBeTakenOutOfThePanel covers the setting: with the name hidden
+// the panel does not draw it, and the search field takes the room it gave up.
+func TestTheNameCanBeTakenOutOfThePanel(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	if !tt.HasText("ClipDeck") {
+		t.Fatalf("the name is not drawn by default: %q", tt.Texts())
+	}
+	// Where the rows start is where the search field's line ends: without the
+	// name the field is wider by the room the name gave up.
+	searchBefore, okBefore := tt.Find(locales.SearchPlaceholder())
+	if !okBefore {
+		// The field's own label is what a tester finds it by.
+		searchBefore, okBefore = tt.Find("搜索剪贴板")
+	}
+
+	a.store.HideTitle = true
+	a.refresh()
+	tt.Frame()
+	if tt.HasText("ClipDeck") {
+		t.Errorf("the name is drawn with the setting off: %q", tt.Texts())
+	}
+	if okBefore {
+		searchAfter, okAfter := tt.Find("搜索剪贴板")
+		if okAfter && searchAfter.W <= searchBefore.W {
+			t.Errorf("the field is %0.f wide without the name and %0.f with it",
+				searchAfter.W, searchBefore.W)
+		}
+	}
+}

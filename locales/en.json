@@ -129,5 +129,7 @@
   "filterHint": "one kind",
   "filterButton": "button",
   "found": "Found {n}",
-  "from": "From {app}"
+  "from": "From {app}",
+  "rowPanelTitle": "Show the name",
+  "detailPanelTitle": "Turn it off and the search field takes the room the name gave up"
 }

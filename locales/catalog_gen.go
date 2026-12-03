@@ -1853,3 +1853,31 @@ func From(app string) string { return In(i18n.Locale()).From(app) }
 func (msgs Messages) From(app string) string {
 	return Catalog.Format(msgs.locale, "from", map[string]any{"app": app})
 }
+
+// RowPanelTitle says "显示标题"
+// in the language the app shows.
+//
+// The setting for the app's name in the panel.
+func RowPanelTitle() string { return In(i18n.Locale()).RowPanelTitle() }
+
+// RowPanelTitle says "显示标题"
+// in the language of msgs.
+//
+// The setting for the app's name in the panel.
+func (msgs Messages) RowPanelTitle() string {
+	return Catalog.Format(msgs.locale, "rowPanelTitle", nil)
+}
+
+// DetailPanelTitle says "关掉的话，面板左上角的名字让出位置，搜索框变宽"
+// in the language the app shows.
+//
+// What the setting does.
+func DetailPanelTitle() string { return In(i18n.Locale()).DetailPanelTitle() }
+
+// DetailPanelTitle says "关掉的话，面板左上角的名字让出位置，搜索框变宽"
+// in the language of msgs.
+//
+// What the setting does.
+func (msgs Messages) DetailPanelTitle() string {
+	return Catalog.Format(msgs.locale, "detailPanelTitle", nil)
+}

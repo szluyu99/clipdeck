@@ -136,6 +136,13 @@ func (a *app) settingsView(c *ui.Context) {
 						a.settingsChanged()
 					}
 				})
+				item(locales.RowPanelTitle(), locales.DetailPanelTitle(), func() {
+					on := !a.store.HideTitle
+					if ui.Switch(c, &on).Label(locales.RowPanelTitle()).Changed() {
+						a.store.HideTitle = !on
+						a.settingsChanged()
+					}
+				})
 			})
 			section(locales.SectionHistory(), func() {
 				item(locales.RowMaxHistory(), locales.DetailMaxHistory(), func() {
