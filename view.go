@@ -49,6 +49,7 @@ func (a *app) view(c *ui.Context) {
 			a.selected = n
 			a.ensureVisible = true
 			a.kbdMoved = true
+			a.frozen = true // the list scrolls under a still pointer, which did not choose
 			a.hideCard()
 		}
 	}
@@ -326,7 +327,8 @@ func (a *app) view(c *ui.Context) {
 				a.hoverX, a.hoverY = wx, wy
 				if a.frozen {
 					// The list changed under a still pointer (a pin, a
-					// delete, a move): the row it now rests on was not chosen.
+					// delete, a move, the keys scrolling it to the row they
+					// chose): the row it now rests on was not chosen.
 					a.lastHoverID = x.ID
 				}
 				// Entering a different row is a genuine pointer move. It selects

@@ -602,3 +602,42 @@ func TestARowsNumberIsWholeInALongList(t *testing.T) {
 		t.Errorf("the number 341 is given %.0f points", r.W)
 	}
 }
+
+// TestAStillPointerDoesNotRetakeTheChoice covers ⌘1 with the pointer resting on
+// the list: the list scrolls back to the first row, and the row that comes under
+// the still pointer is not chosen for it — only moving the pointer chooses.
+func TestAStillPointerDoesNotRetakeTheChoice(t *testing.T) {
+	a := testApp(t)
+	a.store.History = nil
+	for i := 0; i < 60; i++ {
+		a.store.History = append(a.store.History, Snippet{ID: fmt.Sprint("h", i),
+			Body: fmt.Sprintf("ROW%02d", i), Updated: time.Now().Add(-time.Duration(i) * time.Minute)})
+	}
+	a.refresh()
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	for i := 0; i < 40; i++ {
+		tt.Key(0, ui.KeyDown)
+		tt.Frame()
+	}
+	tt.Move(200, 250)
+	tt.Frame()
+	tt.Frame()
+	tt.Key(ui.Cmd, ui.Key1)
+	for i := 0; i < 3; i++ {
+		tt.Frame()
+	}
+	if a.selected != 0 {
+		t.Fatalf("⌘1 with a still pointer left row %d chosen", a.selected)
+	}
+	// The pointer moving again chooses what it is on: onto the second row.
+	r, ok := tt.Find("ROW01")
+	if !ok {
+		t.Fatal("the second row is not drawn")
+	}
+	tt.Move(r.X+r.W/2, r.Y+r.H/2)
+	tt.Frame()
+	if a.selected != 1 {
+		t.Errorf("moving the pointer onto the second row chose %d", a.selected)
+	}
+}
