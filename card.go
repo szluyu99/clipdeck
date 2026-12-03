@@ -40,16 +40,19 @@ func (a *app) hoverCard(c *ui.Context, said *labels, x Snippet, wants bool) {
 		a.hoverKey, a.hoverSince = x.ID, now
 		a.pendingRect = a.rowRect
 	}
-	if a.cardItem.ID != "" && x.ID != a.cardItem.ID {
-		// The pointer went to another row: what the card shows is not what
-		// the panel is pointing at any more, and the next preview waits for
-		// its own delay.
-		a.cardItem, a.cardHovered, a.cardRect = Snippet{}, false, ui.Rect{}
-	}
 	if wait := a.hoverDelay() - now.Sub(a.hoverSince); wait > 0 {
 		c.After(wait)
+		if a.cardItem.ID != "" && x.ID != a.cardItem.ID {
+			// The pointer is crossing another row, on its way to the card,
+			// perhaps: the card stays where it is, and the row has not taken
+			// the choice, until the pointer rests on it.
+			a.drawCard(c, said)
+		}
 		return
-	} else if !wants {
+	}
+	// Rested on: the row is the one pointed at, card or not.
+	a.selectID(x.ID)
+	if !wants {
 		a.cardItem, a.cardHovered = Snippet{}, false
 		return
 	} else if a.cardItem.ID != x.ID || a.cardAnchor != a.pendingRect {

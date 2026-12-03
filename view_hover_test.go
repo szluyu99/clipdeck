@@ -239,10 +239,10 @@ func TestCardKeepsTheChoiceOffIt(t *testing.T) {
 	}
 }
 
-// TestAnotherRowPutsTheCardAway covers the pointer going to another row: the
-// card shows what the panel no longer points at, so it goes at once, and the
-// next preview waits for its own delay.
-
+// TestAnotherRowPutsTheCardAway covers the pointer going to another row: it may
+// only be crossing it on the way to the card, so the card stays, and the row
+// does not take the choice; resting on the row as long as a preview waits puts
+// the card away, the row having nothing more to show, and chooses the row.
 func TestAnotherRowPutsTheCardAway(t *testing.T) {
 	a := testApp(t)
 	tt := ui.NewTester(a.view, panelWidth, 420)
@@ -255,7 +255,7 @@ func TestAnotherRowPutsTheCardAway(t *testing.T) {
 	if !cardShown(a) {
 		t.Fatalf("no card to put away: %q", tt.Texts())
 	}
-	// Onto another row, which has nothing more to show.
+	chosen := a.rows[a.selected].ID
 	r2, ok := tt.Find("第二条")
 	if !ok {
 		t.Fatalf("no second row: %q", tt.Texts())
@@ -264,11 +264,48 @@ func TestAnotherRowPutsTheCardAway(t *testing.T) {
 	// part of it the pointer can reach.
 	tt.Move(r2.X+40, r2.Y+r2.H/2)
 	tt.Frame()
-	if cardShown(a) {
-		t.Errorf("the card stayed while the choice moved to another row: %q", tt.Texts())
+	if !cardShown(a) {
+		t.Errorf("the card went as the pointer crossed another row")
 	}
-	if a.cardItem.ID != "" {
-		t.Errorf("the card still holds %q", a.cardItem.ID)
+	if a.rows[a.selected].ID != chosen {
+		t.Errorf("a row the pointer crossed took the choice")
+	}
+	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
+	tt.Frame()
+	if cardShown(a) || a.cardItem.ID != "" {
+		t.Errorf("the card stayed while the pointer rested on a row with nothing more to show: %q", a.cardItem.ID)
+	}
+	if a.rows[a.selected].ID == chosen {
+		t.Error("resting on the row did not choose it")
+	}
+}
+
+// TestTheCardSurvivesTheWayToIt covers the path from a row to its card, across
+// the rows between: the card stays, and the pointer reaches it.
+func TestTheCardSurvivesTheWayToIt(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	r, _ := tt.Find(shapeOf(Snippet{Body: longBody}).text)
+	tt.Move(r.X+r.W/2, r.Y+r.H/2)
+	tt.Frame()
+	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
+	tt.Advance(300 * time.Millisecond)
+	tt.Frame()
+	if !cardShown(a) {
+		t.Fatal("no card")
+	}
+	want := a.cardItem.ID
+	// Across the second row, briefly, then onto the card.
+	r2, _ := tt.Find("第二条")
+	tt.Move(r2.X+40, r2.Y+r2.H/2)
+	tt.Frame()
+	tt.Advance(60 * time.Millisecond)
+	tt.Frame()
+	tt.Move(a.cardRect.X+a.cardRect.W/2, a.cardRect.Y+a.cardRect.H/2)
+	tt.Frame()
+	tt.Frame()
+	if !cardShown(a) || a.cardItem.ID != want || !a.cardHovered {
+		t.Errorf("the card did not survive the way to it: shown %v item %q on it %v", cardShown(a), a.cardItem.ID, a.cardHovered)
 	}
 }
 

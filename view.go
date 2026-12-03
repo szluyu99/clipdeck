@@ -336,10 +336,15 @@ func (a *app) view(c *ui.Context) {
 				}
 				// Entering a different row is a genuine pointer move. It selects
 				// the row again after keyboard navigation and re-enables preview.
+				// While a card is up the pointer may only be passing on its way
+				// to it: the row it crosses takes the choice, and the card, once
+				// the pointer rests on it (hoverCard), not as it goes by.
 				if x.ID != a.lastHoverID {
 					a.lastHoverID = x.ID
 					a.kbdMoved = false
-					a.selected = i
+					if a.cardItem.ID == "" {
+						a.selected = i
+					}
 				}
 				if !a.kbdMoved {
 					hovered, hoveredOK, a.hovering = x, true, true
