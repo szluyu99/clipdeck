@@ -392,3 +392,44 @@ func TestSnippetsShowTheirAge(t *testing.T) {
 // TestPanelKeysWaitForAWindowToClose covers the keys of a window that just
 // closed: the Escape that closed the settings is not the panel's, which would
 // otherwise close behind it.
+
+// TestCmdNWritesASnippet covers a snippet written rather than kept from a copy:
+// ⌘N opens the editor on the snippets, saving with text keeps it at the end and
+// chooses it, and an empty one, or a cancel, keeps nothing.
+func TestCmdNWritesASnippet(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	before := len(a.store.Snippets)
+	tt.Key(ui.Cmd, ui.KeyN)
+	tt.Frame()
+	if a.tab != tabSnippets || a.editing.ID != newSnippetID {
+		t.Fatalf("⌘N: tab %d editing %q", a.tab, a.editing.ID)
+	}
+	if !tt.HasText(locales.NewSnippet()) {
+		t.Errorf("the editor does not say it is new: %q", tt.Texts())
+	}
+	a.editBody = "  kubectl get pods -A\n"
+	a.saveEditor()
+	if len(a.store.Snippets) != before+1 {
+		t.Fatalf("%d snippets after saving, want %d", len(a.store.Snippets), before+1)
+	}
+	got := a.store.Snippets[len(a.store.Snippets)-1]
+	if got.Body != "  kubectl get pods -A" || got.Title != "kubectl get pods -A" {
+		t.Errorf("kept %q titled %q", got.Body, got.Title)
+	}
+	if a.rows[a.selected].ID != got.ID {
+		t.Error("the new snippet is not chosen")
+	}
+
+	// Empty, or cancelled: nothing.
+	a.newSnippet()
+	a.editBody = "   "
+	a.saveEditor()
+	a.newSnippet()
+	a.editBody = "something"
+	a.closeEditor()
+	if len(a.store.Snippets) != before+1 {
+		t.Errorf("an empty or cancelled snippet was kept: %d", len(a.store.Snippets))
+	}
+}

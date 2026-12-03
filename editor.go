@@ -30,6 +30,19 @@ func (a *app) openEditor(x Snippet) {
 	a.invalidate()
 }
 
+// newSnippetID marks the editor as writing a snippet that is not yet kept: it
+// is kept when saved with text, and is nothing when cancelled.
+const newSnippetID = "new"
+
+// newSnippet opens the editor on a snippet of its own, empty, to be written
+// rather than kept from a copy: a command typed once and kept for good.
+func (a *app) newSnippet() {
+	if a.tab != tabSnippets {
+		a.switchTab(tabSnippets)
+	}
+	a.openEditor(Snippet{ID: newSnippetID})
+}
+
 // closeEditor puts the panel back to its rows, the snippet as it was.
 func (a *app) closeEditor() {
 	a.editing = Snippet{}
@@ -43,6 +56,10 @@ func (a *app) closeEditor() {
 func (a *app) saveEditor() {
 	id := a.editing.ID
 	title := strings.TrimSpace(a.editTitle)
+	if id == newSnippetID {
+		a.saveNewSnippet(title)
+		return
+	}
 	for i := range a.store.Snippets {
 		x := &a.store.Snippets[i]
 		if x.ID != id {
@@ -104,7 +121,11 @@ func (a *app) editorView(c *ui.Context) {
 	t := c.Theme()
 	ui.Column(c).Fill().Gap(8).Children(func() {
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, locales.EditSnippet()).FontSize(15).Bold()
+			heading := locales.EditSnippet()
+			if a.editing.ID == newSnippetID {
+				heading = locales.NewSnippet()
+			}
+			ui.Text(c, heading).FontSize(15).Bold()
 			ui.Spacer(c).Grow(1)
 			if ui.Button(c, locales.Cancel()).MinWidth(64).Shrink(0).Clicked() {
 				a.closeEditor()
@@ -128,4 +149,26 @@ func (a *app) editorView(c *ui.Context) {
 		}
 		ui.Text(c, locales.EditHint()).FontSize(11).TextColor(t.TextMuted)
 	})
+}
+
+// saveNewSnippet keeps what the editor holds as a new snippet, at the end of
+// the snippets, unless there is no text, which keeps nothing.
+func (a *app) saveNewSnippet(title string) {
+	body := trimCopy(a.editBody)
+	if strings.TrimSpace(body) == "" {
+		a.closeEditor()
+		return
+	}
+	if title == "" {
+		title = snippetTitleOf(body)
+	}
+	now := time.Now()
+	id := "snip-" + now.Format("20060102150405.000000000")
+	a.store.Snippets = append(a.store.Snippets, Snippet{ID: id, Title: title, Body: body, Updated: now})
+	a.save()
+	a.refresh()
+	a.closeEditor()
+	a.selectID(id)
+	a.ensureVisible = true
+	a.toast(locales.Created())
 }

@@ -272,13 +272,13 @@ func (msgs Messages) HintHistoryKeys() string {
 	return Catalog.Format(msgs.locale, "hintHistoryKeys", nil)
 }
 
-// HintSnippetKeys says " · ⌘E 编辑 · ⌘[ ⌘] 排序 · ⌘D 删除"
+// HintSnippetKeys says " · ⌘N 新建 · ⌘E 编辑 · ⌘[ ⌘] 排序 · ⌘D 删除"
 // in the language the app shows.
 //
 // The rest of the footer, on the snippets.
 func HintSnippetKeys() string { return In(i18n.Locale()).HintSnippetKeys() }
 
-// HintSnippetKeys says " · ⌘E 编辑 · ⌘[ ⌘] 排序 · ⌘D 删除"
+// HintSnippetKeys says " · ⌘N 新建 · ⌘E 编辑 · ⌘[ ⌘] 排序 · ⌘D 删除"
 // in the language of msgs.
 //
 // The rest of the footer, on the snippets.
@@ -300,13 +300,13 @@ func (msgs Messages) EmptyMatch() string {
 	return Catalog.Format(msgs.locale, "emptyMatch", nil)
 }
 
-// EmptySnippets says "还没有片段，在历史中按 ⌘S 收藏"
+// EmptySnippets says "还没有片段，按 ⌘N 新建，或在历史中按 ⌘S 收藏"
 // in the language the app shows.
 //
 // The snippets, empty.
 func EmptySnippets() string { return In(i18n.Locale()).EmptySnippets() }
 
-// EmptySnippets says "还没有片段，在历史中按 ⌘S 收藏"
+// EmptySnippets says "还没有片段，按 ⌘N 新建，或在历史中按 ⌘S 收藏"
 // in the language of msgs.
 //
 // The snippets, empty.
@@ -2390,4 +2390,32 @@ func Unpinned() string { return In(i18n.Locale()).Unpinned() }
 // A toast at the panel's foot after an action.
 func (msgs Messages) Unpinned() string {
 	return Catalog.Format(msgs.locale, "unpinned", nil)
+}
+
+// NewSnippet says "新建片段"
+// in the language the app shows.
+//
+// The editor's heading for a snippet being written.
+func NewSnippet() string { return In(i18n.Locale()).NewSnippet() }
+
+// NewSnippet says "新建片段"
+// in the language of msgs.
+//
+// The editor's heading for a snippet being written.
+func (msgs Messages) NewSnippet() string {
+	return Catalog.Format(msgs.locale, "newSnippet", nil)
+}
+
+// Created says "已新建片段"
+// in the language the app shows.
+//
+// A toast after a new snippet is kept.
+func Created() string { return In(i18n.Locale()).Created() }
+
+// Created says "已新建片段"
+// in the language of msgs.
+//
+// A toast after a new snippet is kept.
+func (msgs Messages) Created() string {
+	return Catalog.Format(msgs.locale, "created", nil)
 }

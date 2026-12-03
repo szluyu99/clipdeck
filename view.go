@@ -61,6 +61,10 @@ func (a *app) view(c *ui.Context) {
 		x := a.rows[a.selected]
 		a.later(func() { a.openEditor(x) })
 	}
+	// ⌘N writes a new snippet, in the panel's editor.
+	if keys && !editing && c.Shortcut(ui.Cmd, ui.KeyN) {
+		a.later(a.newSnippet)
+	}
 	// ⌘E edits the chosen snippet's title and text, in the panel itself.
 	if keys && a.tab == tabSnippets && c.Shortcut(ui.Cmd, ui.KeyE) && a.selected >= 0 && a.selected < len(a.rows) {
 		x := a.rows[a.selected]

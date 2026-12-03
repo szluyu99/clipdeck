@@ -17,9 +17,9 @@
   "hintPaste": "⏎ Paste · ⌘⏎ Copy only",
   "hintCopy": "⏎ Copy · ⌘⏎ Copy and paste",
   "hintHistoryKeys": " · ⌘S Keep · ⌘P Pin · ⌘O Open link · ⌘D Delete",
-  "hintSnippetKeys": " · ⌘E Edit · ⌘[ ⌘] Reorder · ⌘D Delete",
+  "hintSnippetKeys": " · ⌘N New · ⌘E Edit · ⌘[ ⌘] Reorder · ⌘D Delete",
   "emptyMatch": "Nothing matches",
-  "emptySnippets": "No snippets yet. Press ⌘S on a copy to keep it",
+  "emptySnippets": "No snippets yet. Press ⌘N, or ⌘S on a copy",
   "emptyHistory": "What you copy shows up here",
   "agoNow": "just now",
   "agoMinutes": "{n, plural, one {# minute ago} other {# minutes ago}}",
@@ -167,5 +167,7 @@
   "kept": "Kept as a snippet",
   "keptAlready": "Already a snippet",
   "pinnedNow": "Pinned",
-  "unpinned": "Unpinned"
+  "unpinned": "Unpinned",
+  "newSnippet": "New snippet",
+  "created": "Snippet added"
 }

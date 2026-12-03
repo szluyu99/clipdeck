@@ -86,7 +86,7 @@
   "@hintHistoryKeys": {
     "description": "The rest of the footer, on the history."
   },
-  "hintSnippetKeys": " · ⌘E 编辑 · ⌘[ ⌘] 排序 · ⌘D 删除",
+  "hintSnippetKeys": " · ⌘N 新建 · ⌘E 编辑 · ⌘[ ⌘] 排序 · ⌘D 删除",
   "@hintSnippetKeys": {
     "description": "The rest of the footer, on the snippets."
   },
@@ -94,7 +94,7 @@
   "@emptyMatch": {
     "description": "The list, with a search that matches nothing."
   },
-  "emptySnippets": "还没有片段，在历史中按 ⌘S 收藏",
+  "emptySnippets": "还没有片段，按 ⌘N 新建，或在历史中按 ⌘S 收藏",
   "@emptySnippets": {
     "description": "The snippets, empty."
   },
@@ -846,5 +846,13 @@
   "unpinned": "已取消置顶",
   "@unpinned": {
     "description": "A toast at the panel's foot after an action."
+  },
+  "newSnippet": "新建片段",
+  "@newSnippet": {
+    "description": "The editor's heading for a snippet being written."
+  },
+  "created": "已新建片段",
+  "@created": {
+    "description": "A toast after a new snippet is kept."
   }
 }
