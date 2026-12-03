@@ -54,7 +54,6 @@ type app struct {
 	thumbs        map[string]*ui.Bitmap // the small copies of pictures, by name
 	pictures      map[string]*ui.Bitmap // the whole ones, by name
 	sourceIcons   map[string]*ui.Bitmap // the applications' icons, by bundle id
-	wasChosen     int                   // the row chosen when the last frame was built
 	chosenLast    int                   // the choice this frame leaves for the next
 	hovering      bool                  // the pointer is on a row in this frame
 	hoverKey      string                // the row the pointer rests on
@@ -72,6 +71,7 @@ type app struct {
 	frozen        bool     // the rows moved under a still pointer: it chooses nothing until it moves
 	pending       []func() // row actions, run once the list is built
 	opened        bool     // the panel has taken its first frame
+	opens         int      // how many times the panel was called up, keying the frame that comes in
 	wantFocus     bool     // ⌘F asked for the search field
 	confirmClear  bool     // the clear button asks once before it clears
 	editing       Snippet  // the snippet the panel is editing
@@ -97,8 +97,12 @@ type app struct {
 	chosen            string   // the tag the user chose
 
 	// Said to the user.
-	copied   string // what the last copy wrote, for the tests
-	copiedAt time.Time
+	copied     string // what the last copy wrote, for the tests
+	copiedAt   time.Time
+	tabDir     int       // which way the list came in: -1 left, 1 right, 0 not at all
+	flashID    string    // the row that says it was copied, while the mark is due
+	flashAt    time.Time // the frame that first showed it, by the frame's clock
+	flashFresh bool      // the mark was made since the last frame
 
 	// What the tests put in place of the system; nil is the system.
 	write        func(string) error // puts text on the clipboard

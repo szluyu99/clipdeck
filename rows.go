@@ -121,6 +121,15 @@ func (a *app) rowAge(i int) string {
 
 // switchTab shows the other list, its first row chosen.
 func (a *app) switchTab(tab int) {
+	if tab != a.tab {
+		// The list comes in from the side the tab lies on, so that turning
+		// to the snippets reads as going right and turning back as going
+		// left, as the tabs are drawn.
+		a.tabDir = 1
+		if tab == tabHistory {
+			a.tabDir = -1
+		}
+	}
 	a.tab = tab
 	a.selected = 0
 	a.ensureVisible = true

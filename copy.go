@@ -51,6 +51,11 @@ func (a *app) copyWith(paste bool) {
 	} else {
 		a.copied = text
 		a.copiedAt = time.Now()
+		// The row says so, for the panel that stays open to answer the press:
+		// the copy that puts the panel away, or pastes, is answered already.
+		if !paste && (a.store.KeepOpen || a.pinned) {
+			a.flashID, a.flashFresh = x.ID, true
+		}
 		a.afterCopy(paste)
 	}
 	if a.ctx != nil {
@@ -81,7 +86,9 @@ func (a *app) afterCopy(paste bool) {
 		return
 	}
 	if a.store.KeepOpen || a.pinned {
-		a.say(locales.Copied())
+		// The row says it was copied, where the press was: a toast at the
+		// panel's foot is read by looking away from the row the eye is on,
+		// and says the same thing every time it copies.
 		return
 	}
 	a.hide()

@@ -328,8 +328,16 @@ func TestPinKeepsThePanel(t *testing.T) {
 	a.toasts = nil
 	a.selected = 1
 	a.copy()
-	if a.copied != "第二条" || a.toasted() != "已复制\n" {
-		t.Errorf("copying while pinned: copied %q, said %q", a.copied, a.toasted())
+	// The row itself says it was copied: the press was on it, and the eye is
+	// there, where a toast at the panel's foot would have it look away.
+	if a.copied != "第二条" {
+		t.Errorf("copying while pinned copied %q", a.copied)
+	}
+	if a.flashID != a.rows[1].ID {
+		t.Errorf("the row copied is %q, the one that says so %q", a.rows[1].ID, a.flashID)
+	}
+	if said := a.toasted(); said != "" {
+		t.Errorf("copying while pinned said %q at the foot as well", said)
 	}
 }
 

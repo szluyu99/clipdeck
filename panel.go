@@ -176,6 +176,7 @@ func (a *app) show() {
 	a.opening()
 	a.resizePanel()
 	a.opened = false // the search field takes the keys again
+	a.opens++        // a new frame, which comes in
 	w, h := a.panelSize()
 	a.setPanelSize(w, h)
 	p := mygo.Screen.CursorScreenPoint()

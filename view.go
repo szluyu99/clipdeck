@@ -9,6 +9,7 @@ import (
 )
 
 func (a *app) view(c *ui.Context) {
+	a.tickFlash(c.Now())
 	a.ctx = c
 	defer a.showToasts(c)
 	a.applyTheme(c)
@@ -16,7 +17,6 @@ func (a *app) view(c *ui.Context) {
 	// The row chosen when the last frame was built, whose colour is on its way
 	// out: the keys below move the choice for this one, which the end of the
 	// frame keeps for the next.
-	a.wasChosen = a.chosenLast
 	// Read once a frame: the numbers show while ⌘ is held.
 	a.modifiers = c.Modifiers()
 	t := c.Theme()
@@ -122,10 +122,27 @@ func (a *app) view(c *ui.Context) {
 		return
 	}
 	var f ui.Element
+	// The panel comes in rather than appearing: a window that pops into being
+	// whole reads as a flash, and the panel is called up many times a day.
+	// Its first frame is clear and a fiftieth smaller, and 120 ms of curve
+	// brings it in: short enough that the search field is typed into before
+	// it lands, which is what it is for. Keyed by the time it opened, so that
+	// the element is a new one each time it is called up and comes in again,
+	// while a resize of the same open panel moves nothing.
+	//
+	// Colors is set alone, and that is what keeps a resize still: with
+	// nothing set a Transition animates the element's place and size too,
+	// and the panel would trail the window it is dragged by.
+	enter := ui.ElementTransition{
+		Duration: 120 * time.Millisecond,
+		Ease:     ui.EaseOut,
+		Colors:   true,
+		Enter:    &ui.Motion{Opacity: 0, Scale: 0.98},
+	}
 	// The whole panel moves it, wherever nothing else takes the press:
 	// its margins, the header and the bottom bar, between their controls.
 	// A double click there does nothing, the panel having one size.
-	panel := ui.Column(c).Fill().Padding(14).Gap(8).DragWindow()
+	panel := ui.Column(c).Key(a.opens).Fill().Padding(14).Gap(8).DragWindow().Transition(enter)
 	panel.WindowDoubleClicked()
 	panel.Children(func() {
 		ui.Row(c).Gap(10).Children(func() {
@@ -203,6 +220,12 @@ func (a *app) view(c *ui.Context) {
 		if a.tab == tabSnippets && a.query == "" {
 			a.list.Reorder = func(rows []int, to int) { a.later(func() { a.reorder(rows, to) }) }
 		}
+		// The rows glide to their places as they come, go or move around
+		// them: a copy deleted, put back, pinned or taken again shifts the
+		// rest, and a jump with no way between leaves the eye to find what
+		// changed. A curve rather than a spring, and short: the rows are on
+		// their way to work, not settling after a drag.
+		a.list.MoveAnimation = &rowGlide
 		var hoveredWants bool
 		// The chosen row is scrolled to by the list, which knows where every
 		// row is: a row scrolled out of view is not built, so it cannot ask to
@@ -211,6 +234,11 @@ func (a *app) view(c *ui.Context) {
 		if a.ensureVisible && a.selected >= 0 && a.selected < len(a.rows) {
 			a.list.ScrollIntoView(a.selected)
 		}
+		// Which way the list came in, read once: the tab having changed is
+		// what the slide is for, and the frames after it are the list at rest.
+		dir := a.tabDir
+		a.tabDir = 0
+		c.Key(tabKey(a.tab))
 		list := ui.List(c, &a.list, len(a.rows), func(i int) {
 			x := a.rows[i]
 			a.rowCut = false
@@ -223,20 +251,16 @@ func (a *app) view(c *ui.Context) {
 			// many lines it draws (rowPadY, on the text's column): without it
 			// a row of three lines touched its edges while a row of one
 			// floated in the middle of its height.
-			row := ui.Row(c).Key(x.ID).MinHeight(rowHeight-4).Padding(0, 12, 0, 8).Gap(8).AlignItems(ui.Center).Radius(6).Background(func() ui.Color {
-				if chosen {
-					return t.Accent.Alpha(.14)
-				}
-				return ui.Color{}
-			}())
-			// Only the rows whose background changes animate it: the chosen one,
-			// and the one that just stopped being chosen, whose colour is on its
-			// way out. A transition on every row costs the frame far more than
-			// the colour is worth.
-			if chosen || i == a.wasChosen {
-				row = row.Transition(ui.ElementTransition{Colors: true, Duration: 120 * time.Millisecond})
-			}
+			row := ui.Row(c).Key(x.ID).MinHeight(rowHeight-4).Padding(0, 12, 0, 8).Gap(8).AlignItems(ui.Center).Radius(6)
 			row.Children(func() {
+				if chosen {
+					// The chosen row's colour, as one element that goes from
+					// row to row rather than a colour on each: pressed three
+					// times, the keys leave two rows fading in and out with a
+					// third lit between them, where the eye wants one mark
+					// that arrives.
+					chosenHighlight(c, t)
+				}
 				// The number ⌘ and it choose the row by.
 				a.rowNumber(c, i, t)
 				// The room above and below is the text's, not the row's: the
@@ -300,6 +324,13 @@ func (a *app) view(c *ui.Context) {
 					})
 				})
 				ui.Row(c).Gap(2).Width(actionsWidth).Shrink(0).Justify(ui.End).AlignItems(ui.Center).Children(func() {
+					// A row that was copied says so where its actions are, in
+					// place of them: the press that copied it is the last
+					// thing done to it.
+					if x.ID == a.flashID {
+						a.flashMark(c, x.ID, t)
+						return
+					}
 					if a.tab == tabHistory {
 						if x.Pinned && !chosen {
 							ui.Icon(c, pinIcon).Size(13, 13).TextColor(t.Accent).Label(said.pinned)
@@ -390,7 +421,8 @@ func (a *app) view(c *ui.Context) {
 		}).ItemKey(func(i int) any { return a.rows[i].ID }).Fill().
 			// A hairline between two rows, in the room the list keeps between
 			// them: it takes no height of its own, so the panel's stays.
-			Dividers(1, t.Text.Alpha(.08))
+			Dividers(1, t.Text.Alpha(.08)).
+			Transition(tabSlide(dir))
 		a.ensureVisible = false
 		a.chosenLast = a.selected
 		_ = list

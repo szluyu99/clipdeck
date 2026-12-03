@@ -497,8 +497,8 @@ func TestTheChoiceAnimatesItsColour(t *testing.T) {
 	a := testApp(t)
 	tt := ui.NewTester(a.view, panelWidth, 420)
 	tt.Frame()
-	// The frames of a key press: the row the choice leaves, then the one it
-	// reaches, each animated as its background changes.
+	// The frames of a key press: the mark leaves the row the choice was on and
+	// goes to the one it reached, which view_highlight_test.go follows.
 	tt.Key(0, ui.KeyDown)
 	tt.Frame()
 	if a.selected != 1 {
@@ -506,13 +506,6 @@ func TestTheChoiceAnimatesItsColour(t *testing.T) {
 	}
 	if a.chosenLast != 1 {
 		t.Errorf("the choice the frame keeps is %d, want 1", a.chosenLast)
-	}
-	// A frame the keys did not touch animates the chosen row alone: no row is
-	// on its way out.
-	tt.Advance(300 * time.Millisecond)
-	tt.Frame()
-	if a.wasChosen != a.selected {
-		t.Errorf("the row on its way out is %d, the choice %d", a.wasChosen, a.selected)
 	}
 }
 
