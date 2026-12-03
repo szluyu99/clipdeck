@@ -184,6 +184,13 @@ func (a *app) view(c *ui.Context) {
 			a.list.Reorder = func(rows []int, to int) { a.later(func() { a.reorder(rows, to) }) }
 		}
 		var hoveredWants bool
+		// The chosen row is scrolled to by the list, which knows where every
+		// row is: a row scrolled out of view is not built, so it cannot ask to
+		// be shown itself — ⌘1 from the fiftieth row chose the first and left
+		// the list where it was.
+		if a.ensureVisible && a.selected >= 0 && a.selected < len(a.rows) {
+			a.list.ScrollIntoView(a.selected)
+		}
 		list := ui.List(c, &a.list, len(a.rows), func(i int) {
 			x := a.rows[i]
 			a.rowCut = false
@@ -294,9 +301,6 @@ func (a *app) view(c *ui.Context) {
 						a.later(func() { a.selectID(id); a.copy() })
 					}
 				}
-			}
-			if a.ensureVisible && i == a.selected {
-				row.ScrollIntoView()
 			}
 			// The card covers rows of its own, on their right: the pointer on
 			// it is not on the row under it, which must not take the choice.

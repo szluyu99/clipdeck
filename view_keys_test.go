@@ -545,3 +545,33 @@ func TestAMultilineRowIsTaller(t *testing.T) {
 		t.Errorf("the row draws the whole copy rather than its two lines")
 	}
 }
+
+// TestCmdNumberScrollsToTheRowItChooses covers ⌘1 from far down the list: the
+// first row is chosen and the list scrolls back to show it, though it was out of
+// view and not built when the key came.
+func TestCmdNumberScrollsToTheRowItChooses(t *testing.T) {
+	a := testApp(t)
+	a.store.History = nil
+	for i := 0; i < 60; i++ {
+		a.store.History = append(a.store.History, Snippet{ID: fmt.Sprint("h", i),
+			Body: fmt.Sprintf("ROW%02d", i), Updated: time.Now().Add(-time.Duration(i) * time.Minute)})
+	}
+	a.refresh()
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	for i := 0; i < 50; i++ {
+		tt.Key(0, ui.KeyDown)
+		tt.Frame()
+	}
+	if first, _ := a.list.Visible(); first == 0 {
+		t.Fatal("the list did not scroll down with the choice")
+	}
+	tt.Key(ui.Cmd, ui.Key1)
+	tt.Frame()
+	if a.selected != 0 {
+		t.Fatalf("⌘1 chose row %d", a.selected)
+	}
+	if first, _ := a.list.Visible(); first != 0 || !tt.HasText("ROW00") {
+		t.Errorf("⌘1 chose the first row and the list starts at %d", first)
+	}
+}
