@@ -46,9 +46,16 @@ func (a *app) hoverCard(c *ui.Context, said *labels, x Snippet, wants bool) {
 		a.cardItem, a.cardHovered, a.cardRect = Snippet{}, false, ui.Rect{}
 		a.selectID(x.ID)
 	}
+	if a.cardItem.ID != "" && x.ID == a.cardItem.ID {
+		// Back on the row the card shows, from the card or the way to it: the
+		// card is still its own, with nothing to wait for. Waiting again, as
+		// for a row newly rested on, left the card away until it came back.
+		a.drawCard(c, said)
+		return
+	}
 	if wait := a.hoverDelay() - now.Sub(a.hoverSince); wait > 0 {
 		c.After(wait)
-		if a.cardItem.ID != "" && x.ID != a.cardItem.ID {
+		if a.cardItem.ID != "" {
 			// The pointer is crossing another row on the way to the card: the
 			// card stays where it is, and the row has not taken the choice,
 			// until the pointer rests on it.
@@ -85,7 +92,9 @@ func (a *app) drawCard(c *ui.Context, said *labels) {
 	x, r := a.cardItem, a.cardAnchor
 	t := c.Theme()
 	w, h := c.Size()
-	const cardW, gap, margin = float32(340), float32(2), float32(8)
+	// No gap between the card and its row: the pointer going from one to the
+	// other is never on neither.
+	const cardW, gap, margin = float32(340), float32(0), float32(8)
 	left := w - cardW - margin
 	above, below := r.Y-gap-margin, h-(r.Y+r.H)-gap-margin
 	fromBottom := above >= below
@@ -173,18 +182,22 @@ func (a *app) inCorridor(x, y float32) bool {
 		return x >= row.X && x <= row.X+row.W
 	}
 	cl, cr := card.X-corridorSlack, card.X+card.W+corridorSlack
-	if y >= card.Y && y <= card.Y+card.H {
-		return x >= cl && x <= cr
-	}
-	// Between the card's near edge and the row's.
-	near, far := card.Y+card.H, row.Y
+	// The card's far edge, and the row's edge facing the card: the way's sides
+	// slant from the card's at the one to the row's at the other. A card that
+	// sits on its row starts the slant beside it; one apart from its row has
+	// the card's width beside it and slants across the rows between.
+	far, near := card.Y, row.Y
 	if card.Y > row.Y {
-		near, far = card.Y, row.Y+row.H
+		far, near = card.Y+card.H, row.Y+row.H
 	}
-	if (y-near)*(y-far) > 0 {
+	if (y-far)*(y-near) > 0 {
 		return false // past the two
 	}
-	f := (y - near) / (far - near)
+	f := (y - far) / (near - far)
+	// Beside the card, the hand leaving its side heads for the row: half the
+	// card's height, near the row, slants; the half far from it keeps to the
+	// card's width, so going round the card's side is still going elsewhere.
+	f = min(max((f-0.5)*2, 0), 1)
 	return x >= cl+f*(row.X-cl) && x <= cr+f*(row.X+row.W-cr)
 }
 

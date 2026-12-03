@@ -297,13 +297,11 @@ func TestTheCardSurvivesTheWayToIt(t *testing.T) {
 	if card.Y >= row.Y {
 		t.Fatalf("the card is not above its row: card %v row %v", card, row)
 	}
-	// Between the card's bottom and the long row's top: the row above the
-	// long one, under the card's width.
-	if card.Y+card.H >= row.Y {
-		t.Fatalf("no rows between the card and its row: card %v row %v", card, row)
-	}
-	x := card.X + card.W/2
-	tt.Move(x, (card.Y+card.H+row.Y)/2)
+	// The card sits on its row with no gap, and covers the rows above it on
+	// its width: the way to it crosses them only beside it. Up from the row
+	// a little left of the card's side, onto the row above.
+	x := card.X - corridorSlack/2
+	tt.Move(x, row.Y-6)
 	tt.Frame()
 	if a.hoverKey == "long" || a.hoverKey == "" {
 		t.Fatalf("the pointer is not on a row between: %q", a.hoverKey)
@@ -335,8 +333,9 @@ func TestACorridorRunsFromTheRowToTheCard(t *testing.T) {
 		{60, 320, true},   // on the row, on its text, away from the card's side
 		{190, 60, true},   // a little past the card's left
 		{120, 290, true},  // coming back to the row's text, the way widening to it
-		{120, 250, false}, // just under the card, round its side
-		{120, 60, false},  // round the card's side
+		{120, 250, true},  // between the card and its row, heading for the text
+		{120, 120, false}, // round the card's side, its upper half
+		{120, 60, false},  // round the card's side, near its far edge
 		{370, 360, false}, // past the row, away from the card
 		{370, 20, false},  // past the card's far edge
 	} {
@@ -405,8 +404,8 @@ func TestTheWayBackFromTheCard(t *testing.T) {
 	tt.Move(card.X+card.W/2, card.Y+card.H/2)
 	tt.Frame()
 	// Out through the card's left side, low down — onto the row beside the
-	// card — then to the row's text on the left.
-	from := [2]float32{card.X + 10, card.Y + card.H - 8}
+	// card, within the way's slack of its side — then to the row's text.
+	from := [2]float32{card.X - corridorSlack/2, card.Y + card.H - 8}
 	to := [2]float32{row.X + 50, row.Y + row.H/2}
 	crossed := false
 	for i := 1; i <= 8; i++ {
@@ -427,5 +426,38 @@ func TestTheWayBackFromTheCard(t *testing.T) {
 	}
 	if a.rows[a.selected].ID != "long" {
 		t.Errorf("the way back chose %q", a.rows[a.selected].ID)
+	}
+}
+
+// TestTheCardStaysBackOnItsRow covers the pointer coming straight back from the
+// card to the row it previews, across the row between: the card is drawn every
+// frame of the way, and on its row, without waiting for a preview's delay again.
+func TestTheCardStaysBackOnItsRow(t *testing.T) {
+	a := testApp(t)
+	now := time.Now()
+	a.store.History = []Snippet{
+		{ID: "s1", Body: "短一", Updated: now},
+		{ID: "s2", Body: "短二", Updated: now.Add(-1 * time.Minute)},
+		{ID: "s3", Body: "短三", Updated: now.Add(-2 * time.Minute)},
+		{ID: "s4", Body: "短四", Updated: now.Add(-3 * time.Minute)},
+		{ID: "long", Body: longBody, Updated: now.Add(-4 * time.Minute)},
+	}
+	a.refresh()
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	showCard(t, a, tt)
+	card, row := a.cardRect, a.cardAnchor
+	x := card.X + card.W/2
+	tail := "第三行 zeta eta theta 结尾标记XYZ"
+	for y := row.Y + row.H/2; y > card.Y+card.H/2; y -= 10 {
+		tt.Move(x, y)
+		tt.Frame()
+	}
+	for y := card.Y + card.H/2; y <= row.Y+row.H/2; y += 10 {
+		tt.Move(x, y)
+		tt.Frame()
+		if !tt.HasText(tail) {
+			t.Fatalf("the card is not drawn at y=%.0f on the way back, on %q", y, a.hoverKey)
+		}
 	}
 }
