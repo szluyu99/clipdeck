@@ -313,7 +313,13 @@ func moveRows(xs []Snippet, rows []int, to int) []Snippet {
 // run of whitespace in the query a single space. So a search for what is on
 // screen finds it, across a line break too, and a paste that left two spaces
 // where the row draws one still finds the row.
-func matching(xs []Snippet, q string) []Snippet {
+func matching(xs []Snippet, q string) []Snippet { return matchingWith(xs, q, nil) }
+
+// matchingWith is matching with the texts as a search compares them taken from
+// keys, which folds each copy's text once and keeps it for the keystrokes that
+// follow: folding the whole history again for every letter typed was most of
+// what a search cost.
+func matchingWith(xs []Snippet, q string, keys *searchKeys) []Snippet {
 	q = oneSpace(strings.ToLower(q))
 	out := make([]Snippet, 0, len(xs))
 	if q == "" {
@@ -321,12 +327,43 @@ func matching(xs []Snippet, q string) []Snippet {
 	}
 	for _, x := range xs {
 		if containsFold(x.Title, q) ||
-			containsFold(oneSpace(x.Body), q) ||
+			strings.Contains(keys.of(x.Body), q) ||
 			containsFold(oneSpace(imageLabel(x)), q) {
 			out = append(out, x)
 		}
 	}
 	return out
+}
+
+// searchKeys are the texts of the copies as a search compares them — on one
+// line, in lower case — by the text they were made from. A text not asked for
+// in a search goes at the next, so that copies deleted do not stay.
+type searchKeys struct {
+	keys, used map[string]string
+}
+
+// of is the text body as a search compares it.
+func (k *searchKeys) of(body string) string {
+	if k == nil {
+		return strings.ToLower(oneSpace(body))
+	}
+	key, ok := k.keys[body]
+	if !ok {
+		key = strings.ToLower(oneSpace(body))
+	}
+	if k.used == nil {
+		k.used = make(map[string]string, len(k.keys))
+	}
+	k.used[body] = key
+	return key
+}
+
+// done ends a search: the texts it asked for are the ones kept.
+func (k *searchKeys) done() {
+	if k == nil {
+		return
+	}
+	k.keys, k.used = k.used, nil
 }
 
 // oneSpace is s with every run of whitespace a single space, and none at
@@ -554,6 +591,17 @@ func (x Snippet) IsMultiline() bool {
 	return x.Image == "" && strings.Contains(trimCopy(x.Body), "\n")
 }
 
+// choiceOf is the index of v among the choices a setting offers, or fallback
+// for a value the settings do not offer, which reads as the default.
+func choiceOf[T comparable](choices []T, v T, fallback int) int {
+	for i, c := range choices {
+		if c == v {
+			return i
+		}
+	}
+	return fallback
+}
+
 // keepDaysChoices are the ages the settings offer, in days; 0 keeps them all.
 var keepDaysChoices = []int{7, 30, 90, 0}
 
@@ -566,13 +614,7 @@ func keepDaysLabels() []string {
 
 // keepDaysChoice is the index of the age chosen, for ui.Segmented.
 func (a *app) keepDaysChoice() int {
-	days := a.store.keepDays()
-	for i, c := range keepDaysChoices {
-		if c == days {
-			return i
-		}
-	}
-	return 3 // keep them all
+	return choiceOf(keepDaysChoices, a.store.keepDays(), 3) // keep them all
 }
 
 // setKeepDaysChoice takes the index a segmented control reports.
@@ -597,12 +639,11 @@ func maxTextLabels() []string {
 // maxTextChoice is the index of the limit chosen, for the settings' select: a
 // limit the settings do not offer reads as the default.
 func (a *app) maxTextChoice() int {
-	for i, c := range maxTextChoices {
-		if c == a.store.MaxText || (c == defaultMaxText && a.store.MaxText == 0) {
-			return i
-		}
+	n := a.store.MaxText
+	if n == 0 {
+		n = defaultMaxText
 	}
-	return 1
+	return choiceOf(maxTextChoices, n, 1)
 }
 
 // defaultPreviewChars is how much of a text the card shows unless the settings
@@ -632,11 +673,5 @@ func previewLabels() []string {
 // previewChoice is the index of the card's length, for the settings: a length
 // they do not offer reads as the default.
 func (a *app) previewChoice() int {
-	n := a.store.previewChars()
-	for i, c := range previewChoices {
-		if c == n {
-			return i
-		}
-	}
-	return 1
+	return choiceOf(previewChoices, a.store.previewChars(), 1)
 }

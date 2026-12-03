@@ -394,16 +394,6 @@
       }
     }
   },
-  "openFailed": "打开失败：{error}",
-  "@openFailed": {
-    "description": "The notice of a folder that could not be opened.",
-    "placeholders": {
-      "error": {
-        "type": "String",
-        "example": "denied"
-      }
-    }
-  },
   "hotkeyReady": "在任意应用中按下，打开或关闭面板",
   "@hotkeyReady": {
     "description": "The shortcut, working."
@@ -635,10 +625,6 @@
         "example": "2"
       }
     }
-  },
-  "menuBackup": "备份…",
-  "@menuBackup": {
-    "description": "The menu item that opens the settings at the backup rows."
   },
   "sectionBackup": "备份",
   "@sectionBackup": {

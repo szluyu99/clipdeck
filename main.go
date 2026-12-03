@@ -30,7 +30,6 @@ type app struct {
 	version   int     // counts the changes to the store, for refreshRows
 	rowsMade  rowsFor // what rows were made from
 	pinned    bool    // the panel stays when the pointer clicks elsewhere
-	keepOpen  bool    // copying leaves the panel open
 	bothKinds bool    // the list holds text and pictures both, so the filter says something
 	found     string  // how many rows the search found, when it found any
 
@@ -44,6 +43,7 @@ type app struct {
 	header        [2]string             // the tabs, as they are said
 	labels        labels                // the words of the panel, said once per language
 	rowShapes     []rowShape            // what each row draws, and what a search marks in it
+	searchKeys    searchKeys            // the copies' texts as a search compares them, kept between keystrokes
 	fromApp       Source                // the app the history is narrowed to; none when ID is empty
 	rowAges       []string              // how old each row is, as said
 	ages          ages                  // the rows' ages, worked out

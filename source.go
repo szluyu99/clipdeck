@@ -173,21 +173,12 @@ func (a *app) sourceTarget(c *ui.Context, x Snippet, said *labels, t *ui.Theme, 
 		}
 		// An icon that could not be read leaves the app's name, short enough
 		// for the corner: the point is to say where, not to say it fully.
-		ui.Text(c, firstRunes(x.Source.Name, 8)).FontSize(10).TextColor(t.TextMuted).SingleLine()
+		ui.Text(c, headRunes(x.Source.Name, 8)).FontSize(10).TextColor(t.TextMuted).SingleLine()
 	})
 	if box.Clicked() {
 		src := x.Source
 		a.later(func() { a.showFrom(src) })
 	}
-}
-
-// firstRunes is the first n runes of s.
-func firstRunes(s string, n int) string {
-	r := []rune(s)
-	if len(r) <= n {
-		return s
-	}
-	return string(r[:n])
 }
 
 // fromApp is the copies of xs that came from the app with bundle id.

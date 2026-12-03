@@ -30,8 +30,9 @@ func keepKind(x Snippet, kind int) bool {
 }
 
 // filterByKind keeps the items of the kind and matching the query.
-func filterByKind(xs []Snippet, q string, kind int) []Snippet {
-	out := matching(xs, q)
+func filterByKind(xs []Snippet, q string, kind int, keys *searchKeys) []Snippet {
+	out := matchingWith(xs, q, keys)
+	keys.done()
 	if kind == filterAll {
 		return out
 	}

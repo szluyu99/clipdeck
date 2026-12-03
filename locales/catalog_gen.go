@@ -1126,20 +1126,6 @@ func (msgs Messages) LoginFailed(error string) string {
 	return Catalog.Format(msgs.locale, "loginFailed", map[string]any{"error": error})
 }
 
-// OpenFailed says "打开失败：{error}"
-// in the language the app shows.
-//
-// The notice of a folder that could not be opened.
-func OpenFailed(error string) string { return In(i18n.Locale()).OpenFailed(error) }
-
-// OpenFailed says "打开失败：{error}"
-// in the language of msgs.
-//
-// The notice of a folder that could not be opened.
-func (msgs Messages) OpenFailed(error string) string {
-	return Catalog.Format(msgs.locale, "openFailed", map[string]any{"error": error})
-}
-
 // HotkeyReady says "在任意应用中按下，打开或关闭面板"
 // in the language the app shows.
 //
@@ -1712,20 +1698,6 @@ func ImportTooNew(version int) string { return In(i18n.Locale()).ImportTooNew(ve
 // Why an import was refused.
 func (msgs Messages) ImportTooNew(version int) string {
 	return Catalog.Format(msgs.locale, "importTooNew", map[string]any{"version": version})
-}
-
-// MenuBackup says "备份…"
-// in the language the app shows.
-//
-// The menu item that opens the settings at the backup rows.
-func MenuBackup() string { return In(i18n.Locale()).MenuBackup() }
-
-// MenuBackup says "备份…"
-// in the language of msgs.
-//
-// The menu item that opens the settings at the backup rows.
-func (msgs Messages) MenuBackup() string {
-	return Catalog.Format(msgs.locale, "menuBackup", nil)
 }
 
 // SectionBackup says "备份"

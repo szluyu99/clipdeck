@@ -39,7 +39,7 @@ func TestAddHistoryDeduplicates(t *testing.T) {
 
 func TestFilterAndRoundtrip(t *testing.T) {
 	s := Store{Snippets: seed()}
-	got := filterByKind(s.Snippets, "ssh", filterAll)
+	got := filterByKind(s.Snippets, "ssh", filterAll, nil)
 	if len(got) != 1 || got[0].ID != "ssh-prod" {
 		t.Fatal(got)
 	}
@@ -272,5 +272,34 @@ func TestACopyAgainTakesItsNewSource(t *testing.T) {
 	}
 	if len(s.History) != 2 {
 		t.Errorf("%d copies of two texts", len(s.History))
+	}
+}
+
+// TestSearchKeysMatchAsTheTextDoes covers the folded texts a search keeps
+// between keystrokes: a search with them finds what one without them finds,
+// over and over as the query grows and the copies change, and a copy deleted
+// goes from them at the next search.
+func TestSearchKeysMatchAsTheTextDoes(t *testing.T) {
+	xs := []Snippet{
+		{ID: "a", Body: "Git PUSH origin\n  main"},
+		{ID: "b", Body: "kubectl get   pods\n-A"},
+		{ID: "c", Body: "校准器 运行时：取什么数"},
+		{ID: "d", Body: "İstanbul ǅemal ẞtraße"},
+		{ID: "e", Title: "Docker", Body: "docker login"},
+	}
+	var keys searchKeys
+	for _, q := range []string{"g", "gi", "git push", "push origin main", "get pods -a", "校准", "运行时：", "istanbul", "straße", "docker", "x"} {
+		want := ids(matching(xs, q))
+		got := ids(matchingWith(xs, q, &keys))
+		keys.done()
+		if strings.Join(want, ",") != strings.Join(got, ",") {
+			t.Errorf("%q: found %v with the keys, %v without", q, got, want)
+		}
+	}
+	xs = xs[:2]
+	matchingWith(xs, "z", &keys)
+	keys.done()
+	if len(keys.keys) != 2 {
+		t.Errorf("%d texts kept for two copies", len(keys.keys))
 	}
 }

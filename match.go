@@ -36,7 +36,7 @@ func shapeFor(x Snippet, q string, title bool) rowShape {
 	if q == "" || x.Image != "" {
 		return shape
 	}
-	if !containsFold(oneLine(shape.text), q) {
+	if !containsFold(oneSpace(shape.text), q) {
 		if line, next, ok := matchedLine(x.Body, q); ok {
 			// One ellipsis says the row starts past where the copy does, the
 			// lines above the match or the start of its own.
@@ -60,7 +60,7 @@ func matchedLine(body, q string) (line, next string, ok bool) {
 	rest := trimCopy(body)
 	for rest != "" {
 		l, after, _ := strings.Cut(rest, "\n")
-		if containsFold(oneLine(l), q) {
+		if containsFold(oneSpace(l), q) {
 			n, _, _ := strings.Cut(after, "\n")
 			return l, n, true
 		}

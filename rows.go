@@ -43,7 +43,7 @@ func (a *app) refresh() {
 	if !a.bothKinds {
 		a.kind = filterAll
 	}
-	kept := filterByKind(list, a.query, a.kind)
+	kept := filterByKind(list, a.query, a.kind, &a.searchKeys)
 	// The history may be narrowed to the copies of one app, which the snippets
 	// are not: a snippet is kept for what it says, not where it was copied.
 	if a.tab == tabHistory && a.fromApp.ID != "" {
@@ -360,7 +360,7 @@ func (a *app) lineCount(n int) string {
 // rowLine is the start of a text folded onto one line, as a row shows it:
 // a row shows one line, and laying out a whole long copy, a log of
 // megabytes, to show its start would take the frame.
-func rowLine(s string) string { return oneLine(head(s, 400)) }
+func rowLine(s string) string { return oneSpace(head(s, 400)) }
 
 // previewText is the first n characters of a text, as the card shows it, and
 // whether it is cut.
@@ -394,9 +394,6 @@ func head(s string, n int) string {
 	}
 	return s[:n]
 }
-
-// oneLine folds a text onto one line for a row.
-func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
 
 // numberWidth is the width a row's number takes at 11 points: about six points
 // a digit, and a little more than a short number needs so that the rows keep
@@ -432,7 +429,7 @@ func (a *app) rowShape(i int) rowShape { return a.rowShapes[i] }
 // ask of a copy without an app.
 func shapeOf(x Snippet) rowShape {
 	if !x.IsMultiline() {
-		return rowShape{text: oneLine(x.Body), lines: 1}
+		return rowShape{text: oneSpace(x.Body), lines: 1}
 	}
 	body := head(trimCopy(x.Body), shapeMax)
 	lines := strings.Split(body, "\n")

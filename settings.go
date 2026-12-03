@@ -20,12 +20,7 @@ func (a *app) delayChoice() int {
 	if ms == 0 {
 		ms = int(defaultHoverDelay / time.Millisecond)
 	}
-	for i, v := range delayValues {
-		if v == ms {
-			return i
-		}
-	}
-	return 1
+	return choiceOf(delayValues, ms, 1)
 }
 
 // settingsChanged keeps the settings and shows them on the panel.

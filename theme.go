@@ -38,13 +38,7 @@ func themeLabels() []string {
 
 // themeChoice is the index of the colour chosen, for ui.Segmented.
 func (a *app) themeChoice() int {
-	name := a.store.themeName()
-	for i, t := range themeChoices {
-		if t == name {
-			return i
-		}
-	}
-	return 0
+	return choiceOf(themeChoices, a.store.themeName(), 0)
 }
 
 // setThemeChoice takes the index a segmented control reports.
@@ -80,13 +74,7 @@ func zoomLabels() []string {
 
 // zoomChoice is the index of the size chosen, for ui.Segmented.
 func (a *app) zoomChoice() int {
-	z := a.store.zoom()
-	for i, c := range zoomChoices {
-		if c == z {
-			return i
-		}
-	}
-	return 1 // 100%
+	return choiceOf(zoomChoices, a.store.zoom(), 1) // 100%
 }
 
 // setZoomChoice takes the index a segmented control reports.
