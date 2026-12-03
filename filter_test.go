@@ -277,3 +277,57 @@ func TestTheKindFallsBackWhenTheListHasOneAgain(t *testing.T) {
 		t.Errorf("the list holds %d rows, want the 2 lines of text", len(a.rows))
 	}
 }
+
+// TestTheCountSharesTheKindsBar covers the line above the rows while searching
+// a list of text and pictures: the count of what was found is at the end of the
+// kinds' bar, so a query does not add a line and push the rows down.
+func TestTheCountSharesTheKindsBar(t *testing.T) {
+	a := mixedApp(t)
+	before := a.panelHeight()
+	tt := ui.NewTester(a.view, panelWidth, 600)
+	tt.Frame()
+	tt.Type("a")
+	tt.Frame()
+	if a.found == "" {
+		t.Fatalf("the search found nothing: %d rows", len(a.rows))
+	}
+	if !tt.HasText(a.found) {
+		t.Errorf("the count %q is not drawn: %q", a.found, tt.Texts())
+	}
+	if tt.HasText(a.said(nil).filterHint) {
+		t.Errorf("the hint is drawn beside the count: %q", tt.Texts())
+	}
+	// The bar is the one line above the rows: the panel is no taller for the
+	// query than the rows it found make it.
+	a.query = ""
+	a.refresh()
+	if got := a.panelHeight(); got != before {
+		t.Errorf("the panel is %d without a query, %d before", got, before)
+	}
+}
+
+// TestTheCountHasALineWhenThereIsNoBar covers a list of one kind: the count has
+// a line of its own, and the panel's height counts it.
+func TestTheCountHasALineWhenThereIsNoBar(t *testing.T) {
+	a := testApp(t) // text only
+	a.store.PanelH = 0
+	a.refresh()
+	plain := a.panelHeight()
+	a.query = "第"
+	a.refresh()
+	if a.bothKinds || a.found == "" {
+		t.Fatalf("bothKinds=%v found=%q", a.bothKinds, a.found)
+	}
+	rows := 0
+	for i := range a.rows {
+		rows += a.rowHeight(i)
+	}
+	all := 0
+	a2 := testApp(t)
+	for i := range a2.rows {
+		all += a2.rowHeight(i)
+	}
+	if got, want := a.panelHeight(), plain-all+rows+filterBarHeight; got != want {
+		t.Errorf("the panel with a count is %d, want %d", got, want)
+	}
+}

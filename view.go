@@ -158,10 +158,11 @@ func (a *app) view(c *ui.Context) {
 			a.copy()
 		}
 		a.filterBar(c, said)
-		if a.found != "" {
+		if a.found != "" && !a.bothKinds {
 			// The count of what the search found, beside the field that found
 			// it: a search over a few hundred copies answers at once, and the
-			// number is what tells the user it answered.
+			// number is what tells the user it answered. With the kinds' bar
+			// showing, the count is at its end instead.
 			ui.Row(c).Height(filterBarHeight).AlignItems(ui.Center).Children(func() {
 				ui.Text(c, a.found).FontSize(11).TextColor(t.TextMuted)
 			})
