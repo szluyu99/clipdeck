@@ -184,5 +184,8 @@
   "welcomeRecord": "What you copy — text, pictures, files — goes into History by itself; ⌘S keeps one among the Snippets.",
   "welcomePaste": "⏎ copies the chosen row; ⌘⏎ pastes it into the app you came from, which needs the Accessibility permission once.",
   "welcomeSettings": "Open Settings",
-  "welcomeDone": "Get Started"
+  "welcomeDone": "Get Started",
+  "hintFileKeys": " · ⌘O Open · ⌘R Show in Finder · ⌘L Quick Look · ⌥⌘C Copy Path",
+  "revealFiles": "Show in Finder (⌘R)",
+  "filesGoneTag": "Missing"
 }

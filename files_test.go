@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+
+	"github.com/szluyu99/clipdeck/locales"
 )
 
 // filesApp is the test app, with no app in front to ask macOS about: the
@@ -139,4 +141,97 @@ func TestTheTextFilterLeavesFilesOut(t *testing.T) {
 	if linkOf(Snippet{Body: "https://example.com", Files: []string{"/x"}}) != "" {
 		t.Fatal("files were taken for a link")
 	}
+}
+
+// TestTheKeysOfARowOfFiles covers what a row of files does besides being
+// copied: ⌘O opens each file, ⌘R shows them in the Finder, ⌘L looks at the
+// first, ⌥⌘C copies where they are, and the footer says those keys.
+func TestTheKeysOfARowOfFiles(t *testing.T) {
+	a := filesApp(t)
+	dir := t.TempDir()
+	one, two := filepath.Join(dir, "report.pdf"), filepath.Join(dir, "notes.txt")
+	for _, p := range []string{one, two} {
+		if err := os.WriteFile(p, []byte("x"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a.takeFiles([]string{one, two})
+	var opened, revealed, previewed []string
+	a.shell = fileShell{
+		open:    func(p string) error { opened = append(opened, p); return nil },
+		reveal:  func(p string) { revealed = append(revealed, p) },
+		preview: func(p string) error { previewed = append(previewed, p); return nil },
+	}
+	a.pinned = true // the panel stays, to be pressed again
+	a.selected = 0
+	a.refresh()
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	if !tt.HasText(locales.HintFileKeys()) && !hasTextContaining(tt, "⌘L") {
+		t.Fatalf("the footer does not say the keys of files: %q", tt.Texts())
+	}
+
+	tt.Key(ui.Cmd, ui.KeyO)
+	tt.Frame()
+	if !slices.Equal(opened, []string{one, two}) {
+		t.Fatalf("⌘O opened %q", opened)
+	}
+	tt.Key(ui.Cmd, ui.KeyR)
+	tt.Frame()
+	if !slices.Equal(revealed, []string{one}) {
+		t.Fatalf("⌘R showed %q", revealed)
+	}
+	tt.Key(ui.Cmd, ui.KeyL)
+	tt.Frame()
+	if !slices.Equal(previewed, []string{one}) {
+		t.Fatalf("⌘L looked at %q", previewed)
+	}
+	tt.Key(ui.Cmd|ui.Alt, ui.KeyC)
+	tt.Frame()
+	if a.copied != one+"\n"+two {
+		t.Fatalf("⌥⌘C copied %q", a.copied)
+	}
+}
+
+// TestARowOfFilesThatAreGone covers files moved or deleted since they were
+// copied: the row says so, opening them says which is gone, and showing them
+// shows the folder they were in.
+func TestARowOfFilesThatAreGone(t *testing.T) {
+	a := filesApp(t)
+	dir := t.TempDir()
+	gone := filepath.Join(dir, "moved-away.key")
+	a.takeFiles([]string{gone})
+	var opened, revealed []string
+	a.shell = fileShell{
+		open:   func(p string) error { opened = append(opened, p); return nil },
+		reveal: func(p string) { revealed = append(revealed, p) },
+	}
+	a.pinned = true
+	a.selected = 0
+	a.refresh()
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	if !tt.HasText("已不在") {
+		t.Fatalf("the row of a file that is gone does not say so: %q", tt.Texts())
+	}
+	tt.Key(ui.Cmd, ui.KeyO)
+	tt.Frame()
+	tt.Frame()
+	if len(opened) != 0 || !hasTextContaining(tt, "moved-away.key") {
+		t.Fatalf("⌘O on a file that is gone opened %q and said %q", opened, tt.Texts())
+	}
+	tt.Key(ui.Cmd, ui.KeyR)
+	tt.Frame()
+	if !slices.Equal(revealed, []string{dir}) {
+		t.Fatalf("⌘R on a file that is gone showed %q, not its folder", revealed)
+	}
+}
+
+func hasTextContaining(tt *ui.Tester, s string) bool {
+	for _, x := range tt.Texts() {
+		if strings.Contains(x, s) {
+			return true
+		}
+	}
+	return false
 }

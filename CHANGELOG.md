@@ -8,7 +8,9 @@ when it comes up in an update prompt.
 
 - **Files copied in the Finder are in the history.** A copy of files put no text on the clipboard
   and was dropped. It is a row now, with the files' name and folder; copied again it puts the files
-  back, to paste into the Finder or a mail, and a file moved since is said so.
+  back, to paste into the Finder, a mail or a chat, and a file moved since is marked as missing.
+  ⌘O opens them, ⌘R shows them in the Finder, ⌘L looks at them in Quick Look, ⌥⌘C copies their
+  paths, and a row of files can be dragged out of the panel into another app.
 - **The first launch says how the app is used**: the panel opens by itself once, with the keys
   that call it up, what it records, and how a row is pasted.
 - **Granting the Accessibility permission asks the system**, which puts ClipDeck in the list,

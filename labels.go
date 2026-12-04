@@ -24,6 +24,7 @@ type labels struct {
 	fieldTitle, fieldBody                   string
 	fromApp                                 string
 	openLink                                string
+	hintFiles, revealFiles, filesGoneTag    string
 	clearFrom                               string
 	onlyFrom                                string
 }
@@ -66,6 +67,9 @@ func (a *app) said(c *ui.Context) *labels {
 		fieldBody:     locales.FieldBody(),
 		fromApp:       locales.From("%s"),
 		openLink:      locales.OpenLink(),
+		hintFiles:     locales.HintFileKeys(),
+		revealFiles:   locales.RevealFiles(),
+		filesGoneTag:  locales.FilesGoneTag(),
 		clearFrom:     locales.ClearFrom(),
 		onlyFrom:      locales.OnlyFrom(),
 	}

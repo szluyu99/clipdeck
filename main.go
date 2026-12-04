@@ -48,6 +48,7 @@ type app struct {
 	header        [2]string             // the tabs, as they are said
 	labels        labels                // the words of the panel, said once per language
 	rowShapes     []rowShape            // what each row draws, and what a search marks in it
+	filesGone     map[string]bool       // the rows of files moved or deleted since, by ID
 	searchKeys    searchKeys            // the copies' texts as a search compares them, kept between keystrokes
 	fromApp       Source                // the app the history is narrowed to; none when ID is empty
 	rowAges       []string              // how old each row is, as said
@@ -128,6 +129,7 @@ type app struct {
 	onMain         func(func())             // runs on the main thread; nil sends it there
 	dockPolicy     func(show bool)          // shows or hides the Dock icon; nil is mygo's
 	openURL        func(url string) error   // opens a link in the browser; nil is mygo's
+	shell          fileShell                // opens, shows and previews files; the zero value is mygo's
 	checkUpdates   func()                   // asks for a newer release; nil is the updater's
 	undo           *undoable                // the row the last delete took, while it can come back
 	toasts         []toastMsg               // what the panel's next frame says, beneath the rows

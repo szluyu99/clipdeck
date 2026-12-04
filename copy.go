@@ -1,9 +1,7 @@
 package main
 
 import (
-	"errors"
 	"os"
-	"path/filepath"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -41,15 +39,13 @@ func (a *app) copyWith(paste bool) {
 			// A file moved or deleted since it was copied cannot be put back:
 			// the clipboard would hold a path to nothing, and the paste would
 			// fail in the app it went to, where nothing says why.
-			for _, p := range x.Files {
-				if _, err := os.Stat(p); err != nil {
-					return errors.New(locales.FilesGone(filepath.Base(p)))
-				}
+			if err := errFilesGone(x.Files); err != nil {
+				return err
 			}
 			if a.writeFiles != nil {
 				return a.writeFiles(x.Files)
 			}
-			return mygo.Clipboard.WriteFiles(x.Files...)
+			return writeFiles(x.Files)
 		}
 	}
 	if x.Image != "" {

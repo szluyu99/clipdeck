@@ -2633,3 +2633,47 @@ func WelcomeDone() string { return In(i18n.Locale()).WelcomeDone() }
 func (msgs Messages) WelcomeDone() string {
 	return Catalog.Format(msgs.locale, "welcomeDone", nil)
 }
+
+// HintFileKeys says " · ⌘O 打开 · ⌘R 访达中显示 · ⌘L 预览 · ⌥⌘C 复制路径"
+// in the language the app shows.
+//
+// The keys of a row of files, after what Enter does.
+func HintFileKeys() string { return In(i18n.Locale()).HintFileKeys() }
+
+// HintFileKeys says " · ⌘O 打开 · ⌘R 访达中显示 · ⌘L 预览 · ⌥⌘C 复制路径"
+// in the language of msgs.
+//
+// The keys of a row of files, after what Enter does.
+func (msgs Messages) HintFileKeys() string {
+	return Catalog.Format(msgs.locale, "hintFileKeys", nil)
+}
+
+// RevealFiles says "在访达中显示（⌘R）"
+// in the language the app shows.
+//
+// The button on a row of files that shows them in the Finder.
+func RevealFiles() string { return In(i18n.Locale()).RevealFiles() }
+
+// RevealFiles says "在访达中显示（⌘R）"
+// in the language of msgs.
+//
+// The button on a row of files that shows them in the Finder.
+func (msgs Messages) RevealFiles() string {
+	return Catalog.Format(msgs.locale, "revealFiles", nil)
+}
+
+// FilesGoneTag says "已不在"
+// in the language the app shows.
+//
+// The tag of a row of files that were moved or deleted since they were
+// copied.
+func FilesGoneTag() string { return In(i18n.Locale()).FilesGoneTag() }
+
+// FilesGoneTag says "已不在"
+// in the language of msgs.
+//
+// The tag of a row of files that were moved or deleted since they were
+// copied.
+func (msgs Messages) FilesGoneTag() string {
+	return Catalog.Format(msgs.locale, "filesGoneTag", nil)
+}

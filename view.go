@@ -5,6 +5,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -58,7 +59,21 @@ func (a *app) view(c *ui.Context) {
 			a.hideCard()
 		}
 	}
-	if keys && c.Shortcut(ui.Cmd, ui.KeyR) && a.selected >= 0 && a.selected < len(a.rows) && a.tab == tabSnippets {
+	// On a row of files, ⌘R shows them in the Finder, ⌘L looks at them in
+	// Quick Look, and ⌥⌘C copies where they are, as the Finder's Copy as
+	// Pathname: ⌘⇧C is the search field's, which takes it for ⌘C.
+	if keys && !editing && a.chosenFiles() {
+		switch {
+		case c.Shortcut(ui.Cmd, ui.KeyR):
+			a.later(a.revealFiles)
+		case c.Shortcut(ui.Cmd, ui.KeyL):
+			// ⌘L, for a look: the Finder's ⌘Y is the search field's Redo,
+			// which it keeps, and its Space is a letter of the search.
+			a.later(a.previewFiles)
+		case c.Shortcut(ui.Cmd|ui.Alt, ui.KeyC):
+			a.later(a.copyPaths)
+		}
+	} else if keys && c.Shortcut(ui.Cmd, ui.KeyR) && a.selected >= 0 && a.selected < len(a.rows) && a.tab == tabSnippets {
 		x := a.rows[a.selected]
 		a.later(func() { a.openEditor(x) })
 	}
@@ -255,6 +270,11 @@ func (a *app) view(c *ui.Context) {
 			// a row of three lines touched its edges while a row of one
 			// floated in the middle of its height.
 			row := ui.Row(c).Key(x.ID).MinHeight(rowHeight-4).Padding(0, 12, 0, 8).Gap(8).AlignItems(ui.Center).Radius(6)
+			if len(x.Files) > 0 && !a.filesGone[x.ID] {
+				// Files are dragged out of the panel as the Finder drags them:
+				// into a mail, a chat, a folder, which is how a file is sent.
+				row = row.DragDataFrom(func() transfer.Data { return fileDrag(x.Files) })
+			}
 			row.Children(func() {
 				if chosen {
 					// The chosen row's colour, as one element that goes from
@@ -284,7 +304,7 @@ func (a *app) view(c *ui.Context) {
 						return
 					}
 					if len(x.Files) > 0 {
-						a.filesRow(c, x, t)
+						a.filesRow(c, x, said, t)
 						return
 					}
 					shape := a.rowShape(i)
@@ -356,6 +376,11 @@ func (a *app) view(c *ui.Context) {
 					// of its details.
 					if chosen && a.tab == tabHistory {
 						a.sourceAction(c, x, said, t)
+					}
+					// Files can be shown where they are, in the place a link's
+					// button is: a row has room for four.
+					if chosen && len(x.Files) > 0 {
+						a.rowAction(c, folderIcon, said.revealFiles, t.Accent, t.TextMuted, func() { a.later(func() { a.selectID(id); a.revealFiles() }) })
 					}
 					// A copy that is a link can be opened, where the copy is.
 					if chosen && linkOf(x) != "" {
@@ -469,7 +494,9 @@ func (a *app) view(c *ui.Context) {
 			if a.store.PasteAfterCopy {
 				hint = said.hintPaste
 			}
-			if a.tab == tabHistory {
+			if a.chosenFiles() {
+				hint += said.hintFiles
+			} else if a.tab == tabHistory {
 				hint += said.hintHistory
 			} else {
 				hint += said.hintSnippet

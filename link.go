@@ -32,6 +32,10 @@ func (a *app) openLink() {
 	if a.selected < 0 || a.selected >= len(a.rows) {
 		return
 	}
+	if a.chosenFiles() {
+		a.openFiles() // ⌘O opens what the row is, files as a link
+		return
+	}
 	link := linkOf(a.rows[a.selected])
 	if link == "" {
 		return

@@ -936,5 +936,17 @@
   "welcomeDone": "开始使用",
   "@welcomeDone": {
     "description": "The first time: the button that puts the welcome away for good."
+  },
+  "hintFileKeys": " · ⌘O 打开 · ⌘R 访达中显示 · ⌘L 预览 · ⌥⌘C 复制路径",
+  "@hintFileKeys": {
+    "description": "The keys of a row of files, after what Enter does."
+  },
+  "revealFiles": "在访达中显示（⌘R）",
+  "@revealFiles": {
+    "description": "The button on a row of files that shows them in the Finder."
+  },
+  "filesGoneTag": "已不在",
+  "@filesGoneTag": {
+    "description": "The tag of a row of files that were moved or deleted since they were copied."
   }
 }

@@ -95,6 +95,7 @@ func (a *app) makeRowTexts() {
 	for i, x := range a.rows {
 		a.rowShapes[i] = shapeFor(x, q, a.tab == tabSnippets, a.store.rowLines())
 	}
+	a.findGoneFiles()
 	a.agesAt = time.Now()
 	a.makeRowAges()
 }
