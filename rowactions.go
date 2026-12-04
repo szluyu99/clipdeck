@@ -24,6 +24,11 @@ const (
 	actMove     = "move"
 	actEdit     = "edit"
 	actCopyFile = "copy_file"
+	actCopyHex  = "copy_hex"
+	actCopyRGB  = "copy_rgb"
+	actCopyHSL  = "copy_hsl"
+	actPretty   = "json_pretty"
+	actCompact  = "json_compact"
 )
 
 // rowActionName is what the settings call a button.
@@ -51,6 +56,16 @@ func rowActionName(kind string) string {
 		return locales.ActEdit()
 	case actCopyFile:
 		return locales.ActCopyFile()
+	case actCopyHex:
+		return locales.ActCopyHex()
+	case actCopyRGB:
+		return locales.ActCopyRGB()
+	case actCopyHSL:
+		return locales.ActCopyHSL()
+	case actPretty:
+		return locales.ActJSONPretty()
+	case actCompact:
+		return locales.ActJSONCompact()
 	}
 	return kind
 }
@@ -65,13 +80,17 @@ const (
 	groupSnippet = "snippet"
 )
 
-var actionGroups = []string{groupText, groupImage, groupFiles, groupSnippet}
+var actionGroups = []string{groupText, groupLink, groupColor, groupJSON, groupPath, groupImage, groupFiles, groupSnippet}
 
 // groupActions are the buttons each kind of row can have, in the order the
 // settings list them: a button that means nothing to a kind — a path for a
 // text — is not offered for it.
 var groupActions = map[string][]string{
-	groupText:    {actSource, actLink, actPin, actDelete},
+	groupText:    {actSource, actPin, actDelete},
+	groupLink:    {actSource, actLink, actPin, actDelete},
+	groupColor:   {actSource, actCopyHex, actCopyRGB, actCopyHSL, actPin, actDelete},
+	groupJSON:    {actSource, actPretty, actCompact, actPin, actDelete},
+	groupPath:    {actSource, actOpen, actPreview, actReveal, actPin, actDelete},
 	groupImage:   {actSource, actOpen, actPreview, actCopyFile, actPin, actDelete},
 	groupFiles:   {actSource, actOpen, actPreview, actReveal, actCopyPath, actPin, actDelete},
 	groupSnippet: {actMove, actEdit, actDelete},
@@ -86,19 +105,16 @@ func groupName(g string) string {
 		return locales.FilterImages()
 	case groupFiles:
 		return locales.FilterFiles()
+	case groupColor:
+		return locales.FilterColors()
+	case groupLink:
+		return locales.FilterLinks()
+	case groupJSON:
+		return locales.FilterJSON()
+	case groupPath:
+		return locales.FilterPaths()
 	}
 	return locales.KindSnippets()
-}
-
-// groupOf is the kind of copy x is, for its buttons.
-func groupOf(x Snippet) string {
-	switch {
-	case x.Image != "":
-		return groupImage
-	case len(x.Files) > 0:
-		return groupFiles
-	}
-	return groupText
 }
 
 // buttonSlot is a button of a kind of row as the settings place it: where, by
@@ -235,7 +251,7 @@ func (a *app) rowActs(i int, x Snippet, said *labels, t *ui.Theme) []rowAct {
 	// the last one's, emptied.
 	acts, cands, snips := a.actsBuf[:0], a.candsBuf[:0], a.snipsBuf[:0]
 	defer func() { a.actsBuf, a.candsBuf, a.snipsBuf = acts[:0], cands[:0], snips[:0] }()
-	group := groupOf(x)
+	group := a.kindOf(x)
 	// The source, the pin and the delete of a copy are the history's; the
 	// snippets have their own, chosen apart.
 	historyOnly := func(kind string) bool { return kind == actSource || kind == actPin || kind == actDelete }
@@ -261,7 +277,7 @@ func (a *app) rowActs(i int, x Snippet, said *labels, t *ui.Theme) []rowAct {
 	if a.tab == tabHistory && x.Source.known() {
 		add(rowAct{kind: actSource, sourceBadge: true})
 	}
-	if len(x.Files) > 0 {
+	if len(x.Files) > 0 || group == groupPath {
 		open := said.openFiles
 		if a.folders[x.ID] {
 			open = said.openFolder
@@ -275,6 +291,20 @@ func (a *app) rowActs(i int, x Snippet, said *labels, t *ui.Theme) []rowAct {
 		add(rowAct{kind: actOpen, icon: linkIcon, label: said.openPicture, tint: t.Accent, rest: t.TextMuted, run: on(a.openPicture)})
 		add(rowAct{kind: actPreview, icon: eyeIcon, label: said.previewPicture, tint: t.Accent, rest: t.TextMuted, run: on(a.previewPicture)})
 		add(rowAct{kind: actCopyFile, icon: fileIcon, label: said.copyAsFile, tint: t.Accent, rest: t.TextMuted, run: on(a.copyPictureAsFile)})
+	}
+	if group == groupColor {
+		if c, ok := parseColor(x.Body); ok {
+			for _, f := range []struct {
+				kind, value string
+			}{{actCopyHex, c.hex()}, {actCopyRGB, c.rgb()}, {actCopyHSL, c.hsl()}} {
+				value := f.value
+				add(rowAct{kind: f.kind, icon: colorIcon, label: locales.CopyAsValue(value), tint: t.Accent, rest: t.TextMuted, run: on(func() { a.copyText(value) })})
+			}
+		}
+	}
+	if group == groupJSON {
+		add(rowAct{kind: actPretty, icon: braceIcon, label: rowActionName(actPretty), tint: t.Accent, rest: t.TextMuted, run: on(func() { a.copyJSON(prettyJSON) })})
+		add(rowAct{kind: actCompact, icon: compactIcon, label: rowActionName(actCompact), tint: t.Accent, rest: t.TextMuted, run: on(func() { a.copyJSON(compactJSON) })})
 	}
 	if linkOf(x) != "" {
 		add(rowAct{kind: actLink, icon: linkIcon, label: said.openLink, tint: t.Accent, rest: t.TextMuted, run: on(a.openLink)})
@@ -353,6 +383,12 @@ func actIcon(kind string) *ui.SVG {
 		return upIcon
 	case actEdit:
 		return penIcon
+	case actCopyHex, actCopyRGB, actCopyHSL:
+		return colorIcon
+	case actPretty:
+		return braceIcon
+	case actCompact:
+		return compactIcon
 	}
 	return fileIcon
 }
@@ -455,6 +491,9 @@ func (a *app) rowActionsSettings(c *ui.Context, t *ui.Theme) {
 }
 
 var (
-	appIcon  = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/></svg>`))
-	gripIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>`))
+	colorIcon   = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A5.6 5.6 0 0 0 22 9.8C22 5.5 17.5 2 12 2Z"/></svg>`))
+	braceIcon   = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg>`))
+	compactIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/></svg>`))
+	appIcon     = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/></svg>`))
+	gripIcon    = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>`))
 )

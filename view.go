@@ -315,6 +315,22 @@ func (a *app) view(c *ui.Context) {
 						a.filesRow(c, x, said, t)
 						return
 					}
+					kind := a.kindOf(x)
+					if a.tab == tabHistory {
+						switch kind {
+						case groupPath:
+							fx := x
+							fx.Files = a.pathsOf(x)
+							a.filesRow(c, fx, said, t)
+							return
+						case groupLink:
+							a.wantTitle(x)
+							if x.LinkTitle != "" {
+								linkRow(c, x, t)
+								return
+							}
+						}
+					}
 					shape := a.rowShape(i)
 					if a.tab == tabSnippets {
 						ui.Text(c, x.Title).Bold().MaxLines(1)
@@ -335,6 +351,7 @@ func (a *app) view(c *ui.Context) {
 						if a.tab == tabSnippets {
 							color = t.TextMuted
 						}
+						kindMark(c, x, kind, t)
 						a.rowCut = markedText(c, shape, color, t.Accent.Alpha(.25)).Grow(1).Shrink(1).MinWidth(0).Truncated()
 						// The mark, once shown, stays as long as the rows are,
 						// rather than flickering with each frame: the text it
@@ -424,7 +441,10 @@ func (a *app) view(c *ui.Context) {
 				}
 				if !a.kbdMoved {
 					hovered, hoveredOK, a.hovering = x, true, true
-					hoveredWants = x.Image != "" || !a.rowShape(i).whole(a.rowCut)
+					// A colour's card is the colour, and JSON's is laid out:
+					// both say more than a row that shows the copy whole.
+					k := a.kindOf(x)
+					hoveredWants = x.Image != "" || k == groupColor || k == groupJSON || !a.rowShape(i).whole(a.rowCut)
 					a.rowRect = row.Bounds()
 				}
 			}

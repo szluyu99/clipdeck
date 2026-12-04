@@ -104,27 +104,27 @@ func TestAHiddenButtonKeepsItsKeys(t *testing.T) {
 // together; a store that never changed them names none.
 func TestTheButtonsAreInTheOrderGiven(t *testing.T) {
 	var s Store
-	if got := s.buttonLayout(groupText); len(got) != 4 || got[0].kind != actSource || !got[3].shown {
+	if got := s.buttonLayout(groupLink); len(got) != 4 || got[0].kind != actSource || !got[3].shown {
 		t.Fatalf("the texts' buttons begin as %+v", got)
 	}
 	// The delete dragged to the top, before the source.
-	s.moveButtons(groupText, []int{3}, 0)
+	s.moveButtons(groupLink, []int{3}, 0)
 	var order []string
-	for _, b := range s.buttonLayout(groupText) {
+	for _, b := range s.buttonLayout(groupLink) {
 		order = append(order, b.kind)
 	}
 	if !slices.Equal(order, []string{actDelete, actSource, actLink, actPin}) {
 		t.Fatalf("after the drag the order is %q", order)
 	}
 	// Back where it was made, the store names none again.
-	s.moveButtons(groupText, []int{0}, 4)
+	s.moveButtons(groupLink, []int{0}, 4)
 	if s.RowButtons != nil {
 		t.Fatalf("the order put back is still kept: %q", s.RowButtons)
 	}
 	// A store naming a button that is not one, or one twice, still has each
 	// button once, the ones it left out after.
-	s.RowButtons = map[string][]string{groupText: {"pin", "-pin", "nonsense", "-link"}}
-	got := s.buttonLayout(groupText)
+	s.RowButtons = map[string][]string{groupLink: {"pin", "-pin", "nonsense", "-link"}}
+	got := s.buttonLayout(groupLink)
 	if len(got) != 4 || got[0] != (buttonSlot{actPin, true}) || got[1] != (buttonSlot{actLink, false}) {
 		t.Fatalf("a store of odd names is laid out as %+v", got)
 	}
@@ -146,7 +146,7 @@ func TestTheButtonsAreInTheOrderGiven(t *testing.T) {
 // chosen, each button turned off and on by its switch.
 func TestTheSettingsChooseTheButtons(t *testing.T) {
 	a := testApp(t)
-	a.buttonsGroup = 2 // files
+	a.buttonsGroup = slices.Index(actionGroups, groupFiles)
 	tt := ui.NewTester(a.settingsView, 620, 1900)
 	tt.Frame()
 	name := rowActionName(actCopyPath)

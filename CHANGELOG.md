@@ -19,6 +19,11 @@ when it comes up in an update prompt.
   listing only the buttons that kind can have, each turned on or off and dragged into the order
   wanted; a hidden button's keys still work. A picture can be looked at with ⌘L too, and copied
   as a PNG file with ⌥⏎, to paste into the Finder.
+- **A copy is shown as what it is.** A colour has a swatch, and buttons that copy it as HEX, RGB
+  or HSL; a link shows its page's title over the address; JSON is marked, laid out in its card,
+  and copied formatted or compact; the path of a file is a file, opened and shown in the Finder.
+  Each is a kind in the filter and in the row buttons' settings. Titles are fetched once, never
+  for a link that may carry a secret in its query, and can be turned off.
 - **Files show the Finder's icons**, a folder's row opens it in the Finder, and a file that is gone
   has the icon of its kind.
 - **The first launch says how the app is used**: the panel opens by itself once, with the keys

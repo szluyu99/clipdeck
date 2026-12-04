@@ -1,6 +1,7 @@
 package main
 
 import (
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -43,12 +44,12 @@ func (a *app) refresh() {
 	// of kind that no longer says anything goes with the bar that offered it —
 	// otherwise a list whose pictures were all deleted stays empty, filtered to
 	// a kind it no longer holds, with nothing on screen to say why.
-	a.kinds = kindsIn(list)
-	a.bothKinds = len(a.kinds) > 2
-	if !a.bothKinds || !slices.Contains(a.kinds, a.kind) {
+	a.filterKinds = kindsIn(list, a.kindOf)
+	a.bothKinds = len(a.filterKinds) > 2
+	if !a.bothKinds || !slices.Contains(a.filterKinds, a.kind) {
 		a.kind = filterAll
 	}
-	kept := filterByKind(list, a.query, a.kind, &a.searchKeys)
+	kept := filterByKind(list, a.query, a.kind, &a.searchKeys, a.kindOf)
 	// The history may be narrowed to the copies of one app, which the snippets
 	// are not: a snippet is kept for what it says, not where it was copied.
 	if a.tab == tabHistory && a.fromApp.ID != "" {
@@ -96,6 +97,18 @@ func (a *app) makeRowTexts() {
 	q := oneSpace(strings.ToLower(a.query))
 	for i, x := range a.rows {
 		a.rowShapes[i] = shapeFor(x, q, a.tab == tabSnippets, a.store.rowLines())
+		// A path is drawn as a file is, and a link with its page's title over
+		// it: two lines each, drawn whole.
+		switch a.kindOf(x) {
+		case groupPath:
+			if a.tab == tabHistory {
+				a.rowShapes[i] = rowShape{text: filepath.Base(strings.TrimSpace(x.Body)), lines: 2, total: 2}
+			}
+		case groupLink:
+			if x.LinkTitle != "" && a.tab == tabHistory {
+				a.rowShapes[i] = rowShape{text: x.LinkTitle, lines: 2, total: 2}
+			}
+		}
 	}
 	a.findGoneFiles()
 	a.agesAt = time.Now()

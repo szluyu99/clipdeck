@@ -3061,3 +3061,187 @@ func ShowButton(name string) string { return In(i18n.Locale()).ShowButton(name) 
 func (msgs Messages) ShowButton(name string) string {
 	return Catalog.Format(msgs.locale, "showButton", map[string]any{"name": name})
 }
+
+// FilterColors says "颜色"
+// in the language the app shows.
+//
+// The filter that shows copied colours alone; also the kind of row whose
+// buttons the settings choose.
+func FilterColors() string { return In(i18n.Locale()).FilterColors() }
+
+// FilterColors says "颜色"
+// in the language of msgs.
+//
+// The filter that shows copied colours alone; also the kind of row whose
+// buttons the settings choose.
+func (msgs Messages) FilterColors() string {
+	return Catalog.Format(msgs.locale, "filterColors", nil)
+}
+
+// FilterLinks says "链接"
+// in the language the app shows.
+//
+// The filter that shows copied links alone; also a kind of row.
+func FilterLinks() string { return In(i18n.Locale()).FilterLinks() }
+
+// FilterLinks says "链接"
+// in the language of msgs.
+//
+// The filter that shows copied links alone; also a kind of row.
+func (msgs Messages) FilterLinks() string {
+	return Catalog.Format(msgs.locale, "filterLinks", nil)
+}
+
+// FilterJSON says "JSON"
+// in the language the app shows.
+//
+// The filter that shows copied JSON alone; also a kind of row.
+func FilterJSON() string { return In(i18n.Locale()).FilterJSON() }
+
+// FilterJSON says "JSON"
+// in the language of msgs.
+//
+// The filter that shows copied JSON alone; also a kind of row.
+func (msgs Messages) FilterJSON() string {
+	return Catalog.Format(msgs.locale, "filterJSON", nil)
+}
+
+// FilterPaths says "路径"
+// in the language the app shows.
+//
+// The filter that shows copied paths of files alone; also a kind of row.
+func FilterPaths() string { return In(i18n.Locale()).FilterPaths() }
+
+// FilterPaths says "路径"
+// in the language of msgs.
+//
+// The filter that shows copied paths of files alone; also a kind of row.
+func (msgs Messages) FilterPaths() string {
+	return Catalog.Format(msgs.locale, "filterPaths", nil)
+}
+
+// ActCopyHex says "复制为 HEX"
+// in the language the app shows.
+//
+// A row button: copy a colour written as #rrggbb.
+func ActCopyHex() string { return In(i18n.Locale()).ActCopyHex() }
+
+// ActCopyHex says "复制为 HEX"
+// in the language of msgs.
+//
+// A row button: copy a colour written as #rrggbb.
+func (msgs Messages) ActCopyHex() string {
+	return Catalog.Format(msgs.locale, "actCopyHex", nil)
+}
+
+// ActCopyRGB says "复制为 RGB"
+// in the language the app shows.
+//
+// A row button: copy a colour written as rgb().
+func ActCopyRGB() string { return In(i18n.Locale()).ActCopyRGB() }
+
+// ActCopyRGB says "复制为 RGB"
+// in the language of msgs.
+//
+// A row button: copy a colour written as rgb().
+func (msgs Messages) ActCopyRGB() string {
+	return Catalog.Format(msgs.locale, "actCopyRGB", nil)
+}
+
+// ActCopyHSL says "复制为 HSL"
+// in the language the app shows.
+//
+// A row button: copy a colour written as hsl().
+func ActCopyHSL() string { return In(i18n.Locale()).ActCopyHSL() }
+
+// ActCopyHSL says "复制为 HSL"
+// in the language of msgs.
+//
+// A row button: copy a colour written as hsl().
+func (msgs Messages) ActCopyHSL() string {
+	return Catalog.Format(msgs.locale, "actCopyHSL", nil)
+}
+
+// ActJSONPretty says "复制格式化 JSON"
+// in the language the app shows.
+//
+// A row button: copy JSON indented.
+func ActJSONPretty() string { return In(i18n.Locale()).ActJSONPretty() }
+
+// ActJSONPretty says "复制格式化 JSON"
+// in the language of msgs.
+//
+// A row button: copy JSON indented.
+func (msgs Messages) ActJSONPretty() string {
+	return Catalog.Format(msgs.locale, "actJSONPretty", nil)
+}
+
+// ActJSONCompact says "复制压缩 JSON"
+// in the language the app shows.
+//
+// A row button: copy JSON on one line.
+func ActJSONCompact() string { return In(i18n.Locale()).ActJSONCompact() }
+
+// ActJSONCompact says "复制压缩 JSON"
+// in the language of msgs.
+//
+// A row button: copy JSON on one line.
+func (msgs Messages) ActJSONCompact() string {
+	return Catalog.Format(msgs.locale, "actJSONCompact", nil)
+}
+
+// CopyAsValue says "复制为 {value}"
+// in the language the app shows.
+//
+// The tooltip of a colour's button: what it copies.
+func CopyAsValue(value string) string { return In(i18n.Locale()).CopyAsValue(value) }
+
+// CopyAsValue says "复制为 {value}"
+// in the language of msgs.
+//
+// The tooltip of a colour's button: what it copies.
+func (msgs Messages) CopyAsValue(value string) string {
+	return Catalog.Format(msgs.locale, "copyAsValue", map[string]any{"value": value})
+}
+
+// JsonInvalid says "不是合法的 JSON：{error}"
+// in the language the app shows.
+//
+// Why JSON could not be formatted.
+func JsonInvalid(error string) string { return In(i18n.Locale()).JsonInvalid(error) }
+
+// JsonInvalid says "不是合法的 JSON：{error}"
+// in the language of msgs.
+//
+// Why JSON could not be formatted.
+func (msgs Messages) JsonInvalid(error string) string {
+	return Catalog.Format(msgs.locale, "jsonInvalid", map[string]any{"error": error})
+}
+
+// RowLinkTitles says "显示链接标题"
+// in the language the app shows.
+//
+// The setting that fetches the titles of copied links.
+func RowLinkTitles() string { return In(i18n.Locale()).RowLinkTitles() }
+
+// RowLinkTitles says "显示链接标题"
+// in the language of msgs.
+//
+// The setting that fetches the titles of copied links.
+func (msgs Messages) RowLinkTitles() string {
+	return Catalog.Format(msgs.locale, "rowLinkTitles", nil)
+}
+
+// DetailLinkTitles says "访问复制的链接，显示网页标题；带 token、code 等参数的链接不访问"
+// in the language the app shows.
+//
+// What the link titles setting does, and what it leaves alone.
+func DetailLinkTitles() string { return In(i18n.Locale()).DetailLinkTitles() }
+
+// DetailLinkTitles says "访问复制的链接，显示网页标题；带 token、code 等参数的链接不访问"
+// in the language of msgs.
+//
+// What the link titles setting does, and what it leaves alone.
+func (msgs Messages) DetailLinkTitles() string {
+	return Catalog.Format(msgs.locale, "detailLinkTitles", nil)
+}

@@ -58,10 +58,11 @@ func (a *app) findGoneFiles() {
 	clear(a.filesGone)
 	clear(a.folders)
 	for _, x := range a.rows {
-		if len(x.Files) == 0 {
+		paths := a.pathsOf(x)
+		if len(paths) == 0 {
 			continue
 		}
-		if missingFile(x.Files) != "" {
+		if missingFile(paths) != "" {
 			if a.filesGone == nil {
 				a.filesGone = map[string]bool{}
 			}
@@ -70,8 +71,8 @@ func (a *app) findGoneFiles() {
 		}
 		// One folder copied is opened in the Finder, as a folder is: its row
 		// says so on its button.
-		if len(x.Files) == 1 {
-			if fi, err := os.Stat(x.Files[0]); err == nil && fi.IsDir() {
+		if len(paths) == 1 {
+			if fi, err := os.Stat(paths[0]); err == nil && fi.IsDir() {
 				if a.folders == nil {
 					a.folders = map[string]bool{}
 				}
@@ -177,9 +178,43 @@ func (s fileShell) previewPath(p string) error {
 	return mygo.Shell.PreviewItem(p)
 }
 
-// chosenFiles reports whether the chosen row is a copy of files.
-func (a *app) chosenFiles() bool {
-	return a.selected >= 0 && a.selected < len(a.rows) && len(a.rows[a.selected].Files) > 0
+// chosenFiles reports whether the chosen row is files: a copy of files, or a
+// text that is the path of one.
+func (a *app) chosenFiles() bool { return len(a.chosenPaths()) > 0 }
+
+// chosenPaths are the files the chosen row is: the files copied, or the one a
+// copied path names.
+func (a *app) chosenPaths() []string {
+	if a.selected < 0 || a.selected >= len(a.rows) {
+		return nil
+	}
+	return a.pathsOf(a.rows[a.selected])
+}
+
+// pathsOf are the files x is: its files, or the one its text is the path of.
+func (a *app) pathsOf(x Snippet) []string {
+	if len(x.Files) > 0 {
+		return x.Files
+	}
+	if a.kindOf(x) == groupPath {
+		if p := expandPath(strings.TrimSpace(x.Body)); p != "" {
+			return []string{p}
+		}
+	}
+	return nil
+}
+
+// expandPath is s with ~ for the home folder, made absolute: what pathOf
+// found there, without asking the disk again.
+func expandPath(s string) string {
+	if rest, ok := strings.CutPrefix(s, "~/"); ok {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return ""
+		}
+		return filepath.Join(home, rest)
+	}
+	return filepath.Clean(s)
 }
 
 // maxOpened is how many files ⌘O opens at once: a copy of a whole folder's
@@ -192,12 +227,12 @@ func (a *app) openFiles() {
 	if !a.chosenFiles() {
 		return
 	}
-	x := a.rows[a.selected]
-	if err := errFilesGone(x.Files); err != nil {
+	paths := a.chosenPaths()
+	if err := errFilesGone(paths); err != nil {
 		a.say(err.Error())
 		return
 	}
-	for i, p := range x.Files {
+	for i, p := range paths {
 		if i == maxOpened {
 			break
 		}
@@ -243,10 +278,9 @@ func (a *app) revealFiles() {
 	if !a.chosenFiles() {
 		return
 	}
-	x := a.rows[a.selected]
 	// A file that is gone is shown by its folder, where it was, if that is
 	// still there: it is where to look for what became of it.
-	p := x.Files[0]
+	p := a.chosenPaths()[0]
 	if _, err := os.Stat(p); err != nil {
 		if _, err := os.Stat(filepath.Dir(p)); err != nil {
 			a.say(locales.FilesGone(filepath.Base(p)))
@@ -266,12 +300,12 @@ func (a *app) previewFiles() {
 	if !a.chosenFiles() {
 		return
 	}
-	x := a.rows[a.selected]
-	if err := errFilesGone(x.Files[:1]); err != nil {
+	paths := a.chosenPaths()
+	if err := errFilesGone(paths[:1]); err != nil {
 		a.say(err.Error())
 		return
 	}
-	if err := a.shell.previewPath(x.Files[0]); err != nil {
+	if err := a.shell.previewPath(paths[0]); err != nil {
 		a.say(err.Error())
 	}
 }
@@ -282,7 +316,7 @@ func (a *app) copyPaths() {
 	if !a.chosenFiles() {
 		return
 	}
-	text := strings.Join(a.rows[a.selected].Files, "\n")
+	text := strings.Join(a.chosenPaths(), "\n")
 	write := a.write
 	if write == nil {
 		write = func(s string) error { return mygo.Clipboard.Write(transfer.TextData(s)) }

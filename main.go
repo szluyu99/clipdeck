@@ -25,17 +25,17 @@ type app struct {
 	path  string // where the store is written
 
 	// The list: what it shows, and what it is made from.
-	rows      []Snippet
-	query     string  // the search, as typed
-	tab       int     // tabHistory or tabSnippets
-	kind      int     // filterAll, filterText, filterImages or filterFiles
-	kinds     []int   // the kinds the filter offers: all, and those the list holds
-	selected  int     // the row the keys act on, -1 for none
-	version   int     // counts the changes to the store, for refreshRows
-	rowsMade  rowsFor // what rows were made from
-	pinned    bool    // the panel stays when the pointer clicks elsewhere
-	bothKinds bool    // the list holds more than one kind, so the filter says something
-	found     string  // how many rows the search found, when it found any
+	rows        []Snippet
+	query       string  // the search, as typed
+	tab         int     // tabHistory or tabSnippets
+	kind        int     // filterAll, filterText, filterImages or filterFiles
+	filterKinds []int   // the kinds the filter offers: all, and those the list holds
+	selected    int     // the row the keys act on, -1 for none
+	version     int     // counts the changes to the store, for refreshRows
+	rowsMade    rowsFor // what rows were made from
+	pinned      bool    // the panel stays when the pointer clicks elsewhere
+	bothKinds   bool    // the list holds more than one kind, so the filter says something
+	found       string  // how many rows the search found, when it found any
 
 	// What a frame works out, and the next one may reuse: none of it outlives
 	// the panel being open.
@@ -50,6 +50,9 @@ type app struct {
 	labels        labels                // the words of the panel, said once per language
 	rowShapes     []rowShape            // what each row draws, and what a search marks in it
 	filesGone     map[string]bool       // the rows of files moved or deleted since, by ID
+	kinds         map[string]kindMemo   // the kind of each copy, by ID, as kindOf worked it out
+	titles        titles                // the links' pages asked for their titles
+	cardJSON      cardJSON              // the JSON the card shows, laid out
 	folders       map[string]bool       // the rows of one folder, by ID
 	fileIcons     map[string]*ui.Bitmap // the Finder's icons of copied files, by path
 	actsBuf       []rowAct              // the chosen row's buttons, kept for the next frame's

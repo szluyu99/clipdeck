@@ -1068,5 +1068,69 @@
         "example": "Copy Path"
       }
     }
+  },
+  "filterColors": "颜色",
+  "@filterColors": {
+    "description": "The filter that shows copied colours alone; also the kind of row whose buttons the settings choose."
+  },
+  "filterLinks": "链接",
+  "@filterLinks": {
+    "description": "The filter that shows copied links alone; also a kind of row."
+  },
+  "filterJSON": "JSON",
+  "@filterJSON": {
+    "description": "The filter that shows copied JSON alone; also a kind of row."
+  },
+  "filterPaths": "路径",
+  "@filterPaths": {
+    "description": "The filter that shows copied paths of files alone; also a kind of row."
+  },
+  "actCopyHex": "复制为 HEX",
+  "@actCopyHex": {
+    "description": "A row button: copy a colour written as #rrggbb."
+  },
+  "actCopyRGB": "复制为 RGB",
+  "@actCopyRGB": {
+    "description": "A row button: copy a colour written as rgb()."
+  },
+  "actCopyHSL": "复制为 HSL",
+  "@actCopyHSL": {
+    "description": "A row button: copy a colour written as hsl()."
+  },
+  "actJSONPretty": "复制格式化 JSON",
+  "@actJSONPretty": {
+    "description": "A row button: copy JSON indented."
+  },
+  "actJSONCompact": "复制压缩 JSON",
+  "@actJSONCompact": {
+    "description": "A row button: copy JSON on one line."
+  },
+  "copyAsValue": "复制为 {value}",
+  "@copyAsValue": {
+    "description": "The tooltip of a colour's button: what it copies.",
+    "placeholders": {
+      "value": {
+        "type": "String",
+        "example": "rgb(59, 130, 246)"
+      }
+    }
+  },
+  "jsonInvalid": "不是合法的 JSON：{error}",
+  "@jsonInvalid": {
+    "description": "Why JSON could not be formatted.",
+    "placeholders": {
+      "error": {
+        "type": "String",
+        "example": "unexpected end"
+      }
+    }
+  },
+  "rowLinkTitles": "显示链接标题",
+  "@rowLinkTitles": {
+    "description": "The setting that fetches the titles of copied links."
+  },
+  "detailLinkTitles": "访问复制的链接，显示网页标题；带 token、code 等参数的链接不访问",
+  "@detailLinkTitles": {
+    "description": "What the link titles setting does, and what it leaves alone."
   }
 }

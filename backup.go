@@ -62,6 +62,7 @@ type settings struct {
 	RowLines       int                 `json:"row_lines,omitempty"`
 	SnippetsHotkey string              `json:"snippets_hotkey,omitempty"`
 	RowButtons     map[string][]string `json:"row_buttons,omitempty"`
+	NoLinkTitles   bool                `json:"no_link_titles,omitempty"`
 }
 
 const (
@@ -95,6 +96,7 @@ func (s Store) settings() settings {
 		RowLines:       s.RowLines,
 		SnippetsHotkey: s.SnippetsHotkey,
 		RowButtons:     s.RowButtons,
+		NoLinkTitles:   s.NoLinkTitles,
 	}
 }
 
@@ -123,6 +125,7 @@ func (s Store) withSettings(c settings) Store {
 	s.RowLines = c.RowLines
 	s.SnippetsHotkey = c.SnippetsHotkey
 	s.RowButtons = c.RowButtons
+	s.NoLinkTitles = c.NoLinkTitles
 	return s
 }
 

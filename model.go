@@ -30,6 +30,9 @@ type Snippet struct {
 	// files back, not their names. Body holds the paths too, a line each, so
 	// that a search finds the copy by them as it finds a text.
 	Files []string `json:"files,omitempty"`
+	// LinkTitle is the title of the page a copied link opens, which its row
+	// shows over the address once it was fetched.
+	LinkTitle string `json:"link_title,omitempty"`
 	// Source is the application the copy came from, which the row shows an
 	// icon of: a history is easier to read by where its lines came from than by
 	// the lines alone.
@@ -115,6 +118,8 @@ type Store struct {
 	// that does not show. A kind it does not name shows every button it has,
 	// in the order they were made in. Their keys work either way.
 	RowButtons map[string][]string `json:"row_buttons,omitempty"`
+	// NoLinkTitles keeps the app from visiting copied links for their titles.
+	NoLinkTitles bool `json:"no_link_titles,omitempty"`
 }
 
 // zoomChoices are the sizes the settings offer, as percentages.
@@ -367,6 +372,7 @@ func matchingWith(xs []Snippet, q string, keys *searchKeys) []Snippet {
 	for _, x := range xs {
 		f := keys.fold(x)
 		if strings.Contains(f.title, q) ||
+			x.LinkTitle != "" && containsFold(x.LinkTitle, q) ||
 			strings.Contains(f.key, q) ||
 			containsFold(oneSpace(imageLabel(x)), q) {
 			out = append(out, x)

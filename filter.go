@@ -6,36 +6,56 @@ import (
 	"github.com/szluyu99/clipdeck/locales"
 )
 
-// What a list shows of a copy: every kind, or the text, the pictures or the
-// files alone. A clipboard history with a few screenshots among a hundred lines
-// of text is hard to look through for the picture you want, and the other way
-// round too.
+// What a list shows of a copy: every kind, or one kind alone — text,
+// pictures, files, and the kinds a text can be. A clipboard history with a few
+// screenshots among a hundred lines of text is hard to look through for the
+// picture you want, and the other way round too.
 const (
 	filterAll = iota
 	filterText
 	filterImages
 	filterFiles
+	filterColors
+	filterLinks
+	filterJSON
+	filterPaths
 )
 
-var filterKinds = []int{filterAll, filterText, filterImages, filterFiles}
+var filterKinds = []int{filterAll, filterText, filterImages, filterFiles, filterColors, filterLinks, filterJSON, filterPaths}
 
-// keepKind reports whether x is of the kind the filter asks for.
-func keepKind(x Snippet, kind int) bool {
-	switch kind {
-	case filterText:
-		// Files are not text, though their Body holds their paths: a filter to
-		// the texts is a search for something written.
-		return x.isText()
-	case filterImages:
-		return x.Image != ""
-	case filterFiles:
-		return len(x.Files) > 0
+// filterGroup is the kind of copy a filter keeps.
+var filterGroup = [...]string{
+	filterText: groupText, filterImages: groupImage, filterFiles: groupFiles,
+	filterColors: groupColor, filterLinks: groupLink, filterJSON: groupJSON, filterPaths: groupPath,
+}
+
+// kindOfCopy is the kind of x worked out afresh, for a list without an app to
+// keep it.
+func kindOfCopy(x Snippet) string {
+	switch {
+	case x.Image != "":
+		return groupImage
+	case len(x.Files) > 0:
+		return groupFiles
 	}
-	return true
+	return textKind(x.Body)
+}
+
+// keepKind reports whether x is of the kind the filter asks for. Files are not
+// text though their Body holds their paths, nor is a colour or a link: a
+// filter to the texts is a search for something written.
+func keepKind(x Snippet, kind int, kindOf func(Snippet) string) bool {
+	if kind == filterAll {
+		return true
+	}
+	if kindOf == nil {
+		kindOf = kindOfCopy
+	}
+	return kindOf(x) == filterGroup[kind]
 }
 
 // filterByKind keeps the items of the kind and matching the query.
-func filterByKind(xs []Snippet, q string, kind int, keys *searchKeys) []Snippet {
+func filterByKind(xs []Snippet, q string, kind int, keys *searchKeys, kindOf func(Snippet) string) []Snippet {
 	out := matchingWith(xs, q, keys)
 	keys.done()
 	if kind == filterAll {
@@ -43,7 +63,7 @@ func filterByKind(xs []Snippet, q string, kind int, keys *searchKeys) []Snippet 
 	}
 	kept := out[:0]
 	for _, x := range out {
-		if keepKind(x, kind) {
+		if keepKind(x, kind, kindOf) {
 			kept = append(kept, x)
 		}
 	}
@@ -53,21 +73,20 @@ func filterByKind(xs []Snippet, q string, kind int, keys *searchKeys) []Snippet 
 // kindsIn are the kinds xs holds, in the order the filter shows them, with
 // all of them first: the filter offers a kind only when the list has some of
 // it, since one it does not have shows an empty list and says nothing.
-func kindsIn(xs []Snippet) []int {
-	var has [filterFiles + 1]bool
+func kindsIn(xs []Snippet, kindOf func(Snippet) string) []int {
+	if kindOf == nil {
+		kindOf = kindOfCopy
+	}
+	has := map[string]bool{}
 	for _, x := range xs {
-		switch {
-		case x.Image != "":
-			has[filterImages] = true
-		case len(x.Files) > 0:
-			has[filterFiles] = true
-		case x.Body != "":
-			has[filterText] = true
+		if x.Image == "" && len(x.Files) == 0 && x.Body == "" {
+			continue
 		}
+		has[kindOf(x)] = true
 	}
 	kinds := []int{filterAll}
 	for _, k := range filterKinds[1:] {
-		if has[k] {
+		if has[filterGroup[k]] {
 			kinds = append(kinds, k)
 		}
 	}
@@ -77,11 +96,15 @@ func kindsIn(xs []Snippet) []int {
 // hasBothKinds reports whether xs holds more than one kind of copy, which is
 // when the filter has anything to say: a list of one kind alone shows the same
 // rows whichever kind is chosen.
-func hasBothKinds(xs []Snippet) bool { return len(kindsIn(xs)) > 2 }
+func hasBothKinds(xs []Snippet) bool { return len(kindsIn(xs, nil)) > 2 }
 
-// filterLabels names the kinds, in the language the app shows.
+// filterLabels names the kinds, in the language the app shows, by their place
+// in filterKinds.
 func filterLabels() []string {
-	return []string{locales.FilterAll(), locales.FilterText(), locales.FilterImages(), locales.FilterFiles()}
+	return []string{
+		locales.FilterAll(), locales.FilterText(), locales.FilterImages(), locales.FilterFiles(),
+		locales.FilterColors(), locales.FilterLinks(), locales.FilterJSON(), locales.FilterPaths(),
+	}
 }
 
 // filterChoice is the index of the kind chosen, for ui.Segmented.
@@ -118,7 +141,7 @@ func (a *app) filterBar(c *ui.Context, said *labels) {
 		names := filterLabels()
 		var kinds []int
 		if a.bothKinds {
-			kinds = a.kinds // one kind: the bar holds the app it is narrowed to alone
+			kinds = a.filterKinds // one kind: the bar holds the app it is narrowed to alone
 		}
 		for _, kind := range kinds {
 			label := names[kind]

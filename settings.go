@@ -195,6 +195,13 @@ func (a *app) settingsView(c *ui.Context) {
 						a.settingsChanged()
 					}
 				})
+				item(locales.RowLinkTitles(), locales.DetailLinkTitles(), func() {
+					on := !a.store.NoLinkTitles
+					if ui.Switch(c, &on).Label(locales.RowLinkTitles()).Changed() {
+						a.store.NoLinkTitles = !on
+						a.settingsChanged()
+					}
+				})
 				item(locales.RowKeepDays(), locales.DetailKeepDays(), func() {
 					choice := a.keepDaysChoice()
 					if ui.Segmented(c, &choice, keepDaysLabels()...).Label(locales.RowKeepDays()).Changed() {

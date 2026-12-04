@@ -214,5 +214,18 @@
   "buttonsPreview": "Preview",
   "buttonsReset": "Reset Buttons",
   "buttonsNone": "No buttons",
-  "showButton": "Show the {name} button"
+  "showButton": "Show the {name} button",
+  "filterColors": "Colours",
+  "filterLinks": "Links",
+  "filterJSON": "JSON",
+  "filterPaths": "Paths",
+  "actCopyHex": "Copy as HEX",
+  "actCopyRGB": "Copy as RGB",
+  "actCopyHSL": "Copy as HSL",
+  "actJSONPretty": "Copy Formatted JSON",
+  "actJSONCompact": "Copy Compact JSON",
+  "copyAsValue": "Copy as {value}",
+  "jsonInvalid": "Not valid JSON: {error}",
+  "rowLinkTitles": "Link Titles",
+  "detailLinkTitles": "Visits copied links for their page titles; links with a token, a code and the like are never visited"
 }

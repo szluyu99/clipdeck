@@ -70,6 +70,7 @@ func (a *app) hoverCard(c *ui.Context, said *labels, x Snippet, wants bool) {
 func (a *app) hideCard() {
 	a.hoverKey, a.cardHovered = "", false
 	a.cardItem = Snippet{}
+	a.cardJSON = cardJSON{}
 	// The big picture of the card is up to 4 MB decoded: it goes with it.
 	a.pictures = nil
 }
@@ -123,6 +124,31 @@ func (a *app) drawCard(c *ui.Context, said *labels) {
 						}
 						return
 					}
+					switch a.kindOf(x) {
+					case groupColor:
+						if col, ok := parseColor(x.Body); ok {
+							ui.Box(c).Height(72).Radius(8).Background(ui.RGBA(col.r, col.g, col.b, float32(col.a))).Border(1, t.Text.Alpha(.15))
+							for _, v := range []string{col.hex(), col.rgb(), col.hsl()} {
+								ui.Text(c, v).Font("monospace").FontSize(12).Selectable()
+							}
+							return
+						}
+					case groupJSON:
+						// Laid out once for the card, not every frame it draws.
+						if a.cardJSON.id != x.ID || a.cardJSON.body != x.Body {
+							pretty, err := prettyJSON(x.Body)
+							if err != nil {
+								pretty = x.Body
+							}
+							a.cardJSON = cardJSON{x.ID, x.Body, pretty}
+						}
+						body, cut := previewText(a.cardJSON.pretty, a.store.previewChars())
+						ui.Text(c, body).Font("monospace").FontSize(12).LineHeight(1.35).Selectable()
+						if cut {
+							ui.Text(c, said.cardCut).FontSize(11).TextColor(t.TextMuted)
+						}
+						return
+					}
 					body, cut := previewText(x.Body, a.store.previewChars())
 					ui.Text(c, body).FontSize(12.5).LineHeight(1.4).Selectable()
 					if cut {
@@ -170,4 +196,10 @@ func (a *app) onCard() bool {
 		return a.pointerOn(a.cardRect)
 	}
 	return a.cardHovered
+}
+
+// cardJSON is the JSON the card shows, laid out: the copy it was made from,
+// and the text.
+type cardJSON struct {
+	id, body, pretty string
 }
