@@ -63,6 +63,7 @@ type settings struct {
 	SnippetsHotkey string              `json:"snippets_hotkey,omitempty"`
 	RowButtons     map[string][]string `json:"row_buttons,omitempty"`
 	NoLinkTitles   bool                `json:"no_link_titles,omitempty"`
+	MergeJoin      int                 `json:"merge_join,omitempty"`
 }
 
 const (
@@ -97,6 +98,7 @@ func (s Store) settings() settings {
 		SnippetsHotkey: s.SnippetsHotkey,
 		RowButtons:     s.RowButtons,
 		NoLinkTitles:   s.NoLinkTitles,
+		MergeJoin:      s.MergeJoin,
 	}
 }
 
@@ -126,6 +128,7 @@ func (s Store) withSettings(c settings) Store {
 	s.SnippetsHotkey = c.SnippetsHotkey
 	s.RowButtons = c.RowButtons
 	s.NoLinkTitles = c.NoLinkTitles
+	s.MergeJoin = c.MergeJoin
 	return s
 }
 

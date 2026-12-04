@@ -120,6 +120,9 @@ type Store struct {
 	RowButtons map[string][]string `json:"row_buttons,omitempty"`
 	// NoLinkTitles keeps the app from visiting copied links for their titles.
 	NoLinkTitles bool `json:"no_link_titles,omitempty"`
+	// MergeJoin is what goes between the texts copied as one, by its place in
+	// mergeJoins: 0 is a line break.
+	MergeJoin int `json:"merge_join,omitempty"`
 }
 
 // zoomChoices are the sizes the settings offer, as percentages.

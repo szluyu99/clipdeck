@@ -24,6 +24,9 @@ when it comes up in an update prompt.
   and copied formatted or compact; the path of a file is a file, opened and shown in the Finder.
   Each is a kind in the filter and in the row buttons' settings. Titles are fetched once, never
   for a link that may carry a secret in its query, and can be turned off.
+- **Copy several as one.** ⇧-click rows, or ⇧↑ ⇧↓, and they are numbered in the order chosen; a
+  bar under the rows says how many, joins them by a line, a blank line, a space or a comma, and
+  ⏎ copies them together. A merge outlives a search, so its pieces can be found one by one.
 - **Files show the Finder's icons**, a folder's row opens it in the Finder, and a file that is gone
   has the icon of its kind.
 - **The first launch says how the app is used**: the panel opens by itself once, with the keys

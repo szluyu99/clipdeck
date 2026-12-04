@@ -16,7 +16,7 @@
   "openSettings": "Settings (⌘,)",
   "hintPaste": "⏎ Paste · ⌘⏎ Copy only",
   "hintCopy": "⏎ Copy · ⌘⏎ Copy and paste",
-  "hintHistoryKeys": " · ⌘S Keep · ⌘P Pin · ⌘O Open link · ⌘D Delete",
+  "hintHistoryKeys": " · ⌘S Keep · ⌘P Pin · ⇧↑↓ Choose Several · ⌘D Delete",
   "hintSnippetKeys": " · ⌘N New · ⌘E Edit · ⌘[ ⌘] Reorder · ⌘D Delete",
   "emptyMatch": "Nothing matches",
   "emptySnippets": "No snippets yet. Press ⌘N, or ⌘S on a copy",
@@ -227,5 +227,16 @@
   "copyAsValue": "Copy as {value}",
   "jsonInvalid": "Not valid JSON: {error}",
   "rowLinkTitles": "Link Titles",
-  "detailLinkTitles": "Visits copied links for their page titles; links with a token, a code and the like are never visited"
+  "detailLinkTitles": "Visits copied links for their page titles; links with a token, a code and the like are never visited",
+  "mergeCount": "{n, plural, one {# chosen} other {# chosen}}",
+  "mergeJoin": "Join with",
+  "joinNewline": "Line",
+  "joinBlank": "Blank Line",
+  "joinSpace": "Space",
+  "joinComma": "Comma",
+  "mergeCopy": "Copy Together ⏎",
+  "mergeClear": "Clear esc",
+  "mergeHint": "⇧-click or ⇧↑↓ to choose several and copy them together",
+  "mergeOnlyText": "Only text can be copied together",
+  "mergedN": "{n, plural, one {# copied together} other {# copied together}}"
 }

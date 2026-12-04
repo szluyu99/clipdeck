@@ -69,6 +69,7 @@ func (a *app) refresh() {
 	// made: folding a log, or saying a number in words, takes a frame that a
 	// pointer moving over the list does not need. The lines an earlier list
 	// made go with it, which a map of the copies' text could not do.
+	a.pruneMerge()
 	a.makeRowTexts()
 	a.header = [2]string{locales.TabHistory(len(a.store.History)), locales.TabSnippets(len(a.store.Snippets))}
 	// A search says how much it found, over the count of the list it searched:

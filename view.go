@@ -2,6 +2,7 @@ package main
 
 import (
 	"github.com/szluyu99/clipdeck/locales"
+	"slices"
 	"time"
 	"unicode/utf8"
 
@@ -38,7 +39,9 @@ func (a *app) view(c *ui.Context) {
 	// the search field clears its query itself, and the app the history is
 	// narrowed to goes next.
 	if keys && !editing && c.Shortcut(0, ui.KeyEscape) {
-		if a.filtering() {
+		if a.merging() || len(a.merge) > 0 {
+			a.clearMerge()
+		} else if a.filtering() {
 			a.clearFrom()
 		} else {
 			a.hide()
@@ -101,10 +104,21 @@ func (a *app) view(c *ui.Context) {
 	// action, pasting the one the settings may ask for.
 	// A key held down asks again every frame: ⌘↩ is one copy.
 	if keys && !editing && c.Shortcut(ui.Cmd, ui.KeyEnter) && time.Since(a.copiedAt) > 250*time.Millisecond {
-		a.copyWith(!a.store.PasteAfterCopy)
+		if a.merging() {
+			a.copyMerge(!a.store.PasteAfterCopy)
+		} else {
+			a.copyWith(!a.store.PasteAfterCopy)
+		}
 	}
 	if keys && !editing && c.Shortcut(0, ui.KeyDown) {
 		a.move(1)
+	}
+	// ⇧↑ and ⇧↓ choose rows to copy as one.
+	if keys && !editing && c.Shortcut(ui.Shift, ui.KeyDown) {
+		a.extendMerge(1)
+	}
+	if keys && !editing && c.Shortcut(ui.Shift, ui.KeyUp) {
+		a.extendMerge(-1)
 	}
 	if keys && !editing && c.Shortcut(0, ui.KeyUp) {
 		a.move(-1)
@@ -219,7 +233,11 @@ func (a *app) view(c *ui.Context) {
 			a.opened = true
 		}
 		if f.Submitted() {
-			a.copy()
+			if a.merging() {
+				a.copyMerge(a.store.PasteAfterCopy)
+			} else {
+				a.copy()
+			}
 		}
 		if a.welcoming() {
 			a.welcome(c, t)
@@ -292,8 +310,13 @@ func (a *app) view(c *ui.Context) {
 					// that arrives.
 					chosenHighlight(c, t)
 				}
-				// The number ⌘ and it choose the row by.
-				a.rowNumber(c, i, t)
+				// The number ⌘ and it choose the row by; a row chosen for a
+				// merge, its place in it.
+				if at := a.mergeAt(x.ID); at > 0 {
+					a.mergeMark(c, at, t)
+				} else {
+					a.rowNumber(c, i, t)
+				}
 				// The room above and below is the text's, not the row's: the
 				// buttons the chosen row shows are taller than a line, and a
 				// row they made taller would move as the choice did.
@@ -408,6 +431,13 @@ func (a *app) view(c *ui.Context) {
 			{
 				double, single := row.DoubleClicked(), row.Clicked()
 				switch {
+				case single && a.modifiers&ui.Shift != 0:
+					// ⇧-click chooses the row for a merge, and copies nothing.
+					a.later(func() {
+						if j := slices.IndexFunc(a.rows, func(r Snippet) bool { return r.ID == id }); j >= 0 {
+							a.toggleMerge(j)
+						}
+					})
 				case a.store.CopyOnDouble && double:
 					a.later(func() { a.selectID(id); a.copy() })
 				case single:
@@ -482,6 +512,7 @@ func (a *app) view(c *ui.Context) {
 		default:
 			a.hideCard()
 		}
+		a.mergeBar(c, t)
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 			a.rowAction(c, gearIcon, said.openSettings, t.Accent, t.TextMuted, a.openSettings)
 			ui.Spacer(c).Grow(1)

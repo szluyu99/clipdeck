@@ -258,16 +258,16 @@ func (msgs Messages) HintCopy() string {
 	return Catalog.Format(msgs.locale, "hintCopy", nil)
 }
 
-// HintHistoryKeys says " · ⌘S 收藏 · ⌘P 置顶 · ⌘O 打开链接 · ⌘D 删除"
+// HintHistoryKeys says " · ⌘S 收藏 · ⌘P 置顶 · ⇧↑↓ 多选 · ⌘D 删除"
 // in the language the app shows.
 //
-// The rest of the footer, on the history.
+// The history's keys, after what Enter does.
 func HintHistoryKeys() string { return In(i18n.Locale()).HintHistoryKeys() }
 
-// HintHistoryKeys says " · ⌘S 收藏 · ⌘P 置顶 · ⌘O 打开链接 · ⌘D 删除"
+// HintHistoryKeys says " · ⌘S 收藏 · ⌘P 置顶 · ⇧↑↓ 多选 · ⌘D 删除"
 // in the language of msgs.
 //
-// The rest of the footer, on the history.
+// The history's keys, after what Enter does.
 func (msgs Messages) HintHistoryKeys() string {
 	return Catalog.Format(msgs.locale, "hintHistoryKeys", nil)
 }
@@ -3244,4 +3244,158 @@ func DetailLinkTitles() string { return In(i18n.Locale()).DetailLinkTitles() }
 // What the link titles setting does, and what it leaves alone.
 func (msgs Messages) DetailLinkTitles() string {
 	return Catalog.Format(msgs.locale, "detailLinkTitles", nil)
+}
+
+// MergeCount says "已选 {n} 条"
+// in the language the app shows.
+//
+// The merge bar: how many rows are chosen to be copied as one.
+func MergeCount(n int) string { return In(i18n.Locale()).MergeCount(n) }
+
+// MergeCount says "已选 {n} 条"
+// in the language of msgs.
+//
+// The merge bar: how many rows are chosen to be copied as one.
+func (msgs Messages) MergeCount(n int) string {
+	return Catalog.Format(msgs.locale, "mergeCount", map[string]any{"n": n})
+}
+
+// MergeJoin says "分隔"
+// in the language the app shows.
+//
+// The merge bar: the label of what goes between the texts.
+func MergeJoin() string { return In(i18n.Locale()).MergeJoin() }
+
+// MergeJoin says "分隔"
+// in the language of msgs.
+//
+// The merge bar: the label of what goes between the texts.
+func (msgs Messages) MergeJoin() string {
+	return Catalog.Format(msgs.locale, "mergeJoin", nil)
+}
+
+// JoinNewline says "换行"
+// in the language the app shows.
+//
+// A merge's texts joined by a line break.
+func JoinNewline() string { return In(i18n.Locale()).JoinNewline() }
+
+// JoinNewline says "换行"
+// in the language of msgs.
+//
+// A merge's texts joined by a line break.
+func (msgs Messages) JoinNewline() string {
+	return Catalog.Format(msgs.locale, "joinNewline", nil)
+}
+
+// JoinBlank says "空行"
+// in the language the app shows.
+//
+// A merge's texts joined by an empty line.
+func JoinBlank() string { return In(i18n.Locale()).JoinBlank() }
+
+// JoinBlank says "空行"
+// in the language of msgs.
+//
+// A merge's texts joined by an empty line.
+func (msgs Messages) JoinBlank() string {
+	return Catalog.Format(msgs.locale, "joinBlank", nil)
+}
+
+// JoinSpace says "空格"
+// in the language the app shows.
+//
+// A merge's texts joined by a space.
+func JoinSpace() string { return In(i18n.Locale()).JoinSpace() }
+
+// JoinSpace says "空格"
+// in the language of msgs.
+//
+// A merge's texts joined by a space.
+func (msgs Messages) JoinSpace() string {
+	return Catalog.Format(msgs.locale, "joinSpace", nil)
+}
+
+// JoinComma says "逗号"
+// in the language the app shows.
+//
+// A merge's texts joined by a comma and a space.
+func JoinComma() string { return In(i18n.Locale()).JoinComma() }
+
+// JoinComma says "逗号"
+// in the language of msgs.
+//
+// A merge's texts joined by a comma and a space.
+func (msgs Messages) JoinComma() string {
+	return Catalog.Format(msgs.locale, "joinComma", nil)
+}
+
+// MergeCopy says "合并复制 ⏎"
+// in the language the app shows.
+//
+// The merge bar's button that copies the chosen texts as one.
+func MergeCopy() string { return In(i18n.Locale()).MergeCopy() }
+
+// MergeCopy says "合并复制 ⏎"
+// in the language of msgs.
+//
+// The merge bar's button that copies the chosen texts as one.
+func (msgs Messages) MergeCopy() string {
+	return Catalog.Format(msgs.locale, "mergeCopy", nil)
+}
+
+// MergeClear says "清除 esc"
+// in the language the app shows.
+//
+// The merge bar's button that unchooses the rows.
+func MergeClear() string { return In(i18n.Locale()).MergeClear() }
+
+// MergeClear says "清除 esc"
+// in the language of msgs.
+//
+// The merge bar's button that unchooses the rows.
+func (msgs Messages) MergeClear() string {
+	return Catalog.Format(msgs.locale, "mergeClear", nil)
+}
+
+// MergeHint says "⇧ 点击或 ⇧↑↓ 多选，合并复制"
+// in the language the app shows.
+//
+// The footer's hint of the merge, after the keys.
+func MergeHint() string { return In(i18n.Locale()).MergeHint() }
+
+// MergeHint says "⇧ 点击或 ⇧↑↓ 多选，合并复制"
+// in the language of msgs.
+//
+// The footer's hint of the merge, after the keys.
+func (msgs Messages) MergeHint() string {
+	return Catalog.Format(msgs.locale, "mergeHint", nil)
+}
+
+// MergeOnlyText says "只能合并文字"
+// in the language the app shows.
+//
+// Why a picture or files could not be added to a merge.
+func MergeOnlyText() string { return In(i18n.Locale()).MergeOnlyText() }
+
+// MergeOnlyText says "只能合并文字"
+// in the language of msgs.
+//
+// Why a picture or files could not be added to a merge.
+func (msgs Messages) MergeOnlyText() string {
+	return Catalog.Format(msgs.locale, "mergeOnlyText", nil)
+}
+
+// MergedN says "已合并复制 {n} 条"
+// in the language the app shows.
+//
+// The notice of a merge copied.
+func MergedN(n int) string { return In(i18n.Locale()).MergedN(n) }
+
+// MergedN says "已合并复制 {n} 条"
+// in the language of msgs.
+//
+// The notice of a merge copied.
+func (msgs Messages) MergedN(n int) string {
+	return Catalog.Format(msgs.locale, "mergedN", map[string]any{"n": n})
 }

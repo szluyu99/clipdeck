@@ -42,6 +42,9 @@ func (a *app) panelHeight() int {
 	if a.welcoming() {
 		h += welcomeHeight
 	}
+	if a.merging() {
+		h += mergeBarHeight
+	}
 	for i := 0; i < last; i++ {
 		h += a.rowHeight(i)
 	}
@@ -229,6 +232,7 @@ func (a *app) hide() {
 		}
 	}
 	a.hideCard()
+	a.merge = nil // a merge is gathered while the panel is up
 	a.win.Hide()
 }
 

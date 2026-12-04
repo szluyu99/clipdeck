@@ -82,9 +82,9 @@
   "@hintCopy": {
     "description": "The footer, while Enter copies."
   },
-  "hintHistoryKeys": " · ⌘S 收藏 · ⌘P 置顶 · ⌘O 打开链接 · ⌘D 删除",
+  "hintHistoryKeys": " · ⌘S 收藏 · ⌘P 置顶 · ⇧↑↓ 多选 · ⌘D 删除",
   "@hintHistoryKeys": {
-    "description": "The rest of the footer, on the history."
+    "description": "The history's keys, after what Enter does."
   },
   "hintSnippetKeys": " · ⌘N 新建 · ⌘E 编辑 · ⌘[ ⌘] 排序 · ⌘D 删除",
   "@hintSnippetKeys": {
@@ -1132,5 +1132,61 @@
   "detailLinkTitles": "访问复制的链接，显示网页标题；带 token、code 等参数的链接不访问",
   "@detailLinkTitles": {
     "description": "What the link titles setting does, and what it leaves alone."
+  },
+  "mergeCount": "已选 {n} 条",
+  "@mergeCount": {
+    "description": "The merge bar: how many rows are chosen to be copied as one.",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "mergeJoin": "分隔",
+  "@mergeJoin": {
+    "description": "The merge bar: the label of what goes between the texts."
+  },
+  "joinNewline": "换行",
+  "@joinNewline": {
+    "description": "A merge's texts joined by a line break."
+  },
+  "joinBlank": "空行",
+  "@joinBlank": {
+    "description": "A merge's texts joined by an empty line."
+  },
+  "joinSpace": "空格",
+  "@joinSpace": {
+    "description": "A merge's texts joined by a space."
+  },
+  "joinComma": "逗号",
+  "@joinComma": {
+    "description": "A merge's texts joined by a comma and a space."
+  },
+  "mergeCopy": "合并复制 ⏎",
+  "@mergeCopy": {
+    "description": "The merge bar's button that copies the chosen texts as one."
+  },
+  "mergeClear": "清除 esc",
+  "@mergeClear": {
+    "description": "The merge bar's button that unchooses the rows."
+  },
+  "mergeHint": "⇧ 点击或 ⇧↑↓ 多选，合并复制",
+  "@mergeHint": {
+    "description": "The footer's hint of the merge, after the keys."
+  },
+  "mergeOnlyText": "只能合并文字",
+  "@mergeOnlyText": {
+    "description": "Why a picture or files could not be added to a merge."
+  },
+  "mergedN": "已合并复制 {n} 条",
+  "@mergedN": {
+    "description": "The notice of a merge copied.",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "3"
+      }
+    }
   }
 }
