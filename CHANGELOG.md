@@ -4,26 +4,24 @@ Every release is a tag; the packages are on the
 [releases page](https://github.com/szluyu99/clipdeck/releases). This file says what a version means
 when it comes up in an update prompt.
 
-## Unreleased
+## 0.9.0
 
 - **Files copied in the Finder are in the history.** A copy of files put no text on the clipboard
   and was dropped. It is a row now, with the files' name and folder; copied again it puts the files
   back, to paste into the Finder, a mail or a chat, and a file moved since is marked as missing.
   ⌘O opens them, ⌘R shows them in the Finder, ⌘L looks at them in Quick Look, ⌥⌘C copies their
   paths, and a row of files can be dragged out of the panel into another app.
-- **Files are a kind of their own in the filter**, beside text and pictures, and the filter offers
-  only the kinds the list has. **A picture opens** in the system's picture viewer with ⌘O or its
-  button.
 - **The chosen row shows every button it has**, the files' ones too, rather than the four that
   fitted. Which of them show is a setting for each kind of row — text, pictures, files, snippets —
   listing only the buttons that kind can have, each turned on or off and dragged into the order
-  wanted; a hidden button's keys still work. A picture can be looked at with ⌘L too, and copied
-  as a PNG file with ⌥⏎, to paste into the Finder.
+  wanted; a hidden button's keys still work. A picture opens in the picture viewer with ⌘O, is
+  looked at with ⌘L, and is copied as a PNG file with ⌥⏎, to paste into the Finder.
 - **A copy is shown as what it is.** A colour has a swatch, and buttons that copy it as HEX, RGB
   or HSL; a link shows its page's title over the address; JSON is marked, laid out in its card,
   and copied formatted or compact; the path of a file is a file, opened and shown in the Finder.
-  Each is a kind in the filter and in the row buttons' settings. Titles are fetched once, never
-  for a link that may carry a secret in its query, and can be turned off.
+  Each is a kind in the filter, which offers only the kinds the list has, and in the row buttons'
+  settings. Titles are fetched once, never for a link that may carry a secret nor for a page on
+  this Mac or the local network, and can be turned off.
 - **Copy several as one.** ⇧-click rows, or ⇧↑ ⇧↓, and they are numbered in the order chosen; a
   bar under the rows says how many, joins them by a line, a blank line, a space or a comma, and
   ⏎ copies them together. A merge outlives a search, so its pieces can be found one by one.
