@@ -115,24 +115,25 @@ type app struct {
 	flashFresh bool      // the mark was made since the last frame
 
 	// What the tests put in place of the system; nil is the system.
-	write        func(string) error // puts text on the clipboard
-	writeImage   func([]byte) error // puts a PNG on the clipboard
-	pasteTo      func() error       // types the paste
-	ringFn       func()             // plays the copy's sound
-	settingsHide func()             // hides the settings window
-	saveAs       func(title, name string) (string, error)
-	openAs       func(title string) (string, error)
-	iconOf       func(path string) []byte // an application's icon; nil is the system's
-	source       func() Source            // the app in front; nil asks macOS
-	onMain       func(func())             // runs on the main thread; nil sends it there
-	dockPolicy   func(show bool)          // shows or hides the Dock icon; nil is mygo's
-	openURL      func(url string) error   // opens a link in the browser; nil is mygo's
-	checkUpdates func()                   // asks for a newer release; nil is the updater's
-	undo         *undoable                // the row the last delete took, while it can come back
-	toasts       []toastMsg               // what the panel's next frame says, beneath the rows
-	settingsSaid []toastMsg               // what the settings' next frame says
-	inlineThumbs bool                     // make the small copies of pictures as they are copied
-	offClipboard func()                   // stops hearing the clipboard
+	write         func(string) error // puts text on the clipboard
+	writeImage    func([]byte) error // puts a PNG on the clipboard
+	pasteTo       func() error       // types the paste
+	ringFn        func()             // plays the copy's sound
+	settingsHide  func()             // hides the settings window
+	saveAs        func(title, name string) (string, error)
+	openAs        func(title string) (string, error)
+	iconOf        func(path string) []byte // an application's icon; nil is the system's
+	source        func() Source            // the app in front; nil asks macOS
+	onMain        func(func())             // runs on the main thread; nil sends it there
+	dockPolicy    func(show bool)          // shows or hides the Dock icon; nil is mygo's
+	openURL       func(url string) error   // opens a link in the browser; nil is mygo's
+	checkUpdates  func()                   // asks for a newer release; nil is the updater's
+	undo          *undoable                // the row the last delete took, while it can come back
+	toasts        []toastMsg               // what the panel's next frame says, beneath the rows
+	settingsSaid  []toastMsg               // what the settings' next frame says
+	inlineThumbs  bool                     // make the small copies of pictures as they are copied
+	offClipboard  func()                   // stops hearing the clipboard
+	requestAccess func()                   // asks for the Accessibility permission, in place of the system
 }
 
 // devName is what a build of the source calls itself, and the directory it

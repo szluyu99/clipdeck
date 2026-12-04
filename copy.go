@@ -75,7 +75,7 @@ func (a *app) afterCopy(paste bool) {
 			// nobody. Without the permission it offers the way to it.
 			msg := locales.CopiedNotPasted(err.Error())
 			if err.Error() == locales.PasteNeedsAccess() {
-				a.toasts = append(a.toasts, toastMsg{text: msg, action: locales.GrantAccess(), run: openAccessibilitySettings})
+				a.toasts = append(a.toasts, toastMsg{text: msg, action: locales.GrantAccess(), run: a.askForAccess})
 				a.invalidate()
 			} else {
 				a.say(msg)

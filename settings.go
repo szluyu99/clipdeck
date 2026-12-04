@@ -226,7 +226,7 @@ func (a *app) settingsView(c *ui.Context) {
 						}
 						if a.store.PasteAfterCopy {
 							if err := canPaste(); err != nil {
-								ui.Button(c, locales.GrantAccess()).MinWidth(72).Shrink(0).OnClick(openAccessibilitySettings)
+								ui.Button(c, locales.GrantAccess()).MinWidth(72).Shrink(0).OnClick(a.askForAccess)
 							}
 						}
 					})

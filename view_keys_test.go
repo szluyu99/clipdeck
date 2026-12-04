@@ -416,6 +416,8 @@ func TestEnterCopiesOrPastes(t *testing.T) {
 func TestCopySaysWhyItDidNotPaste(t *testing.T) {
 	a := testApp(t)
 	a.pasteTo = func() error { return errors.New("需要辅助功能权限") }
+	asked := 0
+	a.requestAccess = func() { asked++ }
 	a.store.PasteAfterCopy = true
 	a.selected = 0
 	a.copy()
@@ -425,9 +427,14 @@ func TestCopySaysWhyItDidNotPaste(t *testing.T) {
 	if !strings.Contains(a.toasted(), "未能粘贴") {
 		t.Errorf("the toast says %q", a.toasted())
 	}
-	// Without the permission the toast offers the way to it.
+	// Without the permission the toast offers the way to it, and the button
+	// asks the system, which is the only thing that puts the app in the list.
 	if len(a.toasts) != 1 || a.toasts[0].action != locales.GrantAccess() {
-		t.Errorf("the toast offers %+v", a.toasts)
+		t.Fatalf("the toast offers %+v", a.toasts)
+	}
+	a.toasts[0].run()
+	if asked != 1 {
+		t.Errorf("the button asked the system %d times", asked)
 	}
 }
 
