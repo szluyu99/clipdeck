@@ -368,7 +368,7 @@ func (a *app) newSettingsWindow() {
 	// close keeps the app from quitting, which made ⌘Q and the menu's Quit
 	// do nothing.
 	w.OnClose(func(e *mygo.CloseEvent) {
-		if a.quitting {
+		if a.settingsMayClose() {
 			return
 		}
 		e.PreventDefault()
