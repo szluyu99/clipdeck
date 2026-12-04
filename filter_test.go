@@ -36,7 +36,7 @@ func TestTheKindsFilterTheList(t *testing.T) {
 		t.Errorf("%d rows with no filter, want 4", len(a.rows))
 	}
 
-	a.setFilterChoice(1) // text
+	a.setKind(filterKinds[1]) // text
 	if len(a.rows) != 2 {
 		t.Errorf("%d rows of text, want 2", len(a.rows))
 	}
@@ -46,7 +46,7 @@ func TestTheKindsFilterTheList(t *testing.T) {
 		}
 	}
 
-	a.setFilterChoice(2) // pictures
+	a.setKind(filterKinds[2]) // pictures
 	if len(a.rows) != 2 {
 		t.Errorf("%d rows of pictures, want 2", len(a.rows))
 	}
@@ -56,7 +56,7 @@ func TestTheKindsFilterTheList(t *testing.T) {
 		}
 	}
 
-	a.setFilterChoice(0) // all
+	a.setKind(filterKinds[0]) // all
 	if len(a.rows) != 4 {
 		t.Errorf("%d rows with no filter again, want 4", len(a.rows))
 	}
@@ -230,7 +230,7 @@ func TestDeletingTheLastOfAKindLeavesNoFilter(t *testing.T) {
 		{ID: "s2", Title: "pic", Image: "shot.png", W: 10, H: 10, Updated: time.Now()},
 	}
 	a.refresh()
-	a.setFilterChoice(2) // pictures
+	a.setKind(filterKinds[2]) // pictures
 	if len(a.rows) != 1 {
 		t.Fatalf("%d rows of pictures, want 1", len(a.rows))
 	}
@@ -261,7 +261,7 @@ func TestDeletingTheLastOfAKindLeavesNoFilter(t *testing.T) {
 // that holds one kind again drops a choice that no longer says anything.
 func TestTheKindFallsBackWhenTheListHasOneAgain(t *testing.T) {
 	a := mixedApp(t)
-	a.setFilterChoice(2) // pictures
+	a.setKind(filterKinds[2]) // pictures
 	if a.kind != filterImages {
 		t.Fatal("the pictures were not chosen")
 	}

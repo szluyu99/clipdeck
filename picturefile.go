@@ -59,11 +59,7 @@ func (a *app) copyPictureAsFile() {
 	}
 	p, err := a.pictureFile(a.rows[a.selected])
 	if err == nil {
-		if a.writeFiles != nil {
-			err = a.writeFiles([]string{p})
-		} else {
-			err = writeFiles([]string{p})
-		}
+		err = a.putFiles([]string{p})
 	}
 	if err != nil {
 		a.say(locales.CopyFailed(err.Error()))

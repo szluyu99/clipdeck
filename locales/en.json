@@ -236,7 +236,6 @@
   "joinComma": "Comma",
   "mergeCopy": "Copy Together ⏎",
   "mergeClear": "Clear esc",
-  "mergeHint": "⇧-click or ⇧↑↓ to choose several and copy them together",
   "mergeOnlyText": "Only text can be copied together",
   "mergedN": "{n, plural, one {# copied together} other {# copied together}}",
   "sectionStats": "Statistics",

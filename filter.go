@@ -29,27 +29,12 @@ var filterGroup = [...]string{
 	filterColors: groupColor, filterLinks: groupLink, filterJSON: groupJSON, filterPaths: groupPath,
 }
 
-// kindOfCopy is the kind of x worked out afresh, for a list without an app to
-// keep it.
-func kindOfCopy(x Snippet) string {
-	switch {
-	case x.Image != "":
-		return groupImage
-	case len(x.Files) > 0:
-		return groupFiles
-	}
-	return textKind(x.Body)
-}
-
 // keepKind reports whether x is of the kind the filter asks for. Files are not
 // text though their Body holds their paths, nor is a colour or a link: a
 // filter to the texts is a search for something written.
 func keepKind(x Snippet, kind int, kindOf func(Snippet) string) bool {
 	if kind == filterAll {
 		return true
-	}
-	if kindOf == nil {
-		kindOf = kindOfCopy
 	}
 	return kindOf(x) == filterGroup[kind]
 }
@@ -74,9 +59,6 @@ func filterByKind(xs []Snippet, q string, kind int, keys *searchKeys, kindOf fun
 // all of them first: the filter offers a kind only when the list has some of
 // it, since one it does not have shows an empty list and says nothing.
 func kindsIn(xs []Snippet, kindOf func(Snippet) string) []int {
-	if kindOf == nil {
-		kindOf = kindOfCopy
-	}
 	has := map[string]bool{}
 	for _, x := range xs {
 		if x.Image == "" && len(x.Files) == 0 && x.Body == "" {
@@ -93,11 +75,6 @@ func kindsIn(xs []Snippet, kindOf func(Snippet) string) []int {
 	return kinds
 }
 
-// hasBothKinds reports whether xs holds more than one kind of copy, which is
-// when the filter has anything to say: a list of one kind alone shows the same
-// rows whichever kind is chosen.
-func hasBothKinds(xs []Snippet) bool { return len(kindsIn(xs, nil)) > 2 }
-
 // filterLabels names the kinds, in the language the app shows, by their place
 // in filterKinds.
 func filterLabels() []string {
@@ -107,22 +84,9 @@ func filterLabels() []string {
 	}
 }
 
-// filterChoice is the index of the kind chosen, for ui.Segmented.
-func (a *app) filterChoice() int {
-	for i, k := range filterKinds {
-		if k == a.kind {
-			return i
-		}
-	}
-	return 0
-}
-
-// setFilterChoice takes the index a segmented control reports.
-func (a *app) setFilterChoice(choice int) {
-	if choice < 0 || choice >= len(filterKinds) {
-		return
-	}
-	a.kind = filterKinds[choice]
+// setKind narrows the list to the kind, the first row chosen.
+func (a *app) setKind(kind int) {
+	a.kind = kind
 	a.selected = 0
 	a.hideCard()
 	a.refresh()
@@ -130,7 +94,8 @@ func (a *app) setFilterChoice(choice int) {
 	a.invalidate()
 }
 
-// filterBar shows the kinds when the list holds both, as plain click targets:
+// filterBar shows the kinds when the list holds more than one, as plain click
+// targets:
 // arrow keys must keep moving the choice in the list, not move a control.
 func (a *app) filterBar(c *ui.Context, said *labels) {
 	if !a.bothKinds && !a.filtering() {
@@ -166,12 +131,7 @@ func (a *app) filterBar(c *ui.Context, said *labels) {
 				}
 			})
 			if box.Clicked() && a.kind != kind {
-				a.kind = kind
-				a.selected = 0
-				a.hideCard()
-				a.refresh()
-				a.resizePanel()
-				a.invalidate()
+				a.setKind(kind)
 			}
 		}
 		a.fromChip(c, said, t)

@@ -1171,10 +1171,6 @@
   "@mergeClear": {
     "description": "The merge bar's button that unchooses the rows."
   },
-  "mergeHint": "⇧ 点击或 ⇧↑↓ 多选，合并复制",
-  "@mergeHint": {
-    "description": "The footer's hint of the merge, after the keys."
-  },
   "mergeOnlyText": "只能合并文字",
   "@mergeOnlyText": {
     "description": "Why a picture or files could not be added to a merge."

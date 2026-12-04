@@ -2,20 +2,17 @@ package main
 
 import (
 	"bytes"
-	"time"
-
-	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/transfer"
-	"github.com/egoist/mygo/ui"
-
 	"encoding/json"
 	"fmt"
-	"github.com/szluyu99/clipdeck/locales"
 	"math"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/szluyu99/clipdeck/locales"
 )
 
 // The kinds a copied text can be beside a text: a colour, a link, JSON or the
@@ -326,24 +323,6 @@ func compactJSON(s string) (string, error) {
 		return "", err
 	}
 	return b.String(), nil
-}
-
-// copyText copies text, as a row's button made it from the chosen copy: a
-// colour written another way, JSON laid out another way.
-func (a *app) copyText(text string) {
-	write := a.write
-	if write == nil {
-		write = func(s string) error { return mygo.Clipboard.Write(transfer.TextData(s)) }
-	}
-	if err := write(text); err != nil {
-		a.say(locales.CopyFailed(err.Error()))
-		a.invalidate()
-		return
-	}
-	a.copied = text
-	a.copiedAt = time.Now()
-	a.afterCopy(false)
-	a.invalidate()
 }
 
 // copyJSON copies the chosen JSON as format lays it out.

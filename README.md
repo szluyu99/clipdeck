@@ -146,7 +146,19 @@ does not change — grant it once.
 | [menubar.go](menubar.go) | the menu bar icon |
 | [language.go](language.go) | the language picker |
 | [labels.go](labels.go) | the panel's words, said once per language |
-| `sound_*.go`, `paste_*.go` | per platform: the system's alert, typing into another app |
+| [kinds.go](kinds.go) | the kind of a copied text — a colour, a link, JSON, a path — and their buttons' work |
+| [linktitle.go](linktitle.go) | fetching a link's page title, beside the main thread, never on the local network |
+| [files.go](files.go) | copies of files: their rows, icons, and opening, showing and previewing them |
+| [picturefile.go](picturefile.go) | a picture copied as a PNG file |
+| [merge.go](merge.go) | copying several rows as one |
+| [rowactions.go](rowactions.go) | the chosen row's buttons, as they are drawn |
+| [rowbuttons.go](rowbuttons.go) | which buttons each kind of row has, their order and their hiding |
+| [buttonsettings.go](buttonsettings.go) | the settings' page of the row buttons |
+| [settingspages.go](settingspages.go) | the settings' sidebar, pages and search |
+| [stats.go](stats.go) | counting the copies, and the statistics page |
+| [welcome.go](welcome.go) | what the first launch says |
+| [quit.go](quit.go) | what quitting lets go and keeps |
+| `sound_*.go`, `paste_*.go`, `files_*.go` | per platform: the system's alert, typing into another app, putting files on the clipboard |
 
 ### Languages
 

@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/transfer"
@@ -246,10 +245,10 @@ const maxOpened = 10
 // openFiles opens the chosen files, each in the app the system opens it with,
 // and puts the panel away: the files are where the user is going.
 func (a *app) openFiles() {
-	if !a.chosenFiles() {
+	paths := a.chosenPaths()
+	if len(paths) == 0 {
 		return
 	}
-	paths := a.chosenPaths()
 	if err := errFilesGone(paths); err != nil {
 		a.say(err.Error())
 		return
@@ -297,12 +296,13 @@ func (a *app) previewPicture() {
 // revealFiles shows the chosen files in the Finder, the first of them chosen
 // there, and puts the panel away.
 func (a *app) revealFiles() {
-	if !a.chosenFiles() {
+	paths := a.chosenPaths()
+	if len(paths) == 0 {
 		return
 	}
 	// A file that is gone is shown by its folder, where it was, if that is
 	// still there: it is where to look for what became of it.
-	p := a.chosenPaths()[0]
+	p := paths[0]
 	if _, err := os.Stat(p); err != nil {
 		if _, err := os.Stat(filepath.Dir(p)); err != nil {
 			a.say(locales.FilesGone(filepath.Base(p)))
@@ -319,10 +319,10 @@ func (a *app) revealFiles() {
 // previewFiles shows the first of the chosen files in Quick Look. The panel
 // stays: the preview is a look, and the row is still to be copied or not.
 func (a *app) previewFiles() {
-	if !a.chosenFiles() {
+	paths := a.chosenPaths()
+	if len(paths) == 0 {
 		return
 	}
-	paths := a.chosenPaths()
 	if err := errFilesGone(paths[:1]); err != nil {
 		a.say(err.Error())
 		return
@@ -335,20 +335,7 @@ func (a *app) previewFiles() {
 // copyPaths copies where the chosen files are, as text: a line each, for a
 // terminal or a message that wants the path and not the file.
 func (a *app) copyPaths() {
-	if !a.chosenFiles() {
-		return
+	if paths := a.chosenPaths(); len(paths) > 0 {
+		a.copyText(strings.Join(paths, "\n"))
 	}
-	text := strings.Join(a.chosenPaths(), "\n")
-	write := a.write
-	if write == nil {
-		write = func(s string) error { return mygo.Clipboard.Write(transfer.TextData(s)) }
-	}
-	if err := write(text); err != nil {
-		a.say(locales.CopyFailed(err.Error()))
-		return
-	}
-	a.copied = text
-	a.copiedAt = time.Now()
-	a.afterCopy(false)
-	a.invalidate()
 }

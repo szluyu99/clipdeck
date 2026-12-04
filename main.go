@@ -28,7 +28,7 @@ type app struct {
 	rows        []Snippet
 	query       string  // the search, as typed
 	tab         int     // tabHistory or tabSnippets
-	kind        int     // filterAll, filterText, filterImages or filterFiles
+	kind        int     // the kind the list is narrowed to, one of filterKinds
 	filterKinds []int   // the kinds the filter offers: all, and those the list holds
 	selected    int     // the row the keys act on, -1 for none
 	version     int     // counts the changes to the store, for refreshRows

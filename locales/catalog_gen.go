@@ -3358,20 +3358,6 @@ func (msgs Messages) MergeClear() string {
 	return Catalog.Format(msgs.locale, "mergeClear", nil)
 }
 
-// MergeHint says "⇧ 点击或 ⇧↑↓ 多选，合并复制"
-// in the language the app shows.
-//
-// The footer's hint of the merge, after the keys.
-func MergeHint() string { return In(i18n.Locale()).MergeHint() }
-
-// MergeHint says "⇧ 点击或 ⇧↑↓ 多选，合并复制"
-// in the language of msgs.
-//
-// The footer's hint of the merge, after the keys.
-func (msgs Messages) MergeHint() string {
-	return Catalog.Format(msgs.locale, "mergeHint", nil)
-}
-
 // MergeOnlyText says "只能合并文字"
 // in the language the app shows.
 //

@@ -1,13 +1,14 @@
 package main
 
 import (
-	"github.com/szluyu99/clipdeck/locales"
 	"slices"
 	"time"
 	"unicode/utf8"
 
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
+
+	"github.com/szluyu99/clipdeck/locales"
 )
 
 func (a *app) view(c *ui.Context) {
@@ -541,13 +542,21 @@ func (a *app) view(c *ui.Context) {
 // rowAction is a quiet icon button at the end of the chosen row: muted, and
 // tinted under the pointer.
 func (a *app) rowAction(c *ui.Context, icon *ui.SVG, label string, tint, rest ui.Color, fn func()) {
-	b := ui.Box(c).Size(24, 24).Radius(6).Center().KeepFocus().Label(label).Tooltip(label)
+	actionButton(c, 24, label, tint, rest, fn, func(color ui.Color) {
+		ui.Icon(c, icon).Size(14, 14).TextColor(color)
+	})
+}
+
+// actionButton is a quiet button w wide, drawn by draw in the colour of its
+// state: muted, tinted under the pointer.
+func actionButton(c *ui.Context, w float32, label string, tint, rest ui.Color, fn func(), draw func(ui.Color)) {
+	b := ui.Box(c).Size(w, 24).Radius(6).Center().KeepFocus().Label(label).Tooltip(label)
 	color := rest
 	if b.Hovered() {
 		b.Background(tint.Alpha(0.12))
 		color = tint
 	}
-	b.Children(func() { ui.Icon(c, icon).Size(14, 14).TextColor(color) })
+	b.Children(func() { draw(color) })
 	if b.Clicked() {
 		fn()
 	}
@@ -560,8 +569,8 @@ var downIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" v
 // digitKeys are ⌘1…⌘9's keys, the rows they choose in order.
 var digitKeys = []ui.Key{ui.Key1, ui.Key2, ui.Key3, ui.Key4, ui.Key5, ui.Key6, ui.Key7, ui.Key8, ui.Key9}
 
-// actionsWidth is the end of a row: its details, or the chosen row's
-// buttons, four at most.
+// actionsWidth is the end of a row at its narrowest: the room its details
+// take, which the chosen row's buttons grow past when they need to.
 const actionsWidth = 4*24 + 3*2
 
 var penIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`))

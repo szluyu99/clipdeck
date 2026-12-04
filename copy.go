@@ -6,6 +6,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/transfer"
+
 	"github.com/szluyu99/clipdeck/locales"
 )
 
@@ -29,10 +30,7 @@ func (a *app) copyWith(paste bool) {
 	// keeps a paste into an editor the text the user copied. Pictures are the
 	// one other thing a copy can be.
 	text := x.Body
-	write := a.write
-	if write == nil {
-		write = func(s string) error { return mygo.Clipboard.Write(transfer.TextData(s)) }
-	}
+	write := a.textWriter()
 	if len(x.Files) > 0 {
 		text = "files:" + x.Body
 		write = func(string) error {
@@ -42,10 +40,7 @@ func (a *app) copyWith(paste bool) {
 			if err := errFilesGone(x.Files); err != nil {
 				return err
 			}
-			if a.writeFiles != nil {
-				return a.writeFiles(x.Files)
-			}
-			return writeFiles(x.Files)
+			return a.putFiles(x.Files)
 		}
 	}
 	if x.Image != "" {
@@ -74,6 +69,45 @@ func (a *app) copyWith(paste bool) {
 		a.afterCopy(paste)
 	}
 	a.invalidate()
+}
+
+// textWriter is what puts text on the clipboard: the tests', or the system's.
+func (a *app) textWriter() func(string) error {
+	if a.write != nil {
+		return a.write
+	}
+	return func(s string) error { return mygo.Clipboard.Write(transfer.TextData(s)) }
+}
+
+// putFiles puts the files at paths on the clipboard: the tests' way, or the
+// system's.
+func (a *app) putFiles(paths []string) error {
+	if a.writeFiles != nil {
+		return a.writeFiles(paths)
+	}
+	return writeFiles(paths)
+}
+
+// writeText puts text on the clipboard as a copy the panel made, and reports
+// whether it went: a copy that did not go says why.
+func (a *app) writeText(text string) bool {
+	if err := a.textWriter()(text); err != nil {
+		a.say(locales.CopyFailed(err.Error()))
+		a.invalidate()
+		return false
+	}
+	a.copied = text
+	a.copiedAt = time.Now()
+	return true
+}
+
+// copyText copies text, as a row's button made it from the chosen copy: a
+// colour written another way, JSON laid out another way, the paths of files.
+func (a *app) copyText(text string) {
+	if a.writeText(text) {
+		a.afterCopy(false)
+		a.invalidate()
+	}
 }
 
 // afterCopy says what a copy does next: the sound the settings ask for, then

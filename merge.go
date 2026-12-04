@@ -4,10 +4,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
-	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/szluyu99/clipdeck/locales"
@@ -160,18 +157,10 @@ func (a *app) copyMerge(paste bool) {
 	if !a.merging() {
 		return
 	}
-	text, n := a.mergedText(), len(a.merge)
-	write := a.write
-	if write == nil {
-		write = func(s string) error { return mygo.Clipboard.Write(transfer.TextData(s)) }
-	}
-	if err := write(text); err != nil {
-		a.say(locales.CopyFailed(err.Error()))
-		a.invalidate()
+	n := len(a.merge)
+	if !a.writeText(a.mergedText()) {
 		return
 	}
-	a.copied = text
-	a.copiedAt = time.Now()
 	a.merge = nil
 	if !paste && (a.store.KeepOpen || a.pinned) {
 		a.toast(locales.MergedN(n))

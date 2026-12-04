@@ -1,11 +1,13 @@
 package main
 
 import (
-	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui"
-	"github.com/szluyu99/clipdeck/locales"
 	"strings"
 	"time"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/szluyu99/clipdeck/locales"
 )
 
 // The choices of the preview delay, in the settings, and what they keep.
@@ -166,226 +168,224 @@ func (a *app) settingsView(c *ui.Context) {
 		group(title, draw)
 	}
 	content := func() {
-		{
-			custom(pageStats, locales.SectionStats(), locales.StatsToday()+" "+locales.StatsApps()+" "+locales.StatsTop(), func() { a.statsView(c, t) })
-			section(pageGeneral, locales.SectionGeneral(), func() {
-				item(locales.RowLanguage(), locales.DetailLanguage(), func() { a.languageControl(c) })
-				item(locales.RowHotkey(), a.hotkeyDetail(), func() { a.hotkeyControl(c) })
-				item(locales.RowSnippetsHotkey(), a.slotDetail(slotSnippets), func() { a.slotControl(c, slotSnippets) })
-				if a.win != nil {
-					item(locales.RowLaunch(), locales.DetailLaunch(), func() {
-						on := mygo.App.OpenAtLogin()
-						if ui.Switch(c, &on).Label(locales.RowLaunch()).Changed() {
-							if err := mygo.App.SetOpenAtLogin(on); err != nil {
-								a.toastSettings(locales.LoginFailed(err.Error()))
-							}
+		custom(pageStats, locales.SectionStats(), locales.StatsToday()+" "+locales.StatsApps()+" "+locales.StatsTop(), func() { a.statsView(c, t) })
+		section(pageGeneral, locales.SectionGeneral(), func() {
+			item(locales.RowLanguage(), locales.DetailLanguage(), func() { a.languageControl(c) })
+			item(locales.RowHotkey(), a.hotkeyDetail(), func() { a.hotkeyControl(c) })
+			item(locales.RowSnippetsHotkey(), a.slotDetail(slotSnippets), func() { a.slotControl(c, slotSnippets) })
+			if a.win != nil {
+				item(locales.RowLaunch(), locales.DetailLaunch(), func() {
+					on := mygo.App.OpenAtLogin()
+					if ui.Switch(c, &on).Label(locales.RowLaunch()).Changed() {
+						if err := mygo.App.SetOpenAtLogin(on); err != nil {
+							a.toastSettings(locales.LoginFailed(err.Error()))
 						}
-					})
+					}
+				})
+			}
+			item(locales.RowMenuBar(), locales.DetailMenuBar(), func() {
+				on := a.store.menuBar()
+				if ui.Switch(c, &on).Label(locales.RowMenuBar()).Changed() {
+					a.store.HideMenuBar = !on
+					a.syncMenuBar()
+					a.settingsChanged()
 				}
-				item(locales.RowMenuBar(), locales.DetailMenuBar(), func() {
-					on := a.store.menuBar()
-					if ui.Switch(c, &on).Label(locales.RowMenuBar()).Changed() {
-						a.store.HideMenuBar = !on
-						a.syncMenuBar()
-						a.settingsChanged()
-					}
-				})
-				item(locales.RowTheme(), locales.DetailTheme(), func() {
-					choice := a.themeChoice()
-					if ui.Segmented(c, &choice, themeLabels()...).Label(locales.RowTheme()).Changed() {
-						a.setThemeChoice(choice)
-					}
-				})
-				item(locales.RowZoom(), locales.DetailZoom(), func() {
-					choice := a.zoomChoice()
-					if ui.Segmented(c, &choice, zoomLabels()...).Label(locales.RowZoom()).Changed() {
-						a.setZoomChoice(choice)
-					}
-				})
-				item(locales.RowDock(), locales.DetailDock(), func() {
-					on := !a.store.HideDock
-					if ui.Switch(c, &on).Label(locales.RowDock()).Changed() {
-						a.store.HideDock = !on
-						a.syncDock()
-						a.settingsChanged()
-					}
-				})
-				item(locales.RowPanelTitle(), locales.DetailPanelTitle(), func() {
-					on := !a.store.HideTitle
-					if ui.Switch(c, &on).Label(locales.RowPanelTitle()).Changed() {
-						a.store.HideTitle = !on
-						a.settingsChanged()
-					}
-				})
 			})
-			section(pageHistory, locales.SectionHistory(), func() {
-				item(locales.RowMaxHistory(), locales.DetailMaxHistory(), func() {
-					labels := make([]string, len(maxHistoryChoices))
-					for k, n := range maxHistoryChoices {
-						labels[k] = locales.CountN(n)
-						if n < 0 {
-							labels[k] = locales.KeepDaysAll() // 不限
-						}
-					}
-					cur := labels[choiceOf(maxHistoryChoices, a.maxHistoryChoiceValue(), 4)]
-					if ui.Select(c, &cur, labels).Width(110).Label(locales.RowMaxHistory()).Changed() {
-						for k, l := range labels {
-							if l == cur {
-								a.setMaxHistory(maxHistoryChoices[k])
-							}
-						}
-						a.settingsChanged()
-					}
-				})
-				n := len(a.store.History) - len(pinnedOnly(a.store.History))
-				item(locales.RowMaxText(), locales.DetailMaxText(), func() {
-					labels := maxTextLabels()
-					cur := labels[a.maxTextChoice()]
-					if ui.Select(c, &cur, labels).Width(110).Label(locales.RowMaxText()).Changed() {
-						for k, l := range labels {
-							if l == cur {
-								a.store.MaxText = maxTextChoices[k]
-							}
-						}
-						a.settingsChanged()
-					}
-				})
-				item(locales.RowLinkTitles(), locales.DetailLinkTitles(), func() {
-					on := !a.store.NoLinkTitles
-					if ui.Switch(c, &on).Label(locales.RowLinkTitles()).Changed() {
-						a.store.NoLinkTitles = !on
-						a.titles.off.Store(!on)
-						a.settingsChanged()
-					}
-				})
-				item(locales.RowKeepDays(), locales.DetailKeepDays(), func() {
-					choice := a.keepDaysChoice()
-					if ui.Segmented(c, &choice, keepDaysLabels()...).Label(locales.RowKeepDays()).Changed() {
-						a.setKeepDaysChoice(choice)
-					}
-				})
-				item(locales.RowClearHistory(), locales.DetailClearHistory(n), func() {
-					label := locales.ClearNow()
-					if a.confirmClear {
-						label = locales.ClearConfirm()
-					}
-					// The words of a button are cut when the row runs out of
-					// room, which leaves "清空…" in its place: it keeps its width.
-					if ui.Button(c, label).MinWidth(92).Shrink(0).Disabled(n == 0).Clicked() {
-						a.clearHistory()
-					}
-				})
+			item(locales.RowTheme(), locales.DetailTheme(), func() {
+				choice := a.themeChoice()
+				if ui.Segmented(c, &choice, themeLabels()...).Label(locales.RowTheme()).Changed() {
+					a.setThemeChoice(choice)
+				}
 			})
-			section(pageCopy, locales.SectionCopy(), func() {
-				item(locales.RowEnterAction(), locales.DetailEnterAction(), func() {
-					way := 0
+			item(locales.RowZoom(), locales.DetailZoom(), func() {
+				choice := a.zoomChoice()
+				if ui.Segmented(c, &choice, zoomLabels()...).Label(locales.RowZoom()).Changed() {
+					a.setZoomChoice(choice)
+				}
+			})
+			item(locales.RowDock(), locales.DetailDock(), func() {
+				on := !a.store.HideDock
+				if ui.Switch(c, &on).Label(locales.RowDock()).Changed() {
+					a.store.HideDock = !on
+					a.syncDock()
+					a.settingsChanged()
+				}
+			})
+			item(locales.RowPanelTitle(), locales.DetailPanelTitle(), func() {
+				on := !a.store.HideTitle
+				if ui.Switch(c, &on).Label(locales.RowPanelTitle()).Changed() {
+					a.store.HideTitle = !on
+					a.settingsChanged()
+				}
+			})
+		})
+		section(pageHistory, locales.SectionHistory(), func() {
+			item(locales.RowMaxHistory(), locales.DetailMaxHistory(), func() {
+				labels := make([]string, len(maxHistoryChoices))
+				for k, n := range maxHistoryChoices {
+					labels[k] = locales.CountN(n)
+					if n < 0 {
+						labels[k] = locales.KeepDaysAll() // 不限
+					}
+				}
+				cur := labels[choiceOf(maxHistoryChoices, a.maxHistoryChoiceValue(), 4)]
+				if ui.Select(c, &cur, labels).Width(110).Label(locales.RowMaxHistory()).Changed() {
+					for k, l := range labels {
+						if l == cur {
+							a.setMaxHistory(maxHistoryChoices[k])
+						}
+					}
+					a.settingsChanged()
+				}
+			})
+			n := len(a.store.History) - len(pinnedOnly(a.store.History))
+			item(locales.RowMaxText(), locales.DetailMaxText(), func() {
+				labels := maxTextLabels()
+				cur := labels[a.maxTextChoice()]
+				if ui.Select(c, &cur, labels).Width(110).Label(locales.RowMaxText()).Changed() {
+					for k, l := range labels {
+						if l == cur {
+							a.store.MaxText = maxTextChoices[k]
+						}
+					}
+					a.settingsChanged()
+				}
+			})
+			item(locales.RowLinkTitles(), locales.DetailLinkTitles(), func() {
+				on := !a.store.NoLinkTitles
+				if ui.Switch(c, &on).Label(locales.RowLinkTitles()).Changed() {
+					a.store.NoLinkTitles = !on
+					a.titles.off.Store(!on)
+					a.settingsChanged()
+				}
+			})
+			item(locales.RowKeepDays(), locales.DetailKeepDays(), func() {
+				choice := a.keepDaysChoice()
+				if ui.Segmented(c, &choice, keepDaysLabels()...).Label(locales.RowKeepDays()).Changed() {
+					a.setKeepDaysChoice(choice)
+				}
+			})
+			item(locales.RowClearHistory(), locales.DetailClearHistory(n), func() {
+				label := locales.ClearNow()
+				if a.confirmClear {
+					label = locales.ClearConfirm()
+				}
+				// The words of a button are cut when the row runs out of
+				// room, which leaves "清空…" in its place: it keeps its width.
+				if ui.Button(c, label).MinWidth(92).Shrink(0).Disabled(n == 0).Clicked() {
+					a.clearHistory()
+				}
+			})
+		})
+		section(pageCopy, locales.SectionCopy(), func() {
+			item(locales.RowEnterAction(), locales.DetailEnterAction(), func() {
+				way := 0
+				if a.store.PasteAfterCopy {
+					way = 1
+				}
+				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+					if ui.Segmented(c, &way, locales.OnlyCopy(), locales.CopyAndPaste()).Label(locales.RowEnterAction()).Changed() {
+						a.store.PasteAfterCopy = way == 1
+						a.settingsChanged()
+					}
 					if a.store.PasteAfterCopy {
-						way = 1
-					}
-					ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-						if ui.Segmented(c, &way, locales.OnlyCopy(), locales.CopyAndPaste()).Label(locales.RowEnterAction()).Changed() {
-							a.store.PasteAfterCopy = way == 1
-							a.settingsChanged()
+						if err := canPaste(); err != nil {
+							ui.Button(c, locales.GrantAccess()).MinWidth(72).Shrink(0).OnClick(a.askForAccess)
 						}
-						if a.store.PasteAfterCopy {
-							if err := canPaste(); err != nil {
-								ui.Button(c, locales.GrantAccess()).MinWidth(72).Shrink(0).OnClick(a.askForAccess)
-							}
-						}
-					})
-				})
-				item(locales.RowCopySound(), locales.DetailCopySound(), func() {
-					on := a.store.CopySound
-					if ui.Switch(c, &on).Label(locales.RowCopySound()).Changed() {
-						a.store.CopySound = on
-						a.settingsChanged()
-						if on {
-							a.ring() // the sound is heard as it is turned on
-						}
-					}
-				})
-				item(locales.RowCopyMode(), locales.DetailCopyMode(), func() {
-					way := 0
-					if a.store.CopyOnDouble {
-						way = 1
-					}
-					if ui.Segmented(c, &way, locales.ClickOnce(), locales.ClickTwice()).Label(locales.RowCopyMode()).Changed() {
-						a.store.CopyOnDouble = way == 1
-						a.settingsChanged()
-					}
-				})
-				item(locales.RowCloseAfter(), locales.DetailCloseAfter(), func() {
-					closeAfter := !a.store.KeepOpen
-					if ui.Switch(c, &closeAfter).Label(locales.RowCloseAfter()).Changed() {
-						a.store.KeepOpen = !closeAfter
-						a.settingsChanged()
 					}
 				})
 			})
-			custom(pageButtons, locales.SectionRowActions(), rowActionWords(), func() { a.rowActionsSettings(c, t) })
-			section(pagePanel, locales.SectionPanel(), func() {
-				item(locales.RowPanelPlace(), locales.DetailPanelPlace(), func() {
-					labels := positionLabels()
-					where := labels[0]
-					for k, m := range positionModes {
-						if m == a.store.PositionMode {
-							where = labels[k]
+			item(locales.RowCopySound(), locales.DetailCopySound(), func() {
+				on := a.store.CopySound
+				if ui.Switch(c, &on).Label(locales.RowCopySound()).Changed() {
+					a.store.CopySound = on
+					a.settingsChanged()
+					if on {
+						a.ring() // the sound is heard as it is turned on
+					}
+				}
+			})
+			item(locales.RowCopyMode(), locales.DetailCopyMode(), func() {
+				way := 0
+				if a.store.CopyOnDouble {
+					way = 1
+				}
+				if ui.Segmented(c, &way, locales.ClickOnce(), locales.ClickTwice()).Label(locales.RowCopyMode()).Changed() {
+					a.store.CopyOnDouble = way == 1
+					a.settingsChanged()
+				}
+			})
+			item(locales.RowCloseAfter(), locales.DetailCloseAfter(), func() {
+				closeAfter := !a.store.KeepOpen
+				if ui.Switch(c, &closeAfter).Label(locales.RowCloseAfter()).Changed() {
+					a.store.KeepOpen = !closeAfter
+					a.settingsChanged()
+				}
+			})
+		})
+		custom(pageButtons, locales.SectionRowActions(), rowActionWords(), func() { a.rowActionsSettings(c, t) })
+		section(pagePanel, locales.SectionPanel(), func() {
+			item(locales.RowPanelPlace(), locales.DetailPanelPlace(), func() {
+				labels := positionLabels()
+				where := labels[0]
+				for k, m := range positionModes {
+					if m == a.store.PositionMode {
+						where = labels[k]
+					}
+				}
+				if ui.Select(c, &where, labels).Width(130).Label(locales.RowPanelPlace()).Changed() {
+					for k, l := range labels {
+						if l == where {
+							a.store.PositionMode = positionModes[k]
 						}
 					}
-					if ui.Select(c, &where, labels).Width(130).Label(locales.RowPanelPlace()).Changed() {
-						for k, l := range labels {
-							if l == where {
-								a.store.PositionMode = positionModes[k]
-							}
-						}
-						a.settingsChanged()
-					}
-				})
-				item(locales.RowKeepSearch(), locales.DetailKeepSearch(), func() {
-					on := a.store.KeepSearch
-					if ui.Switch(c, &on).Label(locales.RowKeepSearch()).Changed() {
-						a.store.KeepSearch = on
-						a.settingsChanged()
-					}
-				})
-				item(locales.RowRowLines(), locales.DetailRowLines(), func() {
-					choice := a.rowLinesChoice()
-					labels := make([]string, len(rowLinesChoices))
-					for i, n := range rowLinesChoices {
-						labels[i] = locales.LineCount(n)
-					}
-					if ui.Segmented(c, &choice, labels...).Label(locales.RowRowLines()).Changed() {
-						a.store.RowLines = rowLinesChoices[choice]
-						a.settingsChanged()
-						a.resizePanel()
-					}
-				})
-				item(locales.RowPreviewLength(), locales.DetailPreviewLength(), func() {
-					choice := a.previewChoice()
-					if ui.Segmented(c, &choice, previewLabels()...).Label(locales.RowPreviewLength()).Changed() {
-						a.store.PreviewChars = previewChoices[choice]
-						a.settingsChanged()
-					}
-				})
-				item(locales.RowPreview(), locales.DetailPreview(), func() {
-					choice := a.delayChoice()
-					if ui.Segmented(c, &choice, delayLabels()...).Label(locales.RowPreview()).Changed() {
-						a.store.HoverDelayMs = delayValues[choice]
-						a.settingsChanged()
-					}
-				})
+					a.settingsChanged()
+				}
 			})
-			section(pageBackup, locales.SectionBackup(), func() {
-				a.backupControls(c, item)
+			item(locales.RowKeepSearch(), locales.DetailKeepSearch(), func() {
+				on := a.store.KeepSearch
+				if ui.Switch(c, &on).Label(locales.RowKeepSearch()).Changed() {
+					a.store.KeepSearch = on
+					a.settingsChanged()
+				}
 			})
-			section(pageAbout, locales.SectionAbout(), func() {
-				item(locales.RowVersion(), mygo.App.Version(), func() {
-					if ui.Button(c, locales.CheckUpdatesButton()).MinWidth(72).Shrink(0).Clicked() {
-						a.later(a.checkForUpdates)
-					}
-				})
+			item(locales.RowRowLines(), locales.DetailRowLines(), func() {
+				choice := a.rowLinesChoice()
+				labels := make([]string, len(rowLinesChoices))
+				for i, n := range rowLinesChoices {
+					labels[i] = locales.LineCount(n)
+				}
+				if ui.Segmented(c, &choice, labels...).Label(locales.RowRowLines()).Changed() {
+					a.store.RowLines = rowLinesChoices[choice]
+					a.settingsChanged()
+					a.resizePanel()
+				}
 			})
-		}
+			item(locales.RowPreviewLength(), locales.DetailPreviewLength(), func() {
+				choice := a.previewChoice()
+				if ui.Segmented(c, &choice, previewLabels()...).Label(locales.RowPreviewLength()).Changed() {
+					a.store.PreviewChars = previewChoices[choice]
+					a.settingsChanged()
+				}
+			})
+			item(locales.RowPreview(), locales.DetailPreview(), func() {
+				choice := a.delayChoice()
+				if ui.Segmented(c, &choice, delayLabels()...).Label(locales.RowPreview()).Changed() {
+					a.store.HoverDelayMs = delayValues[choice]
+					a.settingsChanged()
+				}
+			})
+		})
+		section(pageBackup, locales.SectionBackup(), func() {
+			a.backupControls(c, item)
+		})
+		section(pageAbout, locales.SectionAbout(), func() {
+			item(locales.RowVersion(), mygo.App.Version(), func() {
+				if ui.Button(c, locales.CheckUpdatesButton()).MinWidth(72).Shrink(0).Clicked() {
+					a.later(a.checkForUpdates)
+				}
+			})
+		})
 	}
 	ui.Row(c).Fill().AlignItems(ui.Stretch).Children(func() {
 		a.settingsSidebar(c, t)

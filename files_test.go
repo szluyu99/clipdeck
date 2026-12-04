@@ -131,14 +131,14 @@ func TestTheTextFilterLeavesFilesOut(t *testing.T) {
 		{ID: "f", Body: "/tmp/a", Files: []string{"/tmp/a"}},
 		{ID: "i", Image: "p.png"},
 	}
-	got := filterByKind(xs, "", filterText, nil, nil)
+	got := filterByKind(xs, "", filterText, nil, (&app{}).kindOf)
 	if len(got) != 1 || got[0].ID != "t" {
 		t.Fatalf("the texts are %+v", got)
 	}
-	if !hasBothKinds(xs[1:]) {
+	if len(kindsIn(xs[1:], (&app{}).kindOf)) <= 2 {
 		t.Fatal("files and a picture are not two kinds to filter by")
 	}
-	if got := filterByKind(xs, "", filterFiles, nil, nil); len(got) != 1 || got[0].ID != "f" {
+	if got := filterByKind(xs, "", filterFiles, nil, (&app{}).kindOf); len(got) != 1 || got[0].ID != "f" {
 		t.Fatalf("the files are %+v", got)
 	}
 	if linkOf(Snippet{Body: "https://example.com", Files: []string{"/x"}}) != "" {
