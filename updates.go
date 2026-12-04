@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -46,24 +47,89 @@ func (a *app) checkForUpdates() {
 const localFeedEnv = "CLIPDECK_UPDATE_FEED"
 
 // useLocalFeed points the updater at a directory on this disk when the
-// environment names one. It is meant for development and is off unless asked
-// for by name.
-func useLocalFeed() {
+// environment names one, reporting whether it did. It is meant for development
+// and is off unless asked for by name.
+func useLocalFeed() bool {
 	dir := strings.TrimSpace(os.Getenv(localFeedEnv))
 	if dir == "" {
-		return
+		return false
 	}
 	abs, err := filepath.Abs(dir)
 	if err != nil {
 		log.Printf("%s: %v", localFeedEnv, err)
-		return
+		return false
 	}
 	if st, err := os.Stat(abs); err != nil || !st.IsDir() {
 		log.Printf("%s: %q is not a directory", localFeedEnv, abs)
-		return
+		return false
 	}
 	mygo.Updater.SetSource(dirFeed{dir: abs})
 	log.Printf("updates are read from %s", abs)
+	return true
+}
+
+// universalApp is the manifest of the app macOS ships: one file of both
+// architectures, which is what a release of ClipDeck publishes.
+const universalApp = "darwin-universal"
+
+// githubBase is where the update files of the newest release are, as mygo.json's
+// updates.github puts them.
+const githubBase = "https://github.com/szluyu99/clipdeck/releases/latest/download"
+
+// feedFor is the source a build reads its updates from, or nil to read the feed
+// it was made with.
+//
+// A development build is one architecture, and the build names its feed for
+// that architecture: update-darwin-arm64.json, which no release publishes — the
+// Mac app is the universal one, and its manifest is named for it. Such a build
+// reads that manifest, so that checking for updates works on a build of the
+// source; every other build reads its own name, as it was made to.
+func feedFor(target string) mygo.UpdateSource {
+	if target == universalApp || !strings.HasPrefix(target, "darwin-") {
+		return nil
+	}
+	return githubFeed{base: githubBase, target: universalApp}
+}
+
+// githubFeed reads the updates of the releases, rather than from the feed the
+// build was given. It asks for one manifest and serves the files that manifest
+// names.
+type githubFeed struct {
+	base   string
+	target string
+}
+
+func (f githubFeed) Manifest(ctx context.Context, _ bool) (io.ReadCloser, error) {
+	name := "update-" + f.target + ".json"
+	body, err := fetch(ctx, f.base+"/"+name)
+	if err != nil {
+		return nil, err
+	}
+	return body, nil
+}
+
+// Open serves the file a manifest names, by the URL it gives.
+func (f githubFeed) Open(ctx context.Context, url string) (io.ReadCloser, error) {
+	return fetch(ctx, url)
+}
+
+// fetch gets url, and hands back the body of a 200 alone: a manifest that is
+// not published is a 404, and its status says more than the page that comes
+// with it.
+func fetch(ctx context.Context, url string) (io.ReadCloser, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	if res.StatusCode != http.StatusOK {
+		res.Body.Close()
+		return nil, fmt.Errorf("%s: %s", url, res.Status)
+	}
+	return res.Body, nil
 }
 
 // dirFeed serves updates from a directory of files the build wrote.

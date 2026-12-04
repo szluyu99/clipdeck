@@ -174,7 +174,13 @@ func main() {
 	mygo.Use(native.Plugin)
 	// A directory of files to read updates from, in place of the releases, for
 	// trying the whole way without publishing one.
-	useLocalFeed()
+	// A development build is told the manifest of the app macOS ships, which is
+	// the only one the releases have for the Mac.
+	if !useLocalFeed() {
+		if src := feedFor(updateTarget()); src != nil {
+			mygo.Updater.SetSource(src)
+		}
+	}
 	// One ClipDeck at a time. A second launch hands its command line to the
 	// first and exits, rather than running beside it: two instances record every
 	// copy twice, and each fights the other for the global shortcut, so the
