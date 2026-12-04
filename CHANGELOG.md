@@ -4,6 +4,17 @@ Every release is a tag; the packages are on the
 [releases page](https://github.com/szluyu99/clipdeck/releases). This file says what a version means
 when it comes up in an update prompt.
 
+## Unreleased
+
+- **Files copied in the Finder are in the history.** A copy of files put no text on the clipboard
+  and was dropped. It is a row now, with the files' name and folder; copied again it puts the files
+  back, to paste into the Finder or a mail, and a file moved since is said so.
+- **The first launch says how the app is used**: the panel opens by itself once, with the keys
+  that call it up, what it records, and how a row is pasted.
+- **Granting the Accessibility permission asks the system**, which puts ClipDeck in the list,
+  rather than only opening the settings.
+- **The store's folder is the owner's alone**, as the files in it already were.
+
 ## 0.8.1
 
 - **Fixed: ⌘Q and Quit did nothing.** The settings window hid itself instead of closing, and a
