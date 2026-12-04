@@ -906,5 +906,35 @@
         "example": "report.pdf"
       }
     }
+  },
+  "welcomeTitle": "欢迎使用 ClipDeck",
+  "@welcomeTitle": {
+    "description": "The heading of what the panel says the first time it opens."
+  },
+  "welcomeHotkey": "随时按 {keys} 打开这个面板，再按一次收起；菜单栏图标也能打开。",
+  "@welcomeHotkey": {
+    "description": "The first time: how the panel is called up.",
+    "placeholders": {
+      "keys": {
+        "type": "String",
+        "example": "⌘⇧Space"
+      }
+    }
+  },
+  "welcomeRecord": "复制的文字、图片和文件会自动记进「历史」；常用的按 ⌘S 收进「片段」。",
+  "@welcomeRecord": {
+    "description": "The first time: what the app records."
+  },
+  "welcomePaste": "选中一条按 ⏎ 复制；按 ⌘⏎ 直接粘贴到原来的应用，第一次需要授予辅助功能权限。",
+  "@welcomePaste": {
+    "description": "The first time: how a row is copied and pasted."
+  },
+  "welcomeSettings": "打开设置",
+  "@welcomeSettings": {
+    "description": "The first time: the button that opens the settings."
+  },
+  "welcomeDone": "开始使用",
+  "@welcomeDone": {
+    "description": "The first time: the button that puts the welcome away for good."
   }
 }

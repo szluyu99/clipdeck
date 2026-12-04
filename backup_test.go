@@ -309,7 +309,9 @@ func TestABackupCarriesItsPictures(t *testing.T) {
 // panel last was is a setting, and a backup that forgot one would restore the
 // rest and quietly drop it.
 func TestABackupCarriesEverySetting(t *testing.T) {
-	notSettings := map[string]bool{"Snippets": true, "History": true, "LastX": true, "LastY": true, "HasLast": true}
+	// Welcome is not a setting either: it says this store was just made, and
+	// a backup restored into an app in use must not welcome it again.
+	notSettings := map[string]bool{"Snippets": true, "History": true, "LastX": true, "LastY": true, "HasLast": true, "Welcome": true}
 	have := map[string]bool{}
 	st := reflect.TypeOf(settings{})
 	for i := 0; i < st.NumField(); i++ {

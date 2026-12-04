@@ -2549,3 +2549,87 @@ func FilesGone(name string) string { return In(i18n.Locale()).FilesGone(name) }
 func (msgs Messages) FilesGone(name string) string {
 	return Catalog.Format(msgs.locale, "filesGone", map[string]any{"name": name})
 }
+
+// WelcomeTitle says "欢迎使用 ClipDeck"
+// in the language the app shows.
+//
+// The heading of what the panel says the first time it opens.
+func WelcomeTitle() string { return In(i18n.Locale()).WelcomeTitle() }
+
+// WelcomeTitle says "欢迎使用 ClipDeck"
+// in the language of msgs.
+//
+// The heading of what the panel says the first time it opens.
+func (msgs Messages) WelcomeTitle() string {
+	return Catalog.Format(msgs.locale, "welcomeTitle", nil)
+}
+
+// WelcomeHotkey says "随时按 {keys} 打开这个面板，再按一次收起；菜单栏图标也能打开。"
+// in the language the app shows.
+//
+// The first time: how the panel is called up.
+func WelcomeHotkey(keys string) string { return In(i18n.Locale()).WelcomeHotkey(keys) }
+
+// WelcomeHotkey says "随时按 {keys} 打开这个面板，再按一次收起；菜单栏图标也能打开。"
+// in the language of msgs.
+//
+// The first time: how the panel is called up.
+func (msgs Messages) WelcomeHotkey(keys string) string {
+	return Catalog.Format(msgs.locale, "welcomeHotkey", map[string]any{"keys": keys})
+}
+
+// WelcomeRecord says "复制的文字、图片和文件会自动记进「历史」；常用的按 ⌘S 收进「片段」。"
+// in the language the app shows.
+//
+// The first time: what the app records.
+func WelcomeRecord() string { return In(i18n.Locale()).WelcomeRecord() }
+
+// WelcomeRecord says "复制的文字、图片和文件会自动记进「历史」；常用的按 ⌘S 收进「片段」。"
+// in the language of msgs.
+//
+// The first time: what the app records.
+func (msgs Messages) WelcomeRecord() string {
+	return Catalog.Format(msgs.locale, "welcomeRecord", nil)
+}
+
+// WelcomePaste says "选中一条按 ⏎ 复制；按 ⌘⏎ 直接粘贴到原来的应用，第一次需要授予辅助功能权限。"
+// in the language the app shows.
+//
+// The first time: how a row is copied and pasted.
+func WelcomePaste() string { return In(i18n.Locale()).WelcomePaste() }
+
+// WelcomePaste says "选中一条按 ⏎ 复制；按 ⌘⏎ 直接粘贴到原来的应用，第一次需要授予辅助功能权限。"
+// in the language of msgs.
+//
+// The first time: how a row is copied and pasted.
+func (msgs Messages) WelcomePaste() string {
+	return Catalog.Format(msgs.locale, "welcomePaste", nil)
+}
+
+// WelcomeSettings says "打开设置"
+// in the language the app shows.
+//
+// The first time: the button that opens the settings.
+func WelcomeSettings() string { return In(i18n.Locale()).WelcomeSettings() }
+
+// WelcomeSettings says "打开设置"
+// in the language of msgs.
+//
+// The first time: the button that opens the settings.
+func (msgs Messages) WelcomeSettings() string {
+	return Catalog.Format(msgs.locale, "welcomeSettings", nil)
+}
+
+// WelcomeDone says "开始使用"
+// in the language the app shows.
+//
+// The first time: the button that puts the welcome away for good.
+func WelcomeDone() string { return In(i18n.Locale()).WelcomeDone() }
+
+// WelcomeDone says "开始使用"
+// in the language of msgs.
+//
+// The first time: the button that puts the welcome away for good.
+func (msgs Messages) WelcomeDone() string {
+	return Catalog.Format(msgs.locale, "welcomeDone", nil)
+}

@@ -39,6 +39,9 @@ func (a *app) panelHeight() int {
 		last = maxVisibleRows
 	}
 	h := minPanelHeight
+	if a.welcoming() {
+		h += welcomeHeight
+	}
 	for i := 0; i < last; i++ {
 		h += a.rowHeight(i)
 	}

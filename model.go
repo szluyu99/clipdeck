@@ -105,6 +105,11 @@ type Store struct {
 	// takes the width it is made with and the height its rows need.
 	PanelW int `json:"panel_width,omitempty"`
 	PanelH int `json:"panel_height,omitempty"`
+	// Welcome is set on a store made at the first launch, and taken away when
+	// the user puts the welcome away: the panel opens by itself that once, and
+	// says how it is used. A store from before it was there has none, and an
+	// app in use is not welcomed again.
+	Welcome bool `json:"welcome,omitempty"`
 }
 
 // zoomChoices are the sizes the settings offer, as percentages.
@@ -233,7 +238,7 @@ func loadStore(path string) Store {
 	os.Chmod(filepath.Dir(path), 0700)
 	b, e := os.ReadFile(path)
 	if e != nil {
-		return Store{Snippets: seed(), PositionMode: "top"}
+		return Store{Snippets: seed(), PositionMode: "top", Welcome: true}
 	}
 	// A store that was saved keeps its snippets as they are, none included:
 	// only a file that cannot be read starts over with the examples.

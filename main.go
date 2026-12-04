@@ -243,6 +243,12 @@ func main() {
 		a.ensurePanel()
 		a.newSettingsWindow()
 		a.syncMenuBar()
+		// The first launch shows the panel, which says how it is called up:
+		// an app that starts in the menu bar alone is easily thought not to
+		// have started at all.
+		if a.store.Welcome {
+			a.show()
+		}
 		// The default menu's View menu takes ⌘R for Reload: this menu keeps
 		// the app and Edit menus, and the settings, for ⌘,.
 		mygo.App.SetMenu(mygo.NewMenu([]*mygo.MenuItem{

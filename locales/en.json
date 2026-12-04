@@ -178,5 +178,11 @@
   "clipboardFiles": "Clipboard files",
   "filesLabel": "{name} and others, {count} files",
   "cardFiles": "{count, plural, one {# file} other {# files}}",
-  "filesGone": "The file is no longer there: {name}"
+  "filesGone": "The file is no longer there: {name}",
+  "welcomeTitle": "Welcome to ClipDeck",
+  "welcomeHotkey": "Press {keys} anywhere to open this panel, and again to put it away; the menu bar icon opens it too.",
+  "welcomeRecord": "What you copy — text, pictures, files — goes into History by itself; ⌘S keeps one among the Snippets.",
+  "welcomePaste": "⏎ copies the chosen row; ⌘⏎ pastes it into the app you came from, which needs the Accessibility permission once.",
+  "welcomeSettings": "Open Settings",
+  "welcomeDone": "Get Started"
 }
