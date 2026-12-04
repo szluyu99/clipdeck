@@ -221,6 +221,10 @@ func seed() []Snippet {
 	}
 }
 func loadStore(path string) Store {
+	// The folder is the owner's too: a store of an older build was made in one
+	// others can list, and a file name is a thing copied. It is closed before
+	// the file in it is read, which is as much as a file can be.
+	os.Chmod(filepath.Dir(path), 0700)
 	b, e := os.ReadFile(path)
 	if e != nil {
 		return Store{Snippets: seed(), PositionMode: "top"}

@@ -75,6 +75,11 @@ func TestAStoreFromBeforeIsClosedToOthers(t *testing.T) {
 	if m := modeOf(t, path); m.Perm() != 0600 {
 		t.Errorf("after reading it, the store is %v, not 0600", m.Perm())
 	}
+	// The folder too: a file name is a thing copied, and the folder of an
+	// older build could be listed by anyone on the machine.
+	if m := modeOf(t, filepath.Dir(path)); m.Perm() != 0700 {
+		t.Errorf("after reading the store, its folder is %v, not 0700", m.Perm())
+	}
 }
 
 // TestTheThumbnailIsMadeBesideTheCopy covers what a picture costs: the small
