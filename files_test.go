@@ -83,7 +83,7 @@ func TestAFilesRowShowsTheirNameAndCopiesThemBack(t *testing.T) {
 	a.refresh()
 
 	tt := ui.NewTester(a.view, panelWidth, 420)
-	if !tt.HasText("report.pdf 等 2 个文件") {
+	if !tt.HasText("report.pdf 等 2 项") {
 		t.Fatalf("the files' row says %q", tt.Texts())
 	}
 	if !tt.HasText(filesPlace(a.rows[0])) {
@@ -292,5 +292,34 @@ func TestAPictureOpens(t *testing.T) {
 	tt.Frame()
 	if !slices.Equal(opened, []string{a.imagePath(name)}) {
 		t.Fatalf("⌘O on a picture opened %q", opened)
+	}
+}
+
+// TestARowOfFilesHasTheFindersIcon covers the icon a row of files draws: the
+// one the Finder shows for the file, asked once for its path, and the icon of
+// its kind for one that is gone. A folder's row opens it in the Finder.
+func TestARowOfFilesHasTheFindersIcon(t *testing.T) {
+	a := filesApp(t)
+	dir := t.TempDir()
+	folder := filepath.Join(dir, "Projects")
+	if err := os.Mkdir(folder, 0700); err != nil {
+		t.Fatal(err)
+	}
+	var asked []string
+	a.iconOf = func(p string) []byte { asked = append(asked, p); return onePixelPNG(t) }
+	a.takeFiles([]string{folder})
+	a.selected = 0
+	a.refresh()
+	if !a.folders[a.rows[0].ID] {
+		t.Fatal("a folder's row was not taken for a folder")
+	}
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	tt.Frame()
+	if !slices.Equal(asked, []string{folder}) {
+		t.Fatalf("the icons asked for are %q: once, for the folder", asked)
+	}
+	if !tt.HasText("在访达中打开（⌘O）") {
+		t.Fatalf("a folder's row does not offer to open it in the Finder: %q", tt.Texts())
 	}
 }

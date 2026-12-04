@@ -9,3 +9,7 @@ import "errors"
 func shellFileIcon(string, int) ([]byte, error) {
 	return nil, errors.New("mygo: no application icons on this platform")
 }
+
+func shellTypeIcon(string, int) ([]byte, error) {
+	return nil, errors.New("mygo: no file icons on this platform")
+}

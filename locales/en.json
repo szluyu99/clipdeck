@@ -176,8 +176,8 @@
   "hotkeyClear": "Clear",
   "hotkeyTaken": "Already used by the other shortcut",
   "clipboardFiles": "Clipboard files",
-  "filesLabel": "{name} and others, {count} files",
-  "cardFiles": "{count, plural, one {# file} other {# files}}",
+  "filesLabel": "{name} and others, {count} items",
+  "cardFiles": "{count, plural, one {# item} other {# items}}",
   "filesGone": "The file is no longer there: {name}",
   "welcomeTitle": "Welcome to ClipDeck",
   "welcomeHotkey": "Press {keys} anywhere to open this panel, and again to put it away; the menu bar icon opens it too.",
@@ -206,5 +206,6 @@
   "filterFiles": "Files",
   "openPicture": "Open (⌘O)",
   "previewPicture": "Quick Look (⌘L)",
-  "kindSnippets": "Snippets"
+  "kindSnippets": "Snippets",
+  "openFolder": "Open in Finder (⌘O)"
 }

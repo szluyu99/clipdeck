@@ -2504,29 +2504,29 @@ func (msgs Messages) ClipboardFiles() string {
 	return Catalog.Format(msgs.locale, "clipboardFiles", nil)
 }
 
-// FilesLabel says "{name} 等 {count} 个文件"
+// FilesLabel says "{name} 等 {count} 项"
 // in the language the app shows.
 //
-// A row of several files copied at once: the first one's name, and how many
-// there are.
+// A row of several files or folders copied at once: the first one's name,
+// and how many there are.
 func FilesLabel(name string, count int) string { return In(i18n.Locale()).FilesLabel(name, count) }
 
-// FilesLabel says "{name} 等 {count} 个文件"
+// FilesLabel says "{name} 等 {count} 项"
 // in the language of msgs.
 //
-// A row of several files copied at once: the first one's name, and how many
-// there are.
+// A row of several files or folders copied at once: the first one's name,
+// and how many there are.
 func (msgs Messages) FilesLabel(name string, count int) string {
 	return Catalog.Format(msgs.locale, "filesLabel", map[string]any{"name": name, "count": count})
 }
 
-// CardFiles says "{count} 个文件"
+// CardFiles says "{count} 项"
 // in the language the app shows.
 //
 // The card's corner on a copy of files: how many.
 func CardFiles(count int) string { return In(i18n.Locale()).CardFiles(count) }
 
-// CardFiles says "{count} 个文件"
+// CardFiles says "{count} 项"
 // in the language of msgs.
 //
 // The card's corner on a copy of files: how many.
@@ -2944,4 +2944,18 @@ func KindSnippets() string { return In(i18n.Locale()).KindSnippets() }
 // The snippets, as a kind of row whose buttons the settings choose.
 func (msgs Messages) KindSnippets() string {
 	return Catalog.Format(msgs.locale, "kindSnippets", nil)
+}
+
+// OpenFolder says "在访达中打开（⌘O）"
+// in the language the app shows.
+//
+// The button on a row of a folder that opens it in the Finder.
+func OpenFolder() string { return In(i18n.Locale()).OpenFolder() }
+
+// OpenFolder says "在访达中打开（⌘O）"
+// in the language of msgs.
+//
+// The button on a row of a folder that opens it in the Finder.
+func (msgs Messages) OpenFolder() string {
+	return Catalog.Format(msgs.locale, "openFolder", nil)
 }

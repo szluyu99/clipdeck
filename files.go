@@ -20,7 +20,11 @@ import (
 func (a *app) filesRow(c *ui.Context, x Snippet, said *labels, t *ui.Theme) {
 	gone := a.filesGone[x.ID]
 	ui.Row(c).Gap(8).AlignItems(ui.Center).MinWidth(0).Children(func() {
-		ui.Icon(c, fileIcon).Size(18, 18).TextColor(t.TextMuted).Shrink(0)
+		if b := a.fileIcon(x); b != nil {
+			ui.Image(c, b).Size(20, 20).Fit(ui.Contain).Shrink(0)
+		} else {
+			ui.Icon(c, fileIcon).Size(18, 18).TextColor(t.TextMuted).Shrink(0)
+		}
 		ui.Column(c).Gap(3).Grow(1).Shrink(1).MinWidth(0).Children(func() {
 			name := filesName(x)
 			if a.tab == tabSnippets && x.Title != "" {
@@ -52,6 +56,7 @@ var (
 // look at the disk for every row of every frame is not what a frame is for.
 func (a *app) findGoneFiles() {
 	clear(a.filesGone)
+	clear(a.folders)
 	for _, x := range a.rows {
 		if len(x.Files) == 0 {
 			continue
@@ -61,8 +66,61 @@ func (a *app) findGoneFiles() {
 				a.filesGone = map[string]bool{}
 			}
 			a.filesGone[x.ID] = true
+			continue
+		}
+		// One folder copied is opened in the Finder, as a folder is: its row
+		// says so on its button.
+		if len(x.Files) == 1 {
+			if fi, err := os.Stat(x.Files[0]); err == nil && fi.IsDir() {
+				if a.folders == nil {
+					a.folders = map[string]bool{}
+				}
+				a.folders[x.ID] = true
+			}
 		}
 	}
+}
+
+// fileIconPx is how large the icon of a row of files is drawn, in pixels: 20
+// points at twice the scale, which is what a Retina screen shows sharp.
+const fileIconPx = 40
+
+// fileIcon is the icon the Finder shows for the first of x's files — a PDF's,
+// a folder's, an app's own — kept by its path, as the apps' icons are: asked
+// once, the rows drawing it many times. A file that is gone has the icon of
+// its kind instead, which needs no file.
+func (a *app) fileIcon(x Snippet) *ui.Bitmap {
+	if len(x.Files) == 0 {
+		return nil
+	}
+	p := x.Files[0]
+	gone := a.filesGone[x.ID]
+	key := p
+	if gone {
+		key = "gone:" + p // the icon of the kind, and not the one kept for the file
+	}
+	if b, ok := a.fileIcons[key]; ok {
+		return b
+	}
+	if a.fileIcons == nil {
+		a.fileIcons = map[string]*ui.Bitmap{}
+	}
+	var png []byte
+	switch {
+	case a.iconOf != nil:
+		png = a.iconOf(p)
+	case gone:
+		png, _ = shellTypeIcon(filepath.Ext(p), fileIconPx)
+	default:
+		png, _ = shellFileIcon(p, fileIconPx)
+	}
+	var b *ui.Bitmap
+	if len(png) > 0 {
+		b, _ = ui.DecodeBitmapScaled(png, fileIconPx)
+	}
+	// Remembered either way, so that a file with no icon is asked about once.
+	a.fileIcons[key] = b
+	return b
 }
 
 // missingFile is the first of paths that is not there any more, or "".

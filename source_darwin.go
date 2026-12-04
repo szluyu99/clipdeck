@@ -8,3 +8,7 @@ import "github.com/egoist/mygo"
 func shellFileIcon(path string, size int) ([]byte, error) {
 	return mygo.Shell.FileIcon(path, size)
 }
+
+func shellTypeIcon(ext string, size int) ([]byte, error) {
+	return mygo.Shell.TypeIcon(ext, size)
+}

@@ -156,7 +156,11 @@ func (a *app) rowActs(i int, x Snippet, said *labels, t *ui.Theme) []rowAct {
 		add(rowAct{kind: actSource, sourceBadge: true})
 	}
 	if len(x.Files) > 0 {
-		add(rowAct{kind: actOpen, icon: linkIcon, label: said.openFiles, tint: t.Accent, rest: t.TextMuted, run: on(a.openFiles)})
+		open := said.openFiles
+		if a.folders[x.ID] {
+			open = said.openFolder
+		}
+		add(rowAct{kind: actOpen, icon: linkIcon, label: open, tint: t.Accent, rest: t.TextMuted, run: on(a.openFiles)})
 		add(rowAct{kind: actPreview, icon: eyeIcon, label: said.previewFiles, tint: t.Accent, rest: t.TextMuted, run: on(a.previewFiles)})
 		add(rowAct{kind: actReveal, icon: folderIcon, label: said.revealFiles, tint: t.Accent, rest: t.TextMuted, run: on(a.revealFiles)})
 		add(rowAct{kind: actCopyPath, icon: pathIcon, label: said.copyPaths, tint: t.Accent, rest: t.TextMuted, run: on(a.copyPaths)})

@@ -873,9 +873,9 @@
   "@clipboardFiles": {
     "description": "The title of a copy of files, as the Finder copies them."
   },
-  "filesLabel": "{name} 等 {count} 个文件",
+  "filesLabel": "{name} 等 {count} 项",
   "@filesLabel": {
-    "description": "A row of several files copied at once: the first one's name, and how many there are.",
+    "description": "A row of several files or folders copied at once: the first one's name, and how many there are.",
     "placeholders": {
       "name": {
         "type": "String",
@@ -887,7 +887,7 @@
       }
     }
   },
-  "cardFiles": "{count} 个文件",
+  "cardFiles": "{count} 项",
   "@cardFiles": {
     "description": "The card's corner on a copy of files: how many.",
     "placeholders": {
@@ -1024,5 +1024,9 @@
   "kindSnippets": "片段",
   "@kindSnippets": {
     "description": "The snippets, as a kind of row whose buttons the settings choose."
+  },
+  "openFolder": "在访达中打开（⌘O）",
+  "@openFolder": {
+    "description": "The button on a row of a folder that opens it in the Finder."
   }
 }

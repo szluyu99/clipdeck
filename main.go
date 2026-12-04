@@ -50,6 +50,8 @@ type app struct {
 	labels        labels                // the words of the panel, said once per language
 	rowShapes     []rowShape            // what each row draws, and what a search marks in it
 	filesGone     map[string]bool       // the rows of files moved or deleted since, by ID
+	folders       map[string]bool       // the rows of one folder, by ID
+	fileIcons     map[string]*ui.Bitmap // the Finder's icons of copied files, by path
 	actsBuf       []rowAct              // the chosen row's buttons, kept for the next frame's
 	searchKeys    searchKeys            // the copies' texts as a search compares them, kept between keystrokes
 	fromApp       Source                // the app the history is narrowed to; none when ID is empty
