@@ -61,6 +61,10 @@ func (a *app) take(text string, image []byte, files []string) {
 	if !changed {
 		return
 	}
+	// Counted as made now: the copy is the newest, at the top.
+	if len(a.store.History) > 0 {
+		a.store.countCopy(&a.store.History[0], time.Now())
+	}
 	// The copy is the newest one, at the top: it is the row the answer is for.
 	id := ""
 	if len(a.store.History) > 0 {
@@ -138,7 +142,11 @@ func (a *app) giveSource(id string, from Source) {
 		if a.store.History[i].ID != id {
 			continue
 		}
+		// The app is counted for every copy made in it, a copy made again in
+		// the same app as well.
+		a.store.countApp(from)
 		if a.store.History[i].Source == from {
+			a.save()
 			return
 		}
 		a.store.History[i].Source = from

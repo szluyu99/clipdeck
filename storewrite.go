@@ -39,6 +39,7 @@ func snapshot(s Store) Store {
 	// dragged: the snapshot has its own. Each kind's list is made anew when it
 	// changes, never changed in place, so the lists can be shared.
 	out.RowButtons = maps.Clone(s.RowButtons)
+	out.Stats = s.Stats.clone()
 	return out
 }
 

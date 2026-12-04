@@ -113,6 +113,7 @@ func (a *app) settingsView(c *ui.Context) {
 	}
 	ui.Scroll(c).Fill().Children(func() {
 		ui.Column(c).Padding(20, 22).Gap(18).Children(func() {
+			group(locales.SectionStats(), func() { a.statsView(c, t) })
 			section(locales.SectionGeneral(), func() {
 				item(locales.RowLanguage(), locales.DetailLanguage(), func() { a.languageControl(c) })
 				item(locales.RowHotkey(), a.hotkeyDetail(), func() { a.hotkeyControl(c) })

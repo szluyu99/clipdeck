@@ -27,6 +27,9 @@ when it comes up in an update prompt.
 - **Copy several as one.** ⇧-click rows, or ⇧↑ ⇧↓, and they are numbered in the order chosen; a
   bar under the rows says how many, joins them by a line, a blank line, a space or a comma, and
   ⏎ copies them together. A merge outlives a search, so its pieces can be found one by one.
+- **Statistics**, at the top of the settings: copies today, this week and this month, a bar a day
+  for two weeks, the apps copied from most, and the copies made most often, each kept as a snippet
+  with a press. Counting starts with this version.
 - **Files show the Finder's icons**, a folder's row opens it in the Finder, and a file that is gone
   has the icon of its kind.
 - **The first launch says how the app is used**: the panel opens by itself once, with the keys

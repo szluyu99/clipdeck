@@ -1188,5 +1188,79 @@
         "example": "3"
       }
     }
+  },
+  "sectionStats": "统计",
+  "@sectionStats": {
+    "description": "The settings' section of how much was copied."
+  },
+  "statsToday": "今天",
+  "@statsToday": {
+    "description": "A statistic: copies made today."
+  },
+  "stats7": "近 7 天",
+  "@stats7": {
+    "description": "A statistic: copies in the last seven days."
+  },
+  "stats30": "近 30 天",
+  "@stats30": {
+    "description": "A statistic: copies in the last thirty days."
+  },
+  "statsDays": "最近 14 天",
+  "@statsDays": {
+    "description": "The heading of the chart of copies a day."
+  },
+  "statsDay": "{date} · {n} 次",
+  "@statsDay": {
+    "description": "A day's bar, said: its date and how many copies.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "12/5"
+      },
+      "n": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "statsApps": "常用来源",
+  "@statsApps": {
+    "description": "The heading of the apps copied from most."
+  },
+  "statsTop": "复制最多",
+  "@statsTop": {
+    "description": "The heading of the copies made most often."
+  },
+  "statsTimes": "{n} 次",
+  "@statsTimes": {
+    "description": "How many times something was copied.",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "7"
+      }
+    }
+  },
+  "statsKeep": "收藏",
+  "@statsKeep": {
+    "description": "The button that keeps a copy made often among the snippets."
+  },
+  "statsKept": "已收藏",
+  "@statsKept": {
+    "description": "A copy made often that is among the snippets already."
+  },
+  "statsEmpty": "从现在开始统计，多复制几次再来看。",
+  "@statsEmpty": {
+    "description": "The statistics before anything was counted."
+  },
+  "statsSince": "统计从 {date} 开始，保留 90 天",
+  "@statsSince": {
+    "description": "Since when the statistics count, and how long they keep a day.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "2026-12-05"
+      }
+    }
   }
 }

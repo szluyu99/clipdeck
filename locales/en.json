@@ -238,5 +238,18 @@
   "mergeClear": "Clear esc",
   "mergeHint": "⇧-click or ⇧↑↓ to choose several and copy them together",
   "mergeOnlyText": "Only text can be copied together",
-  "mergedN": "{n, plural, one {# copied together} other {# copied together}}"
+  "mergedN": "{n, plural, one {# copied together} other {# copied together}}",
+  "sectionStats": "Statistics",
+  "statsToday": "Today",
+  "stats7": "Last 7 Days",
+  "stats30": "Last 30 Days",
+  "statsDays": "Last 14 Days",
+  "statsDay": "{date} · {n, plural, one {# copy} other {# copies}}",
+  "statsApps": "Top Sources",
+  "statsTop": "Copied Most",
+  "statsTimes": "{n, plural, one {# time} other {# times}}",
+  "statsKeep": "Keep",
+  "statsKept": "Kept",
+  "statsEmpty": "Counting starts now; come back after a few copies.",
+  "statsSince": "Counted since {date}, for 90 days"
 }

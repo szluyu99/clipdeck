@@ -33,6 +33,9 @@ type Snippet struct {
 	// LinkTitle is the title of the page a copied link opens, which its row
 	// shows over the address once it was fetched.
 	LinkTitle string `json:"link_title,omitempty"`
+	// Count is how many times the copy was made, from when the app began
+	// counting: a copy made again is one row however often it is made.
+	Count int `json:"count,omitempty"`
 	// Source is the application the copy came from, which the row shows an
 	// icon of: a history is easier to read by where its lines came from than by
 	// the lines alone.
@@ -123,6 +126,8 @@ type Store struct {
 	// MergeJoin is what goes between the texts copied as one, by its place in
 	// mergeJoins: 0 is a line break.
 	MergeJoin int `json:"merge_join,omitempty"`
+	// Stats are the copies counted, which the settings show.
+	Stats copyStats `json:"stats,omitzero"`
 }
 
 // zoomChoices are the sizes the settings offer, as percentages.

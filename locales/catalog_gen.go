@@ -3399,3 +3399,185 @@ func MergedN(n int) string { return In(i18n.Locale()).MergedN(n) }
 func (msgs Messages) MergedN(n int) string {
 	return Catalog.Format(msgs.locale, "mergedN", map[string]any{"n": n})
 }
+
+// SectionStats says "统计"
+// in the language the app shows.
+//
+// The settings' section of how much was copied.
+func SectionStats() string { return In(i18n.Locale()).SectionStats() }
+
+// SectionStats says "统计"
+// in the language of msgs.
+//
+// The settings' section of how much was copied.
+func (msgs Messages) SectionStats() string {
+	return Catalog.Format(msgs.locale, "sectionStats", nil)
+}
+
+// StatsToday says "今天"
+// in the language the app shows.
+//
+// A statistic: copies made today.
+func StatsToday() string { return In(i18n.Locale()).StatsToday() }
+
+// StatsToday says "今天"
+// in the language of msgs.
+//
+// A statistic: copies made today.
+func (msgs Messages) StatsToday() string {
+	return Catalog.Format(msgs.locale, "statsToday", nil)
+}
+
+// Stats7 says "近 7 天"
+// in the language the app shows.
+//
+// A statistic: copies in the last seven days.
+func Stats7() string { return In(i18n.Locale()).Stats7() }
+
+// Stats7 says "近 7 天"
+// in the language of msgs.
+//
+// A statistic: copies in the last seven days.
+func (msgs Messages) Stats7() string {
+	return Catalog.Format(msgs.locale, "stats7", nil)
+}
+
+// Stats30 says "近 30 天"
+// in the language the app shows.
+//
+// A statistic: copies in the last thirty days.
+func Stats30() string { return In(i18n.Locale()).Stats30() }
+
+// Stats30 says "近 30 天"
+// in the language of msgs.
+//
+// A statistic: copies in the last thirty days.
+func (msgs Messages) Stats30() string {
+	return Catalog.Format(msgs.locale, "stats30", nil)
+}
+
+// StatsDays says "最近 14 天"
+// in the language the app shows.
+//
+// The heading of the chart of copies a day.
+func StatsDays() string { return In(i18n.Locale()).StatsDays() }
+
+// StatsDays says "最近 14 天"
+// in the language of msgs.
+//
+// The heading of the chart of copies a day.
+func (msgs Messages) StatsDays() string {
+	return Catalog.Format(msgs.locale, "statsDays", nil)
+}
+
+// StatsDay says "{date} · {n} 次"
+// in the language the app shows.
+//
+// A day's bar, said: its date and how many copies.
+func StatsDay(date string, n int) string { return In(i18n.Locale()).StatsDay(date, n) }
+
+// StatsDay says "{date} · {n} 次"
+// in the language of msgs.
+//
+// A day's bar, said: its date and how many copies.
+func (msgs Messages) StatsDay(date string, n int) string {
+	return Catalog.Format(msgs.locale, "statsDay", map[string]any{"date": date, "n": n})
+}
+
+// StatsApps says "常用来源"
+// in the language the app shows.
+//
+// The heading of the apps copied from most.
+func StatsApps() string { return In(i18n.Locale()).StatsApps() }
+
+// StatsApps says "常用来源"
+// in the language of msgs.
+//
+// The heading of the apps copied from most.
+func (msgs Messages) StatsApps() string {
+	return Catalog.Format(msgs.locale, "statsApps", nil)
+}
+
+// StatsTop says "复制最多"
+// in the language the app shows.
+//
+// The heading of the copies made most often.
+func StatsTop() string { return In(i18n.Locale()).StatsTop() }
+
+// StatsTop says "复制最多"
+// in the language of msgs.
+//
+// The heading of the copies made most often.
+func (msgs Messages) StatsTop() string {
+	return Catalog.Format(msgs.locale, "statsTop", nil)
+}
+
+// StatsTimes says "{n} 次"
+// in the language the app shows.
+//
+// How many times something was copied.
+func StatsTimes(n int) string { return In(i18n.Locale()).StatsTimes(n) }
+
+// StatsTimes says "{n} 次"
+// in the language of msgs.
+//
+// How many times something was copied.
+func (msgs Messages) StatsTimes(n int) string {
+	return Catalog.Format(msgs.locale, "statsTimes", map[string]any{"n": n})
+}
+
+// StatsKeep says "收藏"
+// in the language the app shows.
+//
+// The button that keeps a copy made often among the snippets.
+func StatsKeep() string { return In(i18n.Locale()).StatsKeep() }
+
+// StatsKeep says "收藏"
+// in the language of msgs.
+//
+// The button that keeps a copy made often among the snippets.
+func (msgs Messages) StatsKeep() string {
+	return Catalog.Format(msgs.locale, "statsKeep", nil)
+}
+
+// StatsKept says "已收藏"
+// in the language the app shows.
+//
+// A copy made often that is among the snippets already.
+func StatsKept() string { return In(i18n.Locale()).StatsKept() }
+
+// StatsKept says "已收藏"
+// in the language of msgs.
+//
+// A copy made often that is among the snippets already.
+func (msgs Messages) StatsKept() string {
+	return Catalog.Format(msgs.locale, "statsKept", nil)
+}
+
+// StatsEmpty says "从现在开始统计，多复制几次再来看。"
+// in the language the app shows.
+//
+// The statistics before anything was counted.
+func StatsEmpty() string { return In(i18n.Locale()).StatsEmpty() }
+
+// StatsEmpty says "从现在开始统计，多复制几次再来看。"
+// in the language of msgs.
+//
+// The statistics before anything was counted.
+func (msgs Messages) StatsEmpty() string {
+	return Catalog.Format(msgs.locale, "statsEmpty", nil)
+}
+
+// StatsSince says "统计从 {date} 开始，保留 90 天"
+// in the language the app shows.
+//
+// Since when the statistics count, and how long they keep a day.
+func StatsSince(date string) string { return In(i18n.Locale()).StatsSince(date) }
+
+// StatsSince says "统计从 {date} 开始，保留 90 天"
+// in the language of msgs.
+//
+// Since when the statistics count, and how long they keep a day.
+func (msgs Messages) StatsSince(date string) string {
+	return Catalog.Format(msgs.locale, "statsSince", map[string]any{"date": date})
+}

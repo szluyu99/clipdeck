@@ -311,7 +311,7 @@ func TestABackupCarriesItsPictures(t *testing.T) {
 func TestABackupCarriesEverySetting(t *testing.T) {
 	// Welcome is not a setting either: it says this store was just made, and
 	// a backup restored into an app in use must not welcome it again.
-	notSettings := map[string]bool{"Snippets": true, "History": true, "LastX": true, "LastY": true, "HasLast": true, "Welcome": true}
+	notSettings := map[string]bool{"Snippets": true, "History": true, "LastX": true, "LastY": true, "HasLast": true, "Welcome": true, "Stats": true}
 	have := map[string]bool{}
 	st := reflect.TypeOf(settings{})
 	for i := 0; i < st.NumField(); i++ {
