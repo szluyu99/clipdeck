@@ -40,28 +40,28 @@ type backup struct {
 // settings is the store without what a backup does not carry: the history, and
 // where the panel happened to be.
 type settings struct {
-	PositionMode   string   `json:"position_mode,omitempty"`
-	KeepOpen       bool     `json:"keep_open_after_copy,omitempty"`
-	CopyOnDouble   bool     `json:"copy_on_double_click,omitempty"`
-	HoverDelayMs   int      `json:"hover_delay_ms,omitempty"`
-	Hotkey         string   `json:"hotkey,omitempty"`
-	MaxHistory     int      `json:"max_history,omitempty"`
-	HideMenuBar    bool     `json:"hide_menu_bar,omitempty"`
-	CopySound      bool     `json:"copy_sound,omitempty"`
-	PasteAfterCopy bool     `json:"paste_after_copy,omitempty"`
-	PanelW         int      `json:"panel_width,omitempty"`
-	PanelH         int      `json:"panel_height,omitempty"`
-	KeepDays       int      `json:"keep_days,omitempty"`
-	MaxText        int      `json:"max_text,omitempty"`
-	PreviewChars   int      `json:"preview_chars,omitempty"`
-	KeepSearch     bool     `json:"keep_search,omitempty"`
-	HideDock       bool     `json:"hide_dock,omitempty"`
-	Theme          string   `json:"theme,omitempty"`
-	Zoom           float32  `json:"zoom,omitempty"`
-	HideTitle      bool     `json:"hide_title,omitempty"`
-	RowLines       int      `json:"row_lines,omitempty"`
-	SnippetsHotkey string   `json:"snippets_hotkey,omitempty"`
-	HiddenActions  []string `json:"hidden_row_actions,omitempty"`
+	PositionMode   string              `json:"position_mode,omitempty"`
+	KeepOpen       bool                `json:"keep_open_after_copy,omitempty"`
+	CopyOnDouble   bool                `json:"copy_on_double_click,omitempty"`
+	HoverDelayMs   int                 `json:"hover_delay_ms,omitempty"`
+	Hotkey         string              `json:"hotkey,omitempty"`
+	MaxHistory     int                 `json:"max_history,omitempty"`
+	HideMenuBar    bool                `json:"hide_menu_bar,omitempty"`
+	CopySound      bool                `json:"copy_sound,omitempty"`
+	PasteAfterCopy bool                `json:"paste_after_copy,omitempty"`
+	PanelW         int                 `json:"panel_width,omitempty"`
+	PanelH         int                 `json:"panel_height,omitempty"`
+	KeepDays       int                 `json:"keep_days,omitempty"`
+	MaxText        int                 `json:"max_text,omitempty"`
+	PreviewChars   int                 `json:"preview_chars,omitempty"`
+	KeepSearch     bool                `json:"keep_search,omitempty"`
+	HideDock       bool                `json:"hide_dock,omitempty"`
+	Theme          string              `json:"theme,omitempty"`
+	Zoom           float32             `json:"zoom,omitempty"`
+	HideTitle      bool                `json:"hide_title,omitempty"`
+	RowLines       int                 `json:"row_lines,omitempty"`
+	SnippetsHotkey string              `json:"snippets_hotkey,omitempty"`
+	RowButtons     map[string][]string `json:"row_buttons,omitempty"`
 }
 
 const (
@@ -94,7 +94,7 @@ func (s Store) settings() settings {
 		HideTitle:      s.HideTitle,
 		RowLines:       s.RowLines,
 		SnippetsHotkey: s.SnippetsHotkey,
-		HiddenActions:  s.HiddenActions,
+		RowButtons:     s.RowButtons,
 	}
 }
 
@@ -122,7 +122,7 @@ func (s Store) withSettings(c settings) Store {
 	s.HideTitle = c.HideTitle
 	s.RowLines = c.RowLines
 	s.SnippetsHotkey = c.SnippetsHotkey
-	s.HiddenActions = c.HiddenActions
+	s.RowButtons = c.RowButtons
 	return s
 }
 

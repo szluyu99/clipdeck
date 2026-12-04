@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+
+	"github.com/szluyu99/clipdeck/locales"
 )
 
 func actKinds(acts []rowAct) []string {
@@ -86,36 +88,85 @@ func TestAHiddenButtonKeepsItsKeys(t *testing.T) {
 	// Shown again, the store is as one that never hid any.
 	a.store.setShowsAction(groupFiles, actPreview, true)
 	a.store.setShowsAction(groupFiles, actDelete, true)
-	if a.store.HiddenActions != nil {
-		t.Fatalf("every button shown leaves %q", a.store.HiddenActions)
+	if a.store.RowButtons != nil {
+		t.Fatalf("every button shown leaves %q", a.store.RowButtons)
 	}
 	// And a backup carries the choice.
 	a.store.setShowsAction(groupText, actPin, false)
-	if back := (Store{}).withSettings(a.store.settings()); !slices.Equal(back.HiddenActions, []string{"text:pin"}) {
-		t.Fatalf("the backup brought back %q", back.HiddenActions)
+	back := (Store{}).withSettings(a.store.settings())
+	if back.showsAction(groupText, actPin) || !back.showsAction(groupText, actDelete) {
+		t.Fatalf("the backup brought back %q", back.RowButtons)
 	}
 }
 
-// TestTheSettingsChooseTheButtons covers the settings' boxes, one a button,
-// every one ticked to begin with.
+// TestTheButtonsAreInTheOrderGiven covers the order of a kind's buttons: as the
+// settings' list is dragged, the chosen row shows them, the move's two kept
+// together; a store that never changed them names none.
+func TestTheButtonsAreInTheOrderGiven(t *testing.T) {
+	var s Store
+	if got := s.buttonLayout(groupText); len(got) != 4 || got[0].kind != actSource || !got[3].shown {
+		t.Fatalf("the texts' buttons begin as %+v", got)
+	}
+	// The delete dragged to the top, before the source.
+	s.moveButtons(groupText, []int{3}, 0)
+	var order []string
+	for _, b := range s.buttonLayout(groupText) {
+		order = append(order, b.kind)
+	}
+	if !slices.Equal(order, []string{actDelete, actSource, actLink, actPin}) {
+		t.Fatalf("after the drag the order is %q", order)
+	}
+	// Back where it was made, the store names none again.
+	s.moveButtons(groupText, []int{0}, 4)
+	if s.RowButtons != nil {
+		t.Fatalf("the order put back is still kept: %q", s.RowButtons)
+	}
+	// A store naming a button that is not one, or one twice, still has each
+	// button once, the ones it left out after.
+	s.RowButtons = map[string][]string{groupText: {"pin", "-pin", "nonsense", "-link"}}
+	got := s.buttonLayout(groupText)
+	if len(got) != 4 || got[0] != (buttonSlot{actPin, true}) || got[1] != (buttonSlot{actLink, false}) {
+		t.Fatalf("a store of odd names is laid out as %+v", got)
+	}
+
+	// The row shows them in that order.
+	a := testApp(t)
+	a.store.RowButtons = map[string][]string{groupSnippet: {actDelete, actEdit, actMove}}
+	a.switchTab(tabSnippets)
+	a.store.Snippets = append(a.store.Snippets, Snippet{ID: "s2", Title: "two", Body: "two"}, Snippet{ID: "s3", Title: "three", Body: "three"})
+	a.refresh()
+	a.selected = 1
+	said := labels{}
+	if got := actKinds(a.rowActs(1, a.rows[1], &said, &ui.Theme{})); !slices.Equal(got, []string{actDelete, actEdit, actMove, actMove}) {
+		t.Fatalf("the middle snippet offers %q", got)
+	}
+}
+
+// TestTheSettingsChooseTheButtons covers the settings' list of buttons: a kind
+// chosen, each button turned off and on by its switch.
 func TestTheSettingsChooseTheButtons(t *testing.T) {
 	a := testApp(t)
-	tt := ui.NewTester(a.settingsView, 620, 1700)
+	a.buttonsGroup = 2 // files
+	tt := ui.NewTester(a.settingsView, 620, 1900)
 	tt.Frame()
 	name := rowActionName(actCopyPath)
-	if err := tt.Click(name); err != nil {
-		t.Fatalf("no box for %q: %v", name, err)
+	if !tt.HasText("⌥⌘C") {
+		t.Fatalf("the files' buttons are not listed with their keys: %q", tt.Texts())
 	}
-	tt.Frame()
+	click := func() {
+		t.Helper()
+		if err := tt.Click(locales.ShowButton(name)); err != nil {
+			t.Fatalf("no switch for %q: %v", name, err)
+		}
+		tt.Frame()
+	}
+	click()
 	if a.store.showsAction(groupFiles, actCopyPath) {
-		t.Fatal("unticking the box left the button showing")
+		t.Fatal("turning the switch off left the button showing")
 	}
-	if err := tt.Click(name); err != nil {
-		t.Fatal(err)
-	}
-	tt.Frame()
+	click()
 	if !a.store.showsAction(groupFiles, actCopyPath) {
-		t.Fatal("ticking the box again left the button hidden")
+		t.Fatal("turning the switch on again left the button hidden")
 	}
 }
 

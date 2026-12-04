@@ -3005,3 +3005,59 @@ func PictureFileName(time_ string) string { return In(i18n.Locale()).PictureFile
 func (msgs Messages) PictureFileName(time_ string) string {
 	return Catalog.Format(msgs.locale, "pictureFileName", map[string]any{"time": time_})
 }
+
+// ButtonsPreview says "效果"
+// in the language the app shows.
+//
+// The label before the row of buttons as the chosen row will show them.
+func ButtonsPreview() string { return In(i18n.Locale()).ButtonsPreview() }
+
+// ButtonsPreview says "效果"
+// in the language of msgs.
+//
+// The label before the row of buttons as the chosen row will show them.
+func (msgs Messages) ButtonsPreview() string {
+	return Catalog.Format(msgs.locale, "buttonsPreview", nil)
+}
+
+// ButtonsReset says "重置"
+// in the language the app shows.
+//
+// The button that puts a kind's row buttons back as they were made.
+func ButtonsReset() string { return In(i18n.Locale()).ButtonsReset() }
+
+// ButtonsReset says "重置"
+// in the language of msgs.
+//
+// The button that puts a kind's row buttons back as they were made.
+func (msgs Messages) ButtonsReset() string {
+	return Catalog.Format(msgs.locale, "buttonsReset", nil)
+}
+
+// ButtonsNone says "不显示按钮"
+// in the language the app shows.
+//
+// What the preview says when every button of a kind is turned off.
+func ButtonsNone() string { return In(i18n.Locale()).ButtonsNone() }
+
+// ButtonsNone says "不显示按钮"
+// in the language of msgs.
+//
+// What the preview says when every button of a kind is turned off.
+func (msgs Messages) ButtonsNone() string {
+	return Catalog.Format(msgs.locale, "buttonsNone", nil)
+}
+
+// ShowButton says "显示“{name}”按钮"
+// in the language the app shows.
+//
+// What the switch beside a row button in the settings says to a reader.
+func ShowButton(name string) string { return In(i18n.Locale()).ShowButton(name) }
+
+// ShowButton says "显示“{name}”按钮"
+// in the language of msgs.
+//
+// What the switch beside a row button in the settings says to a reader.
+func (msgs Messages) ShowButton(name string) string {
+	return Catalog.Format(msgs.locale, "showButton", map[string]any{"name": name})
+}

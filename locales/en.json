@@ -192,7 +192,7 @@
   "previewFiles": "Quick Look (⌘L)",
   "copyPaths": "Copy Path (⌥⌘C)",
   "sectionRowActions": "Row Buttons",
-  "detailRowActions": "The buttons at the end of the chosen row, for each kind of copy. A button that does not apply to a kind is not listed; a hidden button's keys still work.",
+  "detailRowActions": "The buttons at the end of the chosen row, for each kind of copy. Drag to reorder; a button turned off is not shown, and its keys still work.",
   "actSource": "Source App",
   "actOpen": "Open",
   "actPreview": "Quick Look",
@@ -210,5 +210,9 @@
   "openFolder": "Open in Finder (⌘O)",
   "copyAsFile": "Copy as File (⌥⏎)",
   "actCopyFile": "Copy as File",
-  "pictureFileName": "ClipDeck Picture {time}"
+  "pictureFileName": "ClipDeck Picture {time}",
+  "buttonsPreview": "Preview",
+  "buttonsReset": "Reset Buttons",
+  "buttonsNone": "No buttons",
+  "showButton": "Show the {name} button"
 }

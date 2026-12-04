@@ -53,6 +53,10 @@ type app struct {
 	folders       map[string]bool       // the rows of one folder, by ID
 	fileIcons     map[string]*ui.Bitmap // the Finder's icons of copied files, by path
 	actsBuf       []rowAct              // the chosen row's buttons, kept for the next frame's
+	candsBuf      []rowAct              // the buttons it can have, before they are laid out
+	snipsBuf      []rowAct              // the snippets' own of them
+	buttonsGroup  int                   // the kind of row the settings show the buttons of
+	buttonsList   ui.ListState          // the settings' list of them
 	searchKeys    searchKeys            // the copies' texts as a search compares them, kept between keystrokes
 	fromApp       Source                // the app the history is narrowed to; none when ID is empty
 	rowAges       []string              // how old each row is, as said

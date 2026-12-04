@@ -2,6 +2,7 @@ package main
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/egoist/mygo/ui"
 
@@ -100,22 +101,116 @@ func groupOf(x Snippet) string {
 	return groupText
 }
 
+// buttonSlot is a button of a kind of row as the settings place it: where, by
+// its place in the list, and whether it shows.
+type buttonSlot struct {
+	kind  string
+	shown bool
+}
+
+// buttonLayout is the buttons of the kind group in the order the user gave
+// them, each shown or not. A button the store does not mention — every one,
+// in a store that was never changed, or one a later version added — comes
+// after, shown, in the order it was made in.
+func (s Store) buttonLayout(group string) []buttonSlot {
+	all := groupActions[group]
+	out := make([]buttonSlot, 0, len(all))
+	has := func(kind string) bool {
+		return slices.ContainsFunc(out, func(b buttonSlot) bool { return b.kind == kind })
+	}
+	for _, e := range s.RowButtons[group] {
+		kind, hidden := strings.CutPrefix(e, "-")
+		if slices.Contains(all, kind) && !has(kind) {
+			out = append(out, buttonSlot{kind, !hidden})
+		}
+	}
+	for _, kind := range all {
+		if !has(kind) {
+			out = append(out, buttonSlot{kind, true})
+		}
+	}
+	return out
+}
+
+// setButtonLayout keeps the buttons of the kind group as l places them: in
+// order, a hidden one marked with a "-". The layout they were made with is
+// kept as nothing, so that a store left as it was says so.
+func (s *Store) setButtonLayout(group string, l []buttonSlot) {
+	def := true
+	enc := make([]string, len(l))
+	for i, b := range l {
+		enc[i] = b.kind
+		if !b.shown {
+			enc[i] = "-" + b.kind
+			def = false
+		}
+		if i >= len(groupActions[group]) || groupActions[group][i] != b.kind {
+			def = false
+		}
+	}
+	if def {
+		delete(s.RowButtons, group)
+		if len(s.RowButtons) == 0 {
+			s.RowButtons = nil
+		}
+		return
+	}
+	if s.RowButtons == nil {
+		s.RowButtons = map[string][]string{}
+	}
+	s.RowButtons[group] = enc
+}
+
 // showsAction reports whether rows of the kind group show the button kind:
-// every one the kind has, but the ones the user hid.
+// every one the kind has, but the ones the user turned off.
 func (s Store) showsAction(group, kind string) bool {
-	return slices.Contains(groupActions[group], kind) && !slices.Contains(s.HiddenActions, group+":"+kind)
+	for _, b := range s.buttonLayout(group) {
+		if b.kind == kind {
+			return b.shown
+		}
+	}
+	return false
 }
 
 // setShowsAction shows or hides the button kind on rows of the kind group.
 func (s *Store) setShowsAction(group, kind string, on bool) {
-	key := group + ":" + kind
-	s.HiddenActions = slices.DeleteFunc(s.HiddenActions, func(k string) bool { return k == key })
-	if !on {
-		s.HiddenActions = append(s.HiddenActions, key)
+	l := s.buttonLayout(group)
+	for i := range l {
+		if l[i].kind == kind {
+			l[i].shown = on
+		}
 	}
-	if len(s.HiddenActions) == 0 {
-		s.HiddenActions = nil // the default, as an older store has it
+	s.setButtonLayout(group, l)
+}
+
+// moveButtons moves the buttons of the kind group at rows, in their order,
+// to before the one at to (the number of buttons for the end), as a drag in
+// the settings' list drops them.
+func (s *Store) moveButtons(group string, rows []int, to int) {
+	l := s.buttonLayout(group)
+	moving := make([]bool, len(l))
+	var picked []buttonSlot
+	for _, r := range rows {
+		if r >= 0 && r < len(l) && !moving[r] {
+			moving[r] = true
+			picked = append(picked, l[r])
+		}
 	}
+	out := make([]buttonSlot, 0, len(l))
+	at := -1
+	for i, b := range l {
+		if i == to && at < 0 {
+			at = len(out)
+		}
+		if !moving[i] {
+			out = append(out, b)
+		}
+	}
+	if at < 0 {
+		at = len(out)
+	}
+	out = append(out[:at], append(picked, out[at:]...)...)
+	s.setButtonLayout(group, out)
 }
 
 // rowAct is one button the chosen row shows.
@@ -135,9 +230,11 @@ func (a *app) rowActs(i int, x Snippet, said *labels, t *ui.Theme) []rowAct {
 	// Each acts on its own row, chosen first: the press may come in a frame
 	// whose choice the pointer has already moved.
 	on := func(fn func()) func() { return func() { a.later(func() { a.selectID(id); fn() }) } }
-	// The chosen row asks every frame: the list is the last one's, emptied.
-	acts := a.actsBuf[:0]
-	defer func() { a.actsBuf = acts[:0] }()
+	// The buttons the row can have are gathered, then laid out in the order
+	// the settings give them. The chosen row asks every frame: the lists are
+	// the last one's, emptied.
+	acts, cands, snips := a.actsBuf[:0], a.candsBuf[:0], a.snipsBuf[:0]
+	defer func() { a.actsBuf, a.candsBuf, a.snipsBuf = acts[:0], cands[:0], snips[:0] }()
 	group := groupOf(x)
 	// The source, the pin and the delete of a copy are the history's; the
 	// snippets have their own, chosen apart.
@@ -146,13 +243,19 @@ func (a *app) rowActs(i int, x Snippet, said *labels, t *ui.Theme) []rowAct {
 		if a.tab == tabSnippets && historyOnly(r.kind) {
 			return
 		}
-		if a.store.showsAction(group, r.kind) {
-			acts = append(acts, r)
-		}
+		cands = append(cands, r)
 	}
-	addSnippet := func(r rowAct) {
-		if a.store.showsAction(groupSnippet, r.kind) {
-			acts = append(acts, r)
+	addSnippet := func(r rowAct) { snips = append(snips, r) }
+	lay := func(group string, from []rowAct) {
+		for _, b := range a.store.buttonLayout(group) {
+			if !b.shown {
+				continue
+			}
+			for _, r := range from {
+				if r.kind == b.kind {
+					acts = append(acts, r) // the move is two buttons, kept together
+				}
+			}
 		}
 	}
 	if a.tab == tabHistory && x.Source.known() {
@@ -183,6 +286,7 @@ func (a *app) rowActs(i int, x Snippet, said *labels, t *ui.Theme) []rowAct {
 		}
 		add(rowAct{kind: actPin, icon: pinIcon, label: pinLabel, tint: t.Accent, rest: pinTint, run: func() { a.later(func() { a.togglePin(id) }) }})
 		add(rowAct{kind: actDelete, icon: trashIcon, label: said.deleteRow, tint: t.Danger, rest: t.TextMuted, run: func() { a.later(func() { a.remove(id) }) }})
+		lay(group, cands)
 		return acts
 	}
 	if a.query == "" {
@@ -195,6 +299,8 @@ func (a *app) rowActs(i int, x Snippet, said *labels, t *ui.Theme) []rowAct {
 	}
 	addSnippet(rowAct{kind: actEdit, icon: penIcon, label: said.editRow, tint: t.Accent, rest: t.TextMuted, run: on(func() { a.openEditor(a.rows[a.selected]) })})
 	addSnippet(rowAct{kind: actDelete, icon: trashIcon, label: said.deleteRow, tint: t.Danger, rest: t.TextMuted, run: func() { a.later(func() { a.remove(id) }) }})
+	lay(group, cands)
+	lay(groupSnippet, snips)
 	return acts
 }
 
@@ -224,26 +330,131 @@ var (
 	pathIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/><path d="m12 17 3-6"/></svg>`))
 )
 
-// rowActionsSettings is the settings' section of the row buttons: for each
-// kind of row, a box for each button it can have, all ticked unless the user
-// unticked them.
+// actIcon is the icon of the button kind, as the row draws it.
+func actIcon(kind string) *ui.SVG {
+	switch kind {
+	case actSource:
+		return appIcon
+	case actOpen, actLink:
+		return linkIcon
+	case actPreview:
+		return eyeIcon
+	case actReveal:
+		return folderIcon
+	case actCopyPath:
+		return pathIcon
+	case actCopyFile:
+		return fileIcon
+	case actPin:
+		return pinIcon
+	case actDelete:
+		return trashIcon
+	case actMove:
+		return upIcon
+	case actEdit:
+		return penIcon
+	}
+	return fileIcon
+}
+
+// actKeys are the keys that do what the button kind does, as the settings
+// show them beside it: the button can go, and the keys stay.
+func actKeys(kind string) string {
+	switch kind {
+	case actOpen, actLink:
+		return "⌘O"
+	case actPreview:
+		return "⌘L"
+	case actReveal:
+		return "⌘R"
+	case actCopyPath:
+		return "⌥⌘C"
+	case actCopyFile:
+		return "⌥⏎"
+	case actPin:
+		return "⌘P"
+	case actDelete:
+		return "⌘D"
+	case actMove:
+		return "⌘[  ⌘]"
+	case actEdit:
+		return "⌘E"
+	}
+	return ""
+}
+
+// buttonRowHeight is how tall a button's row in the settings is.
+const buttonRowHeight = 36
+
+// rowActionsSettings is the settings' section of the row buttons: a kind of
+// row chosen at its top, what its chosen row shows, and its buttons in their
+// order, each turned on or off, dragged to another place.
 func (a *app) rowActionsSettings(c *ui.Context, t *ui.Theme) {
-	ui.Column(c).Padding(10, 14).Gap(12).Children(func() {
+	if a.buttonsGroup < 0 || a.buttonsGroup >= len(actionGroups) {
+		a.buttonsGroup = 0
+	}
+	g := actionGroups[a.buttonsGroup]
+	layout := a.store.buttonLayout(g)
+	ui.Column(c).Padding(12, 14).Gap(12).Children(func() {
 		ui.Text(c, locales.DetailRowActions()).FontSize(11).TextColor(t.TextMuted)
-		for _, g := range actionGroups {
-			ui.Row(c).Gap(12).AlignItems(ui.Start).Children(func() {
-				ui.Text(c, groupName(g)).FontSize(12).Bold().Width(64).Shrink(0)
-				ui.Row(c).Wrap().Gap(14).Grow(1).Shrink(1).MinWidth(0).Children(func() {
-					for _, kind := range groupActions[g] {
-						on := a.store.showsAction(g, kind)
-						// Each box is its own kind's: two kinds' "Open" are two boxes.
-						if ui.Checkbox(c.Key(g+":"+kind), &on, rowActionName(kind)).Changed() {
-							a.store.setShowsAction(g, kind, on)
-							a.settingsChanged()
-						}
-					}
-				})
-			})
+		ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
+			names := make([]string, len(actionGroups))
+			for i, g := range actionGroups {
+				names[i] = groupName(g)
+			}
+			ui.Segmented(c, &a.buttonsGroup, names...).Label(locales.SectionRowActions())
+			ui.Spacer(c).Grow(1)
+			_, custom := a.store.RowButtons[g]
+			if ui.Button(c, locales.ButtonsReset()).Shrink(0).Disabled(!custom).Clicked() {
+				a.store.setButtonLayout(g, nil) // no layout is the one they were made with
+				a.settingsChanged()
+			}
+		})
+		// What the chosen row of this kind shows, as it shows it.
+		ui.Row(c).Gap(10).AlignItems(ui.Center).Padding(6, 10).Radius(8).Background(t.Accent.Alpha(.08)).Children(func() {
+			ui.Text(c, locales.ButtonsPreview()).FontSize(11).TextColor(t.TextMuted)
+			ui.Spacer(c).Grow(1)
+			n := 0
+			for _, b := range layout {
+				if b.shown {
+					ui.Icon(c, actIcon(b.kind)).Size(14, 14).TextColor(t.TextMuted).Label(rowActionName(b.kind))
+					n++
+				}
+			}
+			if n == 0 {
+				ui.Text(c, locales.ButtonsNone()).FontSize(11).TextColor(t.TextMuted)
+			}
+		})
+		a.buttonsList.Reorder = func(rows []int, to int) {
+			a.store.moveButtons(g, rows, to)
+			a.settingsChanged()
 		}
+		ui.List(c.Key("buttons-"+g), &a.buttonsList, len(layout), func(i int) {
+			b := layout[i]
+			ui.Row(c).Height(buttonRowHeight).Padding(0, 4).Gap(10).AlignItems(ui.Center).Children(func() {
+				ui.Icon(c, gripIcon).Size(12, 12).TextColor(t.TextMuted.Alpha(.6)).Shrink(0)
+				color := t.Text
+				if !b.shown {
+					color = t.TextMuted
+				}
+				ui.Icon(c, actIcon(b.kind)).Size(15, 15).TextColor(color).Shrink(0)
+				ui.Text(c, rowActionName(b.kind)).FontSize(13).TextColor(color).Grow(1).Shrink(1).MinWidth(0)
+				if k := actKeys(b.kind); k != "" {
+					ui.Text(c, k).FontSize(11).TextColor(t.TextMuted).Shrink(0)
+				}
+				on := b.shown
+				if ui.Switch(c, &on).Label(locales.ShowButton(rowActionName(b.kind))).Shrink(0).Changed() {
+					a.store.setShowsAction(g, b.kind, on)
+					a.settingsChanged()
+				}
+			})
+		}).ItemKey(func(i int) any { return layout[i].kind }).
+			Height(float32(len(layout)*(buttonRowHeight+1))).
+			Dividers(1, t.Text.Alpha(.06))
 	})
 }
+
+var (
+	appIcon  = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/></svg>`))
+	gripIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>`))
+)

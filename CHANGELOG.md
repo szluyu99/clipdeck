@@ -16,8 +16,11 @@ when it comes up in an update prompt.
   button.
 - **The chosen row shows every button it has**, the files' ones too, rather than the four that
   fitted. Which of them show is a setting for each kind of row — text, pictures, files, snippets —
-  listing only the buttons that kind can have; a hidden button's keys still work. A picture can
-  be looked at with ⌘L too.
+  listing only the buttons that kind can have, each turned on or off and dragged into the order
+  wanted; a hidden button's keys still work. A picture can be looked at with ⌘L too, and copied
+  as a PNG file with ⌥⏎, to paste into the Finder.
+- **Files show the Finder's icons**, a folder's row opens it in the Finder, and a file that is gone
+  has the icon of its kind.
 - **The first launch says how the app is used**: the panel opens by itself once, with the keys
   that call it up, what it records, and how a row is pasted.
 - **Granting the Accessibility permission asks the system**, which puts ClipDeck in the list,

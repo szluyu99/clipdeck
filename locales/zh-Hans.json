@@ -965,7 +965,7 @@
   "@sectionRowActions": {
     "description": "The settings' section of the buttons the chosen row shows."
   },
-  "detailRowActions": "选中一行时，行尾显示哪些按钮，按类型分别设置。不适用的按钮不会列出；隐藏的按钮，快捷键照样能用。",
+  "detailRowActions": "选中一行时行尾显示的按钮。按类型分别设置，拖动调整顺序；关掉的按钮不显示，快捷键照样能用。",
   "@detailRowActions": {
     "description": "What the row buttons' section is for."
   },
@@ -1044,6 +1044,28 @@
       "time": {
         "type": "String",
         "example": "2026-12-04 201530"
+      }
+    }
+  },
+  "buttonsPreview": "效果",
+  "@buttonsPreview": {
+    "description": "The label before the row of buttons as the chosen row will show them."
+  },
+  "buttonsReset": "重置",
+  "@buttonsReset": {
+    "description": "The button that puts a kind's row buttons back as they were made."
+  },
+  "buttonsNone": "不显示按钮",
+  "@buttonsNone": {
+    "description": "What the preview says when every button of a kind is turned off."
+  },
+  "showButton": "显示“{name}”按钮",
+  "@showButton": {
+    "description": "What the switch beside a row button in the settings says to a reader.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Copy Path"
       }
     }
   }
