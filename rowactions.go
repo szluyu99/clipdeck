@@ -454,6 +454,21 @@ const buttonRowHeight = 36
 // row chosen at its top, what its chosen row shows, and its buttons in their
 // order, each turned on or off, dragged to another place.
 func (a *app) rowActionsSettings(c *ui.Context, t *ui.Theme) {
+	// A search that found the page by a kind's name, or a button's, shows
+	// that kind: a search for JSON is looking for JSON's buttons.
+	if q := strings.ToLower(strings.TrimSpace(a.settingsQuery)); q != "" {
+		if i := slices.IndexFunc(actionGroups, func(g string) bool {
+			return containsFold(strings.ToLower(groupName(g)), q)
+		}); i >= 0 {
+			a.buttonsGroup = i
+		} else if i := slices.IndexFunc(actionGroups, func(g string) bool {
+			return slices.ContainsFunc(groupActions[g], func(k string) bool { return containsFold(strings.ToLower(rowActionName(k)), q) })
+		}); i >= 0 && !slices.ContainsFunc(groupActions[actionGroups[a.buttonsGroup]], func(k string) bool {
+			return containsFold(strings.ToLower(rowActionName(k)), q)
+		}) {
+			a.buttonsGroup = i
+		}
+	}
 	if a.buttonsGroup < 0 || a.buttonsGroup >= len(actionGroups) {
 		a.buttonsGroup = 0
 	}

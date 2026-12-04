@@ -90,3 +90,18 @@ func TestTheSettingsAreSearched(t *testing.T) {
 		t.Fatalf("a page chosen during a search left %q on %q", a.settingsQuery, a.settingsPage())
 	}
 }
+
+// TestASearchShowsTheKindItFound covers the buttons' page found by a search:
+// it shows the kind of row the words name, or the one that has the button.
+func TestASearchShowsTheKindItFound(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.settingsView, 800, 1400)
+	for query, want := range map[string]string{"json": groupJSON, "复制路径": groupFiles, "HSL": groupColor} {
+		a.buttonsGroup = 0
+		a.settingsQuery = query
+		tt.Frame()
+		if got := actionGroups[a.buttonsGroup]; got != want {
+			t.Errorf("a search for %q shows the buttons of %s, want %s", query, got, want)
+		}
+	}
+}
