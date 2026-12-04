@@ -71,7 +71,12 @@ jobs:
           if [ -z "$MYGO_UPDATER_PRIVATE_KEY" ]; then
             echo "::warning::MYGO_UPDATER_PRIVATE_KEY is not set: this build cannot be updated into"
           fi
-          go tool mygo build -platform "${{ matrix.platform }}" -version "$version" -o build .
+          # Ad hoc, though mygo.json names a certificate: the runners have no
+          # keychain with ClipDeck Dev Signing in it, and codesign would fail
+          # rather than sign with an identity it cannot find. The certificate
+          # is the build machine's, which makes the Accessibility permission a
+          # rebuild of the source needs hold from one build to the next.
+          go tool mygo build -platform "${{ matrix.platform }}" -version "$version" -sign - -o build .
           ls -la build/*/
       - name: Collect the installers
         run: |
