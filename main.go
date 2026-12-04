@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -35,7 +36,7 @@ type app struct {
 
 	// What a frame works out, and the next one may reuse: none of it outlives
 	// the panel being open.
-	ctx           *ui.Context
+	ctx           atomic.Pointer[ui.Context]
 	list          ui.ListState
 	modifiers     ui.Modifiers // the modifier keys held as this frame was drawn
 	ensureVisible bool
@@ -52,6 +53,8 @@ type app struct {
 	agesAt        time.Time             // when the ages were said
 	lineTexts     []string              // how many lines a copy has, by that number
 	thumbs        map[string]*ui.Bitmap // the small copies of pictures, by name
+	thumbOrder    []string              // the same, the one drawn longest ago first
+	thumbsMaking  thumbsMaking          // the small copies being made beside the frame
 	pictures      map[string]*ui.Bitmap // the whole ones, by name
 	sourceIcons   map[string]*ui.Bitmap // the applications' icons, by bundle id
 	chosenLast    int                   // the choice this frame leaves for the next
@@ -78,6 +81,11 @@ type app struct {
 	editTitle     string
 	editBody      string
 	editFocus     bool // the editor's body takes the keys as it opens
+
+	// The store's file, written beside the main thread.
+	saves storeWriter
+	// The pictures nothing refers to any more, deleted beside it.
+	pruner imagePruner
 
 	// The windows and the tray.
 	win               *mygo.Window
@@ -114,6 +122,7 @@ type app struct {
 	openAs       func(title string) (string, error)
 	iconOf       func(path string) []byte // an application's icon; nil is the system's
 	source       func() Source            // the app in front; nil asks macOS
+	onMain       func(func())             // runs on the main thread; nil sends it there
 	dockPolicy   func(show bool)          // shows or hides the Dock icon; nil is mygo's
 	openURL      func(url string) error   // opens a link in the browser; nil is mygo's
 	checkUpdates func()                   // asks for a newer release; nil is the updater's
@@ -179,40 +188,15 @@ func main() {
 			if concealed() {
 				return
 			}
-			// Which application is in front is asked before the clipboard is
-			// read: the panel may open on the copy, and by then another app is
-			// in front of this one.
-			from := a.sourceOf()
-			text := mygo.Clipboard.ReadText()
-			changed := false
-			if text != "" {
-				// A text past the limit is left out whole: half a log is not
-				// what was copied.
-				if a.store.tooLong(text) {
-					return
-				}
-				changed = addHistoryFrom(&a.store, text, from, a.store.maxHistory())
-			} else if name, w, h, ok := a.saveImage(mygo.Clipboard.ReadImage()); ok {
-				changed = addImageHistoryFrom(&a.store, name, w, h, from, a.store.maxHistory())
+			// The clipboard is read here, at once, so that the copy taken is the
+			// one that was announced; what the app in front is called is asked
+			// on a goroutine of its own, since asking costs a process and about
+			// ten milliseconds, and this is the thread that draws.
+			text, image := mygo.Clipboard.ReadText(), []byte(nil)
+			if text == "" {
+				image = mygo.Clipboard.ReadImage()
 			}
-			if changed {
-				// The rows move under the choice — a copy made again goes to the
-				// top — and the choice stays with the row it was on.
-				chosen := ""
-				if a.selected >= 0 && a.selected < len(a.rows) {
-					chosen = a.rows[a.selected].ID
-				}
-				a.pruneImages()
-				a.save()
-				a.refresh()
-				if chosen != "" {
-					a.selectID(chosen)
-				}
-				a.recorded()
-				if a.ctx != nil {
-					a.ctx.Invalidate()
-				}
-			}
+			a.takeCopy(text, image)
 		})
 		if e := mygo.GlobalShortcut.Register(a.store.hotkey(), a.toggle); e != nil {
 			// The keys may still be a quitting instance's a moment: the
@@ -237,6 +221,7 @@ func main() {
 		}
 		mygo.GlobalShortcut.UnregisterAll()
 		a.save()
+		a.saved() // the last copy the user made is in the file before the app goes
 	})
 	mygo.App.Run()
 }

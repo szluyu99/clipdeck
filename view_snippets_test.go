@@ -27,7 +27,7 @@ func TestClearHistoryAsksFirst(t *testing.T) {
 	if tt.HasText("清空历史") {
 		t.Errorf("the clear button stays with nothing to clear")
 	}
-	if got := loadStore(a.path); len(got.History) != 0 {
+	if got := loadStore(a.waitStore()); len(got.History) != 0 {
 		t.Errorf("the cleared history was not saved: %d", len(got.History))
 	}
 }
@@ -80,7 +80,7 @@ func TestCmdSKeepsAHistoryRowAmongTheSnippets(t *testing.T) {
 	if len(a.store.Snippets) != 2 {
 		t.Errorf("⌘S twice: %d snippets, %q", len(a.store.Snippets), tt.Texts())
 	}
-	if got := loadStore(a.path); len(got.Snippets) != 2 {
+	if got := loadStore(a.waitStore()); len(got.Snippets) != 2 {
 		t.Errorf("the kept snippet was not saved: %d", len(got.Snippets))
 	}
 	// It stays when the history is cleared.
@@ -121,7 +121,7 @@ func TestCmdDRemovesASnippet(t *testing.T) {
 	if len(a.store.Snippets) != 0 || !tt.HasText("片段 0") {
 		t.Errorf("⌘D on the snippets: %d left, %q", len(a.store.Snippets), tt.Texts())
 	}
-	if got := loadStore(a.path); len(got.Snippets) != 0 {
+	if got := loadStore(a.waitStore()); len(got.Snippets) != 0 {
 		t.Errorf("the deleted snippets came back on reload: %d", len(got.Snippets))
 	}
 }
@@ -154,7 +154,7 @@ func TestEditASnippetInThePanel(t *testing.T) {
 	if a.editing.ID != "" {
 		t.Errorf("⌘S left the editor open")
 	}
-	if got := loadStore(a.path); got.Snippets[0].Title != "查看改动" || got.Snippets[0].Body != "git diff --stat" {
+	if got := loadStore(a.waitStore()); got.Snippets[0].Title != "查看改动" || got.Snippets[0].Body != "git diff --stat" {
 		t.Errorf("the snippet is %+v", got.Snippets[0])
 	}
 	if !tt.HasText("查看改动") {
@@ -172,7 +172,7 @@ func TestEditASnippetInThePanel(t *testing.T) {
 	if a.editing.ID != "" {
 		t.Errorf("Escape left the editor open")
 	}
-	if got := loadStore(a.path).Snippets[0].Body; got != "git diff --stat" {
+	if got := loadStore(a.waitStore()).Snippets[0].Body; got != "git diff --stat" {
 		t.Errorf("Escape kept %q", got)
 	}
 }
@@ -251,7 +251,7 @@ func TestMoveSnippets(t *testing.T) {
 	if a.store.Snippets[0].ID != "s1" {
 		t.Fatalf("drag reorder: %v", a.store.Snippets)
 	}
-	if got := loadStore(a.path); got.Snippets[0].ID != "s1" {
+	if got := loadStore(a.waitStore()); got.Snippets[0].ID != "s1" {
 		t.Errorf("order not saved")
 	}
 }
@@ -352,7 +352,7 @@ func TestTheEditorKeepsTheSnippet(t *testing.T) {
 	a.editTitle = "State of the tree"
 	a.editBody = "git status\n"
 	a.saveEditor()
-	got := loadStore(a.path)
+	got := loadStore(a.waitStore())
 	if len(got.Snippets) != 1 || got.Snippets[0].Title != "State of the tree" || got.Snippets[0].Body != "git status" {
 		t.Errorf("the snippet is %+v", got.Snippets)
 	}
@@ -363,16 +363,16 @@ func TestTheEditorKeepsTheSnippet(t *testing.T) {
 	a.editTitle = "Renamed"
 	a.editBody = "   "
 	a.saveEditor()
-	if s := loadStore(a.path).Snippets[0]; s.Title != "Renamed" || s.Body != "git status" {
+	if s := loadStore(a.waitStore()).Snippets[0]; s.Title != "Renamed" || s.Body != "git status" {
 		t.Errorf("clearing the text left %+v", s)
 	}
 
 	// A snippet with no title takes one from its text.
-	a.editing = loadStore(a.path).Snippets[0]
+	a.editing = loadStore(a.waitStore()).Snippets[0]
 	a.editTitle = ""
 	a.editBody = "a new line"
 	a.saveEditor()
-	if s := loadStore(a.path).Snippets[0]; s.Title != "a new line" {
+	if s := loadStore(a.waitStore()).Snippets[0]; s.Title != "a new line" {
 		t.Errorf("the title is %q", s.Title)
 	}
 }

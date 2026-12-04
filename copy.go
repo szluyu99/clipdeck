@@ -58,9 +58,7 @@ func (a *app) copyWith(paste bool) {
 		}
 		a.afterCopy(paste)
 	}
-	if a.ctx != nil {
-		a.ctx.Invalidate()
-	}
+	a.invalidate()
 }
 
 // afterCopy says what a copy does next: the sound the settings ask for, then

@@ -163,7 +163,7 @@ func TestExportAndImportSayWhatTheyDid(t *testing.T) {
 	if !strings.Contains(other.toasted(), "已导入") {
 		t.Errorf("the toast says %q", other.toasted())
 	}
-	if got := loadStore(other.path); len(got.Snippets) != 2 {
+	if got := loadStore(other.waitStore()); len(got.Snippets) != 2 {
 		t.Errorf("the import was not saved: %d snippets", len(got.Snippets))
 	}
 }

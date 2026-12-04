@@ -234,10 +234,17 @@ func loadStore(path string) Store {
 	if !validPosition(s.PositionMode) {
 		s.PositionMode = "top" // "fixed", from older files, was the top
 	}
+	// A store made before it was written for its owner alone is readable by
+	// everyone on the machine: the next save fixes the file, and this fixes
+	// the one that is read now, so that a copy made before the next save is
+	// not written back into a file the others can still open.
+	os.Chmod(path, 0600)
 	return s
 }
 func saveStore(path string, s Store) error {
-	if e := os.MkdirAll(filepath.Dir(path), 0755); e != nil {
+	// Only its owner reads the store: it holds every copy the user made, and a
+	// clipboard is where passwords and private notes go by.
+	if e := os.MkdirAll(filepath.Dir(path), 0700); e != nil {
 		return e
 	}
 	b, e := json.MarshalIndent(s, "", "  ")
@@ -248,7 +255,7 @@ func saveStore(path string, s Store) error {
 	// copy, and one caught half written would read as no file at all, which
 	// starts the store over with the examples.
 	tmp := path + ".tmp"
-	if e := os.WriteFile(tmp, b, 0644); e != nil {
+	if e := os.WriteFile(tmp, b, 0600); e != nil {
 		return e
 	}
 	if e := os.Rename(tmp, path); e != nil {
@@ -338,8 +345,9 @@ func matchingWith(xs []Snippet, q string, keys *searchKeys) []Snippet {
 		return append(out, xs...)
 	}
 	for _, x := range xs {
-		if containsFold(x.Title, q) ||
-			strings.Contains(keys.of(x.Body), q) ||
+		f := keys.fold(x)
+		if strings.Contains(f.title, q) ||
+			strings.Contains(f.key, q) ||
 			containsFold(oneSpace(imageLabel(x)), q) {
 			out = append(out, x)
 		}
@@ -348,34 +356,73 @@ func matchingWith(xs []Snippet, q string, keys *searchKeys) []Snippet {
 }
 
 // searchKeys are the texts of the copies as a search compares them — on one
-// line, in lower case — by the text they were made from. A text not asked for
-// in a search goes at the next, so that copies deleted do not stay.
+// line, in lower case — kept for the next keystroke.
+//
+// They are kept by the copy's ID, not by its text: the text is what a search
+// compares, and hashing it is what the cache was there to save. A history of
+// two thousand copies of four thousand characters is eight megabytes to hash
+// for every keystroke, where the ID is a few dozen bytes. What the fold was
+// made from is kept beside it, and compared before it is used, so that an
+// edited snippet is folded again.
 type searchKeys struct {
-	keys, used map[string]string
+	kept, used map[string]foldedText
 }
 
-// of is the text body as a search compares it.
-func (k *searchKeys) of(body string) string {
+// foldedText is one copy as a search compares it: the two texts it was made
+// from, and the two it compares.
+type foldedText struct {
+	body, title      string // what it was made from
+	key, titleFolded string // what a search compares
+}
+
+// fold is x as a search compares it, made once and kept.
+func (k *searchKeys) fold(x Snippet) foldedText {
 	if k == nil {
-		return strings.ToLower(oneSpace(body))
+		return foldedText{
+			body: x.Body, title: x.Title,
+			key: strings.ToLower(oneSpace(x.Body)), titleFolded: strings.ToLower(x.Title),
+		}
 	}
-	key, ok := k.keys[body]
-	if !ok {
-		key = strings.ToLower(oneSpace(body))
+	if x.ID == "" {
+		// Nothing to keep it by: two copies without an ID would be one.
+		return foldedText{
+			body: x.Body, title: x.Title,
+			key: strings.ToLower(oneSpace(x.Body)), titleFolded: strings.ToLower(x.Title),
+		}
+	}
+	have, ok := k.kept[x.ID]
+	if ok && have.body == x.Body && have.title == x.Title {
+		k.use(x.ID, have)
+		return have
+	}
+	f := foldedText{
+		body:        x.Body,
+		title:       x.Title,
+		key:         strings.ToLower(oneSpace(x.Body)),
+		titleFolded: strings.ToLower(x.Title),
+	}
+	k.use(x.ID, f)
+	return f
+}
+
+// use keeps f for the next keystroke in place of what was kept before.
+func (k *searchKeys) use(id string, f foldedText) {
+	if k == nil {
+		return
 	}
 	if k.used == nil {
-		k.used = make(map[string]string, len(k.keys))
+		k.used = make(map[string]foldedText, len(k.kept))
 	}
-	k.used[body] = key
-	return key
+	k.used[id] = f
 }
 
-// done ends a search: the texts it asked for are the ones kept.
+// done ends a search: the copies it asked for are the ones kept, so that the
+// deleted ones do not stay.
 func (k *searchKeys) done() {
 	if k == nil {
 		return
 	}
-	k.keys, k.used = k.used, nil
+	k.kept, k.used = k.used, nil
 }
 
 // oneSpace is s with every run of whitespace a single space, and none at
@@ -465,18 +512,49 @@ func trimHistoryByAge(s *Store, now time.Time) {
 }
 
 // trimHistory drops the oldest copies past max, the pinned staying.
+//
+// One pass, forward, and in place: the newest copies are at the front of the
+// history, so the ones kept are written down over the ones dropped, which
+// never runs ahead of the reading. Removing one at a time and copying the rest
+// after it is a copy of the whole history per copy dropped, and a length cut
+// to a tenth makes that a hundred copies of it.
 func trimHistory(s *Store, max int) {
 	trimHistoryByAge(s, time.Now())
-	for len(s.History) > max {
-		i := len(s.History) - 1
-		for i >= 0 && s.History[i].Pinned {
-			i--
-		}
-		if i < 0 {
-			break
-		}
-		s.History = append(s.History[:i], s.History[i+1:]...)
+	if max < 0 || len(s.History) <= max {
+		return
 	}
+	unpinned := 0
+	for _, x := range s.History {
+		if !x.Pinned {
+			unpinned++
+		}
+	}
+	// As many go as the history is past the length, and no more than there
+	// are to give: a history of pinned copies alone keeps them all.
+	drop := len(s.History) - max
+	if drop > unpinned {
+		drop = unpinned
+	}
+	if drop <= 0 {
+		return
+	}
+	// The newest unpinned copies are the ones kept: the rest go, wherever the
+	// pinned ones sit among them.
+	keep := unpinned - drop
+	kept := s.History[:0]
+	for _, x := range s.History {
+		if !x.Pinned {
+			if keep == 0 {
+				continue
+			}
+			keep--
+		}
+		kept = append(kept, x)
+	}
+	// The tail the shorter history no longer reaches is left for the garbage
+	// collector: the copies in it are still referred to otherwise.
+	clear(s.History[len(kept):])
+	s.History = kept
 }
 
 // keepItem keeps a history item among the snippets, at the end, unless one

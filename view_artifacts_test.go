@@ -26,8 +26,13 @@ func testApp(t *testing.T) *app {
 		},
 		Snippets: []Snippet{{ID: "s1", Title: "Git status", Body: "git status --short", Updated: now.Add(-time.Hour)}},
 	}
-	a.inlineThumbs = true // no frame waits for a picture's small copy
+	a.inlineThumbs = true               // no frame waits for a picture's small copy
+	a.onMain = func(fn func()) { fn() } // no loop to be sent to
 	a.write = func(text string) error { a.copied = text; return nil }
+	// The store is written beside the main thread: the test waits for the file
+	// before it looks at it, and its folder is not taken away under a write
+	// still on its way.
+	t.Cleanup(a.saved)
 	a.refresh()
 	return a
 }

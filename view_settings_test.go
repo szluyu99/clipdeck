@@ -58,7 +58,7 @@ func TestHotkeyRecording(t *testing.T) {
 	if a.recording || !strings.HasSuffix(a.store.Hotkey, "+Alt+K") {
 		t.Errorf("recorded %q, recording %v", a.store.Hotkey, a.recording)
 	}
-	if got := loadStore(a.path); got.Hotkey != a.store.Hotkey {
+	if got := loadStore(a.waitStore()); got.Hotkey != a.store.Hotkey {
 		t.Errorf("the hotkey was not saved: %q", got.Hotkey)
 	}
 }
@@ -129,7 +129,7 @@ func TestResetToDefaultTakesTheKeysBack(t *testing.T) {
 	if a.store.Hotkey != "" {
 		t.Errorf("the store keeps %q, want the default", a.store.Hotkey)
 	}
-	if got := loadStore(a.path); got.Hotkey != "" {
+	if got := loadStore(a.waitStore()); got.Hotkey != "" {
 		t.Errorf("the file keeps %q, want the default", got.Hotkey)
 	}
 	if !tt.HasText(hotkeyText(defaultHotkey)) {
@@ -227,7 +227,7 @@ func TestMenuBarSetting(t *testing.T) {
 	}
 	a.store.HideMenuBar = true
 	a.save()
-	if got := loadStore(a.path); !got.HideMenuBar || got.menuBar() {
+	if got := loadStore(a.waitStore()); !got.HideMenuBar || got.menuBar() {
 		t.Errorf("the setting was not kept: %+v", got)
 	}
 	tt := ui.NewTester(a.settingsView, 620, 900)

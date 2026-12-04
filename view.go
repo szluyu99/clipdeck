@@ -10,7 +10,7 @@ import (
 
 func (a *app) view(c *ui.Context) {
 	a.tickFlash(c.Now())
-	a.ctx = c
+	a.ctx.Store(c)
 	defer a.showToasts(c)
 	a.applyTheme(c)
 	a.refreshRows()

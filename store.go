@@ -89,16 +89,27 @@ func (a *app) clearHistory() {
 }
 
 // save writes the store, after a change to it.
+//
+// The version counts the changes at once, so that a frame made before the file
+// is written still knows the rows are new; the writing itself is handed to the
+// storeWriter, which marshals and writes it beside the main thread. A copy
+// arrives while the panel draws, and a history of two thousand copies is
+// megabytes to marshal: see storewrite.go.
 func (a *app) save() {
 	a.version++
-	if err := saveStore(a.path, a.store); err != nil {
-		log.Printf("save: %v", err)
-	}
+	a.saves.put(a.path, a.store)
 }
 
+// saved waits for the store to be in its file. Tests read the file back, and a
+// quit does not outlive its last save.
+func (a *app) saved() { a.saves.wait() }
+
+// invalidate asks for a frame, from any goroutine: the store is written and the
+// small copies of pictures are made beside the main thread, and each of them
+// ends by asking for the frame that shows what it did.
 func (a *app) invalidate() {
-	if a.ctx != nil {
-		a.ctx.Invalidate()
+	if c := a.ctx.Load(); c != nil {
+		c.Invalidate()
 	}
 }
 
@@ -133,4 +144,10 @@ func (a *app) selectID(id string) bool {
 		}
 	}
 	return false
+}
+
+// waitStore waits for the store to be in its file, and says where that is.
+func (a *app) waitStore() string {
+	a.saved()
+	return a.path
 }

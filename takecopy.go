@@ -1,0 +1,135 @@
+package main
+
+import (
+	"time"
+
+	"github.com/egoist/mygo"
+)
+
+// takeCopy records a copy that has just been made elsewhere: the text or the
+// picture read from the clipboard, on the main thread, at the moment it was
+// announced.
+//
+// Nothing slow is done here. Which application is in front is a question macOS
+// answers by being asked, in about ten milliseconds and a process of its own,
+// and this is the thread that draws: the copy is recorded with no app, and the
+// row is given its icon when the answer comes, a few milliseconds later.
+func (a *app) takeCopy(text string, image []byte) {
+	if text == "" && len(image) == 0 {
+		return
+	}
+	// A text past the limit is left out whole: half a log is not what was
+	// copied. It is turned away here, before anything is asked or written.
+	if text != "" && a.store.tooLong(text) {
+		return
+	}
+	// Which app is in front is asked now, while the copy is the one that was
+	// just made: by the time the panel opens, another app is in front of this
+	// one, and the icon would be the wrong one. The asking is what is put off,
+	// not the copy.
+	asked := make(chan Source, 1)
+	go func() { asked <- a.frontApp() }()
+
+	name, w, h := "", 0, 0
+	if text == "" {
+		var ok bool
+		if name, w, h, ok = a.saveImage(image); !ok {
+			return
+		}
+	}
+	changed := false
+	if text != "" {
+		changed = addHistoryFrom(&a.store, text, Source{}, a.store.maxHistory())
+	} else {
+		changed = addImageHistoryFrom(&a.store, name, w, h, Source{}, a.store.maxHistory())
+	}
+	if !changed {
+		return
+	}
+	// The copy is the newest one, at the top: it is the row the answer is for.
+	id := ""
+	if len(a.store.History) > 0 {
+		id = a.store.History[0].ID
+	}
+	// The rows move under the choice — a copy made again goes to the top — and
+	// the choice stays with the row it was on.
+	chosen := ""
+	if a.selected >= 0 && a.selected < len(a.rows) {
+		chosen = a.rows[a.selected].ID
+	}
+	a.save()
+	// The copy may have pushed the oldest one out of the history, and its
+	// picture with it.
+	a.pruneImages()
+	a.refresh()
+	if chosen != "" {
+		a.selectID(chosen)
+	}
+	a.recorded()
+	a.invalidate()
+	if id != "" {
+		a.waitSource(id, asked)
+	}
+}
+
+// main runs fn on the main thread, which is where the store and the rows are.
+// Tests have no loop to be sent to and run it where they are: see the field.
+func (a *app) main(fn func()) {
+	if a.onMain != nil {
+		a.onMain(fn)
+		return
+	}
+	mygo.RunOnMain(fn)
+}
+
+// frontApp is which application is in front: the app's own answer where it has
+// one — the tests', and a copy that says where it came from — and macOS's
+// otherwise, which is a process and about ten milliseconds.
+func (a *app) frontApp() Source {
+	if a.source != nil {
+		return a.source()
+	}
+	return a.sourceOf()
+}
+
+// copySourceWait is how long the answer about the app in front is waited for
+// once the copy is already recorded. It is a guard, not a measurement: a system
+// that has stopped answering leaves the row without its icon and nothing else,
+// so nothing waits on it and there is nothing to tune.
+const copySourceWait = time.Second
+
+// waitSource gives the copy id the app it came from, when the answer is there.
+// The row is drawn again for it, so that the icon appears under a finger that
+// has not moved: the copy is already in the list either way.
+func (a *app) waitSource(id string, asked <-chan Source) {
+	go func() {
+		var from Source
+		select {
+		case from = <-asked:
+		case <-time.After(copySourceWait):
+			return
+		}
+		if !from.known() {
+			return
+		}
+		a.main(func() { a.giveSource(id, from) })
+	}()
+}
+
+// giveSource records from as where the copy id came from, if the user still has
+// it: a copy deleted, or trimmed away, before the answer came is left gone.
+func (a *app) giveSource(id string, from Source) {
+	for i := range a.store.History {
+		if a.store.History[i].ID != id {
+			continue
+		}
+		if a.store.History[i].Source == from {
+			return
+		}
+		a.store.History[i].Source = from
+		a.save()
+		a.refresh()
+		a.invalidate()
+		return
+	}
+}

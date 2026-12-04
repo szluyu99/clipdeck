@@ -137,9 +137,7 @@ func (a *app) switchTab(tab int) {
 	a.confirmClear = false
 	a.refresh()
 	a.resizePanel()
-	if a.ctx != nil {
-		a.ctx.Invalidate()
-	}
+	a.invalidate()
 }
 
 // keepSelected saves the history row chosen among the snippets, so that newer
@@ -154,9 +152,7 @@ func (a *app) keepSelected() {
 	} else {
 		a.toast(locales.KeptAlready())
 	}
-	if a.ctx != nil {
-		a.ctx.Invalidate()
-	}
+	a.invalidate()
 }
 
 // removeSelected deletes the chosen row, from the history or the snippets.
@@ -261,39 +257,93 @@ func (a *app) togglePin(id string) {
 	a.invalidate()
 }
 
-// moveSnippet moves the chosen snippet d places, while the whole list shows:
-// a filtered list has no order of its own to change.
+// moveSnippet moves the chosen snippet one place up or down among the rows
+// that show, while the list keeps an order of its own: not while a search
+// narrows it, whose rows are not a list to reorder.
+//
+// The rows are read, not counted: the filter can show the texts of a list
+// whose pictures sit between them, so a row's place is not its snippet's place
+// in the store. What moves is the snippet the chosen row shows, over or under
+// the snippet the row beyond it shows, and the rows between them — pictures
+// the filter left out — keep their places.
 func (a *app) moveSnippet(d int) {
-	if a.tab != tabSnippets || a.query != "" || a.selected < 0 {
+	if a.tab != tabSnippets || a.query != "" || a.selected < 0 || a.selected >= len(a.rows) {
 		return
 	}
 	to := a.selected + d
-	if to < 0 || to >= len(a.store.Snippets) {
+	if to < 0 || to >= len(a.rows) {
 		return
 	}
-	xs := a.store.Snippets
-	xs[a.selected], xs[to] = xs[to], xs[a.selected]
-	a.selected = to
-	a.ensureVisible = true
+	id := a.rows[a.selected].ID
+	// Up goes over the row above, down under the row below: both are a place
+	// in the store, which moveRows takes as "before this one".
+	at := a.storeIndex(a.rows[to].ID)
+	if at < 0 {
+		return
+	}
+	if d > 0 {
+		at++
+	}
+	from := a.storeIndex(id)
+	if from < 0 {
+		return
+	}
+	a.store.Snippets = moveRows(a.store.Snippets, []int{from}, at)
 	a.save()
 	a.refresh()
+	a.selectID(id)
+	a.ensureVisible = true
 	a.invalidate()
 }
 
 // reorder moves the snippets at rows to before row to, as a drag drops them.
+// The rows are the ones that show, which the filter may have thinned: what
+// moves is the snippets they show, in their places in the store.
 func (a *app) reorder(rows []int, to int) {
 	if a.tab != tabSnippets || a.query != "" || len(rows) == 0 {
 		return
 	}
-	id := a.store.Snippets[rows[0]].ID
-	a.store.Snippets = moveRows(a.store.Snippets, rows, to)
+	picked := make([]int, 0, len(rows))
+	id := ""
+	for _, r := range rows {
+		if r < 0 || r >= len(a.rows) {
+			continue
+		}
+		if i := a.storeIndex(a.rows[r].ID); i >= 0 {
+			picked = append(picked, i)
+		}
+		if id == "" {
+			id = a.rows[r].ID
+		}
+	}
+	if len(picked) == 0 {
+		return
+	}
+	// Dropped among the rows, the snippets go before the one the row shows
+	// there; dropped past the last row, they go to the end.
+	at := len(a.store.Snippets)
+	if to >= 0 && to < len(a.rows) {
+		if i := a.storeIndex(a.rows[to].ID); i >= 0 {
+			at = i
+		}
+	}
+	a.store.Snippets = moveRows(a.store.Snippets, picked, at)
 	a.save()
 	a.refresh()
 	a.selectID(id)
 	a.invalidate()
 }
 
-// imagePath is where the picture file name is kept.
+// storeIndex is where the snippet id is kept, or -1.
+func (a *app) storeIndex(id string) int {
+	for i := range a.store.Snippets {
+		if a.store.Snippets[i].ID == id {
+			return i
+		}
+	}
+	return -1
+}
+
 // emptyText says why the list is empty.
 func (a *app) emptyText(said *labels) string {
 	switch {

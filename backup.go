@@ -158,8 +158,10 @@ func writeBackup(path string, b backup) error {
 	if err != nil {
 		return err
 	}
+	// Only its owner reads a backup, as only its owner reads the store: it is
+	// the same snippets, in a file the user may put anywhere.
 	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0644); err != nil {
+	if err := os.WriteFile(tmp, data, 0600); err != nil {
 		return err
 	}
 	if err := os.Rename(tmp, path); err != nil {

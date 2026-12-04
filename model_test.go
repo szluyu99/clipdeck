@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -300,8 +301,8 @@ func TestSearchKeysMatchAsTheTextDoes(t *testing.T) {
 	xs = xs[:2]
 	matchingWith(xs, "z", &keys)
 	keys.done()
-	if len(keys.keys) != 2 {
-		t.Errorf("%d texts kept for two copies", len(keys.keys))
+	if len(keys.kept) != 2 {
+		t.Errorf("%d texts kept for two copies", len(keys.kept))
 	}
 }
 
@@ -329,5 +330,82 @@ func TestTheHistoryLengthChoices(t *testing.T) {
 	a.store.MaxHistory = 0
 	if got := a.maxHistoryChoiceValue(); got != 2000 {
 		t.Errorf("no setting shows as %d", got)
+	}
+}
+
+// TestTrimmingKeepsThePinnedWhereTheyAre covers the length limit: the oldest
+// copies go, the pinned stay, and one pinned in the middle does not drag the
+// ones under it along with it.
+func TestTrimmingKeepsThePinnedWhereTheyAre(t *testing.T) {
+	s := Store{}
+	for i := 0; i < 10; i++ {
+		s.History = append(s.History, Snippet{ID: fmt.Sprint(i), Updated: time.Now()})
+	}
+	s.History[2].Pinned = true
+	s.History[7].Pinned = true
+	trimHistory(&s, 5)
+
+	// Five go, the oldest of the unpinned: 9, 8, 6, 5 and 4, which leaves the
+	// two pinned where they were, 2 and 7 among 0, 1 and 3.
+	want := "0 1 2 3 7"
+	if got := ids(s.History); strings.Join(got, " ") != want {
+		t.Errorf("the history is %q, not %q", strings.Join(got, " "), want)
+	}
+
+	// A history of pinned copies alone keeps them all, whatever the length.
+	s = Store{}
+	for i := 0; i < 4; i++ {
+		s.History = append(s.History, Snippet{ID: fmt.Sprint(i), Pinned: true, Updated: time.Now()})
+	}
+	trimHistory(&s, 2)
+	if len(s.History) != 4 {
+		t.Errorf("%d pinned copies kept of four, with a length of two", len(s.History))
+	}
+
+	// And a length past the history drops nothing.
+	s = Store{}
+	for i := 0; i < 3; i++ {
+		s.History = append(s.History, Snippet{ID: fmt.Sprint(i), Updated: time.Now()})
+	}
+	trimHistory(&s, 10)
+	if len(s.History) != 3 {
+		t.Errorf("%d copies kept of three, with a length of ten", len(s.History))
+	}
+}
+
+// TestTheSearchCacheFollowsTheCopies covers what the fold is kept by: the copy,
+// not its text, so that a copy edited is searched as it is now and not as it
+// was, and a copy that has gone leaves nothing behind.
+func TestTheSearchCacheFollowsTheCopies(t *testing.T) {
+	xs := []Snippet{
+		{ID: "a", Title: "Git", Body: "git status\n--short"},
+		{ID: "b", Title: "Docker", Body: "docker login"},
+	}
+	var keys searchKeys
+	if got := ids(matchingWith(xs, "status --short", &keys)); len(got) != 1 {
+		t.Fatalf("the copy was found %d times, not once", len(got))
+	}
+	keys.done()
+
+	// The same copy, edited: the search sees what it says now.
+	xs[0].Body = "git diff --stat"
+	if got := ids(matchingWith(xs, "status", &keys)); len(got) != 0 {
+		t.Errorf("the old text is still searched: found %v", got)
+	}
+	keys.done()
+	if got := ids(matchingWith(xs, "diff --stat", &keys)); len(got) != 1 {
+		t.Errorf("the new text is not searched: found %v", got)
+	}
+	keys.done()
+
+	// A copy that has gone is not kept.
+	xs = xs[:1]
+	matchingWith(xs, "x", &keys)
+	keys.done()
+	if _, ok := keys.kept["b"]; ok {
+		t.Error("a copy that has gone is still folded")
+	}
+	if len(keys.kept) != 1 {
+		t.Errorf("%d copies folded of the one left", len(keys.kept))
 	}
 }

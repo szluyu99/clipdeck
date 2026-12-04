@@ -8,7 +8,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
-	"strings"
+	"sync"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -23,6 +23,8 @@ const (
 	thumbCache    = 64       // how many of them are kept decoded
 )
 
+// imagePath is where a picture's file is kept: beside the store, so that the
+// two are one thing to copy, and one to keep private.
 func (a *app) imagePath(name string) string {
 	return filepath.Join(filepath.Dir(a.path), "images", name)
 }
@@ -47,7 +49,9 @@ func (a *app) saveImage(data []byte) (name string, w, h int, ok bool) {
 	name = hex.EncodeToString(sum[:12]) + ".png"
 	p := a.imagePath(name)
 	if _, err := os.Stat(p); err != nil {
-		if os.MkdirAll(filepath.Dir(p), 0755) != nil || os.WriteFile(p, data, 0644) != nil {
+		// Only its owner reads a picture: a screenshot is as private as the
+		// text it was taken of.
+		if os.MkdirAll(filepath.Dir(p), 0700) != nil || os.WriteFile(p, data, 0600) != nil {
 			return "", 0, 0, false
 		}
 		// Making it means decoding the whole picture, tens of megabytes for a
@@ -55,7 +59,10 @@ func (a *app) saveImage(data []byte) (name string, w, h int, ok bool) {
 		if a.inlineThumbs {
 			a.makeThumb(name, data)
 		} else {
-			go a.makeThumb(name, data)
+			go func() {
+				a.makeThumb(name, data)
+				a.invalidate() // a row already drawn draws its picture now
+			}()
 		}
 	}
 	return name, cfg.Width, cfg.Height, true
@@ -63,78 +70,143 @@ func (a *app) saveImage(data []byte) (name string, w, h int, ok bool) {
 
 // makeThumb writes the small copy of a picture, one decode of it rather than
 // one per frame it shows in.
-func (a *app) makeThumb(name string, data []byte) {
+func (a *app) makeThumb(name string, data []byte) { writeThumb(a.thumbPath(name), data) }
+
+// writeThumb writes the small copy of a picture at p, one decode of it rather
+// than one per frame it shows in. It is free of the app, so that it can run on
+// a goroutine of its own.
+func writeThumb(p string, data []byte) bool {
 	src, _, err := image.Decode(bytes.NewReader(data))
 	if err != nil {
-		return
+		return false
 	}
 	var buf bytes.Buffer
 	if png.Encode(&buf, shrinkImage(src, thumbSide)) != nil {
-		return
+		return false
 	}
 	// Written in a file of its own and moved onto the name: a frame reading
 	// the small copy never finds half of one, and two of them being made at
 	// once, as a copy and a frame of an older picture can be, never write in
 	// the same one.
-	p := a.thumbPath(name)
 	f, err := os.CreateTemp(filepath.Dir(p), filepath.Base(p)+".*.tmp")
 	if err != nil {
-		return
+		return false
 	}
 	if _, err := f.Write(buf.Bytes()); err != nil {
 		f.Close()
 		os.Remove(f.Name())
-		return
+		return false
 	}
 	if f.Close() != nil {
 		os.Remove(f.Name())
-		return
+		return false
 	}
 	if os.Rename(f.Name(), p) != nil {
 		os.Remove(f.Name())
+		return false
 	}
+	return true
 }
 
-// pruneImages deletes the picture files nothing refers to any more.
-func (a *app) pruneImages() {
-	used := usedImages(a.store)
-	// A row the last delete took can come back with its picture.
-	if a.undo != nil && a.undo.x.Image != "" {
-		used[a.undo.x.Image] = true
-	}
-	dir := filepath.Join(filepath.Dir(a.path), "images")
-	entries, _ := os.ReadDir(dir)
-	for _, e := range entries {
-		name := strings.TrimSuffix(e.Name(), smallSuffix)
-		if used[name] {
-			continue
-		}
-		os.Remove(filepath.Join(dir, e.Name()))
-		delete(a.thumbs, name)
-		delete(a.pictures, name)
-	}
-}
-
-// thumb is a picture small, for its row; nil if it cannot be read. Only so
-// many are kept decoded: a thousand pictures of 128 pixels a side would be
-// 64 MB of them.
+// thumb is a picture small, for its row; nil while it is being made, or if it
+// cannot be read.
+//
+// A small copy that is on disk is a few hundred bytes to read and a 128-pixel
+// decode: it is read as the row is drawn. One that is not — a picture copied
+// before the small ones were kept — would be the whole screenshot decoded in
+// the middle of a frame, tens of megabytes: that is made on a goroutine of its
+// own, and the row draws its title alone until it is there.
+//
+// Only so many are kept decoded, the least recently drawn going first: a
+// thousand pictures of 128 pixels a side would be 64 MB of them, and clearing
+// the lot at a limit read and decoded every one of them again when the list was
+// scrolled back over.
 func (a *app) thumb(name string) *ui.Bitmap {
 	if b, ok := a.thumbs[name]; ok {
+		a.thumbUse(name)
 		return b
 	}
-	if a.thumbs == nil || len(a.thumbs) >= thumbCache {
+	if a.thumbsMaking.failed(name) {
+		return nil // asked for once: nothing can be made of it
+	}
+	data, err := os.ReadFile(a.thumbPath(name))
+	if err != nil {
+		a.makeThumbAside(name)
+		return nil
+	}
+	b, _ := ui.DecodeBitmapScaled(data, thumbSide)
+	a.thumbKeep(name, b)
+	return b
+}
+
+// thumbKeep keeps a small copy decoded, letting go of the one drawn longest
+// ago once there are more than the cache holds.
+func (a *app) thumbKeep(name string, b *ui.Bitmap) {
+	if a.thumbs == nil {
 		a.thumbs = map[string]*ui.Bitmap{}
 	}
-	var b *ui.Bitmap
-	if data, err := os.ReadFile(a.thumbPath(name)); err == nil {
-		b, _ = ui.DecodeBitmapScaled(data, thumbSide)
-	} else if data, err := os.ReadFile(a.imagePath(name)); err == nil {
-		// A picture copied before the small ones were kept: make one now.
-		b, _ = ui.DecodeBitmapScaled(data, thumbSide)
-		a.makeThumb(name, data)
+	if _, ok := a.thumbs[name]; !ok && len(a.thumbs) >= thumbCache {
+		for len(a.thumbs) >= thumbCache && len(a.thumbOrder) > 0 {
+			oldest := a.thumbOrder[0]
+			a.thumbOrder = a.thumbOrder[1:]
+			if oldest != name {
+				delete(a.thumbs, oldest)
+			}
+		}
 	}
 	a.thumbs[name] = b
-	return b
+	a.thumbUse(name)
+}
+
+// thumbUse moves name to the young end of what the cache holds.
+func (a *app) thumbUse(name string) {
+	for i, x := range a.thumbOrder {
+		if x == name {
+			a.thumbOrder = append(a.thumbOrder[:i], a.thumbOrder[i+1:]...)
+			break
+		}
+	}
+	a.thumbOrder = append(a.thumbOrder, name)
+}
+
+// makeThumbAside has a picture's small copy made on a goroutine of its own,
+// once, however many frames ask for it meanwhile. The frame after it is made
+// draws the picture.
+func (a *app) makeThumbAside(name string) {
+	a.thumbsMaking.mu.Lock()
+	if a.thumbsMaking.names == nil {
+		a.thumbsMaking.names = map[string]bool{}
+	}
+	if a.thumbsMaking.names[name] {
+		a.thumbsMaking.mu.Unlock()
+		return
+	}
+	a.thumbsMaking.names[name] = true
+	a.thumbsMaking.mu.Unlock()
+
+	path := a.imagePath(name)
+	made := a.thumbPath(name)
+	inline := a.inlineThumbs
+	make := func() {
+		data, err := os.ReadFile(path)
+		if err != nil || !writeThumb(made, data) {
+			// A picture that cannot be read, or a small copy that cannot be
+			// written, is not asked for again: a frame would otherwise start
+			// one of these every time it drew the row.
+			a.thumbsMaking.fail(name)
+			a.invalidate()
+			return
+		}
+		a.thumbsMaking.mu.Lock()
+		delete(a.thumbsMaking.names, name)
+		a.thumbsMaking.mu.Unlock()
+		a.invalidate()
+	}
+	if inline {
+		make() // the tests' way: no frame waits for what it is about to draw
+		return
+	}
+	go make()
 }
 
 // picture is a picture as the card shows it. A picture of the card is up to
@@ -213,4 +285,32 @@ func pixelsOf(src image.Image) func(x, y int) (r, g, b, a uint32) {
 		}
 	}
 	return func(x, y int) (r, g, b, a uint32) { return src.At(x, y).RGBA() }
+}
+
+// thumbsMaking is the small copies of pictures being made on a goroutine of
+// their own, so that a frame asking for one again does not make a second.
+type thumbsMaking struct {
+	mu    sync.Mutex
+	names map[string]bool // the ones on their way
+	tried map[string]bool // the ones nothing could be made of
+}
+
+// failed reports whether a small copy of name was already asked for and could
+// not be made: the frame draws the row without it rather than asking again.
+func (t *thumbsMaking) failed(name string) bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.tried[name]
+}
+
+// fail remembers that nothing could be made of name, and that it is no longer
+// on its way.
+func (t *thumbsMaking) fail(name string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.tried == nil {
+		t.tried = map[string]bool{}
+	}
+	t.tried[name] = true
+	delete(t.names, name)
 }

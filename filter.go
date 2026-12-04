@@ -103,25 +103,24 @@ func (a *app) filterBar(c *ui.Context, said *labels) {
 		if !a.bothKinds {
 			labels = nil // one kind: the bar holds the app it is narrowed to alone
 		}
-		for i, k := range filterKinds[:len(labels)] {
-			kind := k
+		for i, kind := range filterKinds[:len(labels)] {
 			// A box with a label of its own, not bare text: the surface tells
 			// assistive technology which text is a target, and a text that is
 			// only draggable is one nobody can press from a reader.
 			box := ui.Box(c).Height(20).Padding(0, 6).Radius(5).
-				TabStop(false).Label(labels[i] + " " + buttonRole(k)).
+				TabStop(false).Label(labels[i] + " " + filterRole()).
 				KeepFocus()
 			color := t.TextMuted
-			if a.kind == k {
+			if a.kind == kind {
 				color = t.Accent
 				box = box.Background(t.Accent.Alpha(.12))
 			}
-			if box.Hovered() && a.kind != k {
+			if box.Hovered() && a.kind != kind {
 				color = t.Text
 			}
 			box.Children(func() {
 				text := ui.Text(c, labels[i]).FontSize(12).TextColor(color)
-				if a.kind == k {
+				if a.kind == kind {
 					text.Bold()
 				}
 			})
@@ -144,8 +143,8 @@ func (a *app) filterBar(c *ui.Context, said *labels) {
 	})
 }
 
-// buttonRole is what a filter button says of itself to a reader: the kind it
-// shows, and that pressing it shows that kind.
-func buttonRole(kind int) string {
+// filterRole is what a filter button says of itself to a reader, beside the
+// kind it shows: that pressing it shows that kind.
+func filterRole() string {
 	return locales.FilterButton()
 }
