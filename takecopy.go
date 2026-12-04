@@ -61,8 +61,10 @@ func (a *app) take(text string, image []byte, files []string) {
 	if !changed {
 		return
 	}
-	// Counted as made now: the copy is the newest, at the top.
-	if len(a.store.History) > 0 {
+	// Counted as made now: the copy is the newest, at the top. A copy the panel
+	// made, heard back from the clipboard, is the same copy used again, and is
+	// counted for neither the day nor the row, as it is for no app.
+	if len(a.store.History) > 0 && time.Since(a.copiedAt) >= copyEcho {
 		a.store.countCopy(&a.store.History[0], time.Now())
 	}
 	// The copy is the newest one, at the top: it is the row the answer is for.

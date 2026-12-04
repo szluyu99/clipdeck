@@ -92,9 +92,10 @@ func (a *app) settingsView(c *ui.Context) {
 	page := a.settingsPage()
 	query := strings.TrimSpace(a.settingsQuery)
 	searching := query != ""
+	lowered := strings.ToLower(query)
 	hit := func(words ...string) bool {
 		for _, w := range words {
-			if w != "" && containsFold(strings.ToLower(w), strings.ToLower(query)) {
+			if w != "" && containsFold(w, lowered) {
 				return true
 			}
 		}
@@ -253,6 +254,7 @@ func (a *app) settingsView(c *ui.Context) {
 					on := !a.store.NoLinkTitles
 					if ui.Switch(c, &on).Label(locales.RowLinkTitles()).Changed() {
 						a.store.NoLinkTitles = !on
+						a.titles.off.Store(!on)
 						a.settingsChanged()
 					}
 				})

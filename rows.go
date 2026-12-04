@@ -70,6 +70,7 @@ func (a *app) refresh() {
 	// pointer moving over the list does not need. The lines an earlier list
 	// made go with it, which a map of the copies' text could not do.
 	a.pruneMerge()
+	a.pruneKinds()
 	a.makeRowTexts()
 	a.header = [2]string{locales.TabHistory(len(a.store.History)), locales.TabSnippets(len(a.store.Snippets))}
 	// A search says how much it found, over the count of the list it searched:

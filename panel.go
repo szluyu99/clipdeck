@@ -176,6 +176,10 @@ func clampInt(v, lo, hi int) int {
 }
 
 func (a *app) show() {
+	// The files are looked at again as the panel comes up: they may have
+	// moved while it was away.
+	a.forgetFileChecks()
+	a.findGoneFiles()
 	if a.win == nil {
 		return
 	}

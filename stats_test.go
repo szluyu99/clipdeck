@@ -101,7 +101,7 @@ func TestACopyFromThePanelIsNotAnApps(t *testing.T) {
 	if len(a.store.Stats.Apps) != 0 {
 		t.Fatalf("the panel's own copy counts for %+v", a.store.Stats.Apps)
 	}
-	if a.store.Stats.Days[time.Now().Format(dayLayout)] != 2 {
-		t.Fatal("the panel's copy is not a copy of the day")
+	if a.store.Stats.Days[time.Now().Format(dayLayout)] != 1 || a.store.History[0].Count != 1 {
+		t.Fatal("the panel's own copy was counted as one made")
 	}
 }

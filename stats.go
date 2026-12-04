@@ -211,34 +211,86 @@ func (a *app) statsApps(c *ui.Context, t *ui.Theme) {
 	})
 }
 
-// statsTop lists the copies made most often, each with the way to keep it.
-func (a *app) statsTop(c *ui.Context, t *ui.Theme) {
-	var top []Snippet
-	for _, x := range a.store.History {
-		if x.Count >= 2 && x.Image == "" {
-			top = append(top, x)
+// topCopies are the copies made most often, worked out once for each change
+// of the store: a history of thousands, scanned and sorted for every frame of
+// the settings, was a millisecond a frame.
+type topCopies struct {
+	version int
+	made    bool
+	rows    []topCopy
+}
+
+type topCopy struct {
+	x    Snippet
+	kept bool // among the snippets already
+}
+
+// statsTopN is how many of the copies made most the statistics show.
+const statsTopN = 5
+
+// topCopies are the copies made at least twice, most first, at most statsTopN,
+// each with whether it is kept already.
+func (a *app) topCopies() []topCopy {
+	if a.top.made && a.top.version == a.version {
+		return a.top.rows
+	}
+	rows := a.top.rows[:0]
+	for i := range a.store.History {
+		x := &a.store.History[i]
+		if x.Count < 2 || x.Image != "" {
+			continue
+		}
+		// The top few, by insertion: the history is long and the list short.
+		at := len(rows)
+		for at > 0 && rows[at-1].x.Count < x.Count {
+			at--
+		}
+		if at >= statsTopN {
+			continue
+		}
+		rows = slices.Insert(rows, at, topCopy{x: *x})
+		if len(rows) > statsTopN {
+			rows = rows[:statsTopN]
 		}
 	}
+	for i := range rows {
+		rows[i].kept = hasSnippetOf(a.store, rows[i].x)
+	}
+	a.top = topCopies{version: a.version, made: true, rows: rows}
+	return rows
+}
+
+// hasSnippetOf reports whether a snippet holds what x holds: its text, or its
+// files.
+func hasSnippetOf(s Store, x Snippet) bool {
+	return slices.ContainsFunc(s.Snippets, func(y Snippet) bool {
+		if len(x.Files) > 0 {
+			return slices.Equal(y.Files, x.Files)
+		}
+		return y.isText() && y.Body == trimCopy(x.Body)
+	})
+}
+
+// statsTop lists the copies made most often, each with the way to keep it.
+func (a *app) statsTop(c *ui.Context, t *ui.Theme) {
+	top := a.topCopies()
 	if len(top) == 0 {
 		return
 	}
-	slices.SortStableFunc(top, func(x, y Snippet) int { return cmp.Compare(y.Count, x.Count) })
-	top = top[:min(len(top), 5)]
 	ui.Column(c).Gap(8).Children(func() {
 		ui.Text(c, locales.StatsTop()).FontSize(12).Bold()
-		for _, x := range top {
+		for _, r := range top {
+			x, kept := r.x, r.kept
 			ui.Row(c).Key("top-" + x.ID).Gap(8).AlignItems(ui.Center).Children(func() {
 				ui.Text(c, rowLine(x.Body)).FontSize(12).MaxLines(1).Grow(1).Shrink(1).MinWidth(0)
 				ui.Text(c, locales.StatsTimes(x.Count)).FontSize(11).TextColor(t.TextMuted).Shrink(0)
-				kept := slices.ContainsFunc(a.store.Snippets, func(s Snippet) bool {
-					return len(x.Files) == 0 && s.isText() && s.Body == x.Body || len(x.Files) > 0 && slices.Equal(s.Files, x.Files)
-				})
 				label := locales.StatsKeep()
 				if kept {
 					label = locales.StatsKept()
 				}
 				if ui.Button(c, label).Disabled(kept).Shrink(0).Clicked() {
 					if keepItem(&a.store, x, time.Now()) {
+						a.save()
 						a.settingsChanged()
 					}
 				}

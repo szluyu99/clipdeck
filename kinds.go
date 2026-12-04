@@ -84,6 +84,30 @@ func (a *app) kindOf(x Snippet) string {
 	return k
 }
 
+// pruneKinds lets go the kinds of copies the user no longer has, which keep
+// their whole texts: the IDs of copies are never used again, so a kept kind
+// of one deleted or trimmed away is a text held for nothing. It runs once the
+// memo has outgrown the store by a margin, not on every refresh.
+func (a *app) pruneKinds() {
+	have := len(a.store.History) + len(a.store.Snippets)
+	if len(a.kinds) <= have+kindsSlack {
+		return
+	}
+	keep := make(map[string]kindMemo, have)
+	for _, xs := range [][]Snippet{a.store.History, a.store.Snippets} {
+		for _, x := range xs {
+			if m, ok := a.kinds[x.ID]; ok {
+				keep[x.ID] = m
+			}
+		}
+	}
+	a.kinds = keep
+}
+
+// kindsSlack is how many kinds of copies gone the memo keeps before it is
+// pruned.
+const kindsSlack = 200
+
 // pathOf is the absolute path a text is, with ~ for the home folder, when the
 // whole of it is one and something is there: "/api/v1/users" is a path to
 // nothing on this Mac, and is a text.
@@ -91,22 +115,18 @@ func pathOf(s string) string {
 	if strings.ContainsAny(s, "\n\r\t") || len(s) > 1024 || strings.Contains(s, "://") {
 		return ""
 	}
-	p := s
-	if rest, ok := strings.CutPrefix(s, "~/"); ok {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return ""
-		}
-		p = filepath.Join(home, rest)
-	}
+	p := expandPath(s)
 	if !filepath.IsAbs(p) || p == "/" {
 		return ""
 	}
 	if _, err := os.Stat(p); err != nil {
 		return ""
 	}
-	return filepath.Clean(p)
+	return p
 }
+
+// maxColorText is the longest a colour is written: hsla() with a little room.
+const maxColorText = 64
 
 // rgba is a colour, its channels 0 to 255 and its alpha 0 to 1.
 type rgba struct {
@@ -117,7 +137,12 @@ type rgba struct {
 // parseColor reads a colour as CSS writes one: #rgb, #rgba, #rrggbb,
 // #rrggbbaa, rgb() and rgba(), hsl() and hsla().
 func parseColor(s string) (rgba, bool) {
-	s = strings.ToLower(strings.TrimSpace(s))
+	s = strings.TrimSpace(s)
+	// No colour is longer: a long text is not lowered and split to find out.
+	if len(s) > maxColorText {
+		return rgba{}, false
+	}
+	s = strings.ToLower(s)
 	if hex, ok := strings.CutPrefix(s, "#"); ok {
 		return parseHex(hex)
 	}
@@ -148,7 +173,8 @@ func parseColor(s string) (rgba, bool) {
 		h, ok1 := strconv.ParseFloat(strings.TrimSuffix(args[0], "deg"), 64)
 		sat, ok2 := cssNumber(args[1], 1)
 		lum, ok3 := cssNumber(args[2], 1)
-		if ok1 != nil || !ok2 || !ok3 || !strings.HasSuffix(args[1], "%") || !strings.HasSuffix(args[2], "%") {
+		if ok1 != nil || !ok2 || !ok3 || !strings.HasSuffix(args[1], "%") || !strings.HasSuffix(args[2], "%") ||
+			sat < 0 || sat > 1 || lum < 0 || lum > 1 {
 			return rgba{}, false
 		}
 		r, g, b := hslToRGB(h, sat, lum)
@@ -158,6 +184,12 @@ func parseColor(s string) (rgba, bool) {
 }
 
 func parseHex(h string) (rgba, bool) {
+	// "#1234" is an issue more often than a colour: a short hex of digits
+	// alone is a colour only when it is one grey written short, as #000 or
+	// #999 are.
+	if (len(h) == 3 || len(h) == 4) && strings.Trim(h, "0123456789") == "" && strings.Count(h, h[:1]) != len(h) {
+		return rgba{}, false
+	}
 	switch len(h) {
 	case 3, 4:
 		h2 := make([]byte, 0, 8)

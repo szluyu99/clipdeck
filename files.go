@@ -52,16 +52,21 @@ var (
 )
 
 // findGoneFiles notes the rows of files of which one was moved or deleted since
-// it was copied. It is asked as the rows are made, not as they are drawn: a
-// look at the disk for every row of every frame is not what a frame is for.
+// it was copied, and the rows of one folder. Each row is looked at once while
+// the panel is up: the rows are made again for every letter a search types,
+// and a look at the disk for every row of files each time — on a network
+// volume, a look that can wait seconds — is what a keystroke cannot afford.
+// The panel called up again looks again.
 func (a *app) findGoneFiles() {
-	clear(a.filesGone)
-	clear(a.folders)
 	for _, x := range a.rows {
-		paths := a.pathsOf(x)
-		if len(paths) == 0 {
+		if a.filesChecked[x.ID] {
 			continue
 		}
+		paths := a.pathsOf(x)
+		if a.filesChecked == nil {
+			a.filesChecked = map[string]bool{}
+		}
+		a.filesChecked[x.ID] = true
 		if missingFile(paths) != "" {
 			if a.filesGone == nil {
 				a.filesGone = map[string]bool{}
@@ -81,6 +86,23 @@ func (a *app) findGoneFiles() {
 		}
 	}
 }
+
+// forgetFileChecks lets what findGoneFiles saw go, for the panel called up
+// again to look again: the files may have moved while it was away.
+func (a *app) forgetFileChecks() {
+	clear(a.filesChecked)
+	clear(a.filesGone)
+	clear(a.folders)
+	// The icons asked for are let go with them: a history scrolled through
+	// draws many files, and each kept icon is a bitmap.
+	if len(a.fileIcons) > maxFileIcons {
+		clear(a.fileIcons)
+	}
+}
+
+// maxFileIcons is how many icons of files are kept between two openings of
+// the panel.
+const maxFileIcons = 500
 
 // fileIconPx is how large the icon of a row of files is drawn, in pixels: 20
 // points at twice the scale, which is what a Retina screen shows sharp.
@@ -204,8 +226,8 @@ func (a *app) pathsOf(x Snippet) []string {
 	return nil
 }
 
-// expandPath is s with ~ for the home folder, made absolute: what pathOf
-// found there, without asking the disk again.
+// expandPath is s with ~ for the home folder expanded, and cleaned: what
+// pathOf found there, without asking the disk again.
 func expandPath(s string) string {
 	if rest, ok := strings.CutPrefix(s, "~/"); ok {
 		home, err := os.UserHomeDir()

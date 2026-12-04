@@ -1,11 +1,14 @@
 package main
 
 import (
+	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -132,7 +135,7 @@ func TestACopiedPathIsAFile(t *testing.T) {
 		t.Fatalf("⌘O opened %q, ⌘R showed %q", opened, revealed)
 	}
 	os.Remove(p)
-	a.refresh()
+	a.show() // the panel called up again looks again
 	tt.Frame()
 	if !tt.HasText("已不在") {
 		t.Fatalf("a path to a file that went is not marked: %q", tt.Texts())
@@ -218,5 +221,72 @@ func TestTheFilterHasTheTextsKinds(t *testing.T) {
 	a.refresh()
 	if len(a.rows) != 1 || a.rows[0].Body != "#ff8800" {
 		t.Fatalf("the colours' filter shows %+v", a.rows)
+	}
+}
+
+// TestWhatIsNotAColour covers texts that look like a colour and are not: an
+// issue's number, a hue past what it can be, and a long text that ends as a
+// colour does.
+func TestWhatIsNotAColour(t *testing.T) {
+	for _, s := range []string{"#1234", "#123", "hsl(0, 150%, 50%)", "hsl(0, 50%, -10%)", strings.Repeat("x", 100) + "rgb(1, 2, 3)"} {
+		if _, ok := parseColor(s); ok {
+			t.Errorf("%q was read as a colour", s)
+		}
+	}
+	for _, s := range []string{"#000", "#999", "#fff", "#abc", "#123456"} {
+		if _, ok := parseColor(s); !ok {
+			t.Errorf("%q was not read as a colour", s)
+		}
+	}
+}
+
+// TestTheKindsOfCopiesGoneAreLetGo covers the memo of kinds, which keeps each
+// copy's text: once it has outgrown the store, the kinds of copies gone go.
+func TestTheKindsOfCopiesGoneAreLetGo(t *testing.T) {
+	a := filesApp(t)
+	for i := range kindsSlack + 50 {
+		a.kindOf(Snippet{ID: "gone-" + strconv.Itoa(i), Body: "x"})
+	}
+	a.refresh()
+	if len(a.kinds) > len(a.store.History)+len(a.store.Snippets) {
+		t.Fatalf("the memo keeps %d kinds for %d copies", len(a.kinds), len(a.store.History)+len(a.store.Snippets))
+	}
+}
+
+// TestALinkToTheLocalNetworkIsNotFetched covers the pages a title is never
+// asked of: this machine, the local network, a name of one word, a secret in
+// the path; and a redirect is held to the same rules.
+func TestALinkToTheLocalNetworkIsNotFetched(t *testing.T) {
+	for _, link := range []string{
+		"http://localhost:8080/", "http://127.0.0.1/", "http://192.168.1.1/cgi-bin/reboot",
+		"http://10.0.0.5/approve?id=42", "http://[::1]/", "http://169.254.169.254/latest/meta-data/",
+		"http://intranet/approve", "http://printer.local/", "http://100.64.0.1/",
+		"https://example.com/reset-password/abc123", "https://example.com/magic/xyz",
+	} {
+		if fetchable(link) {
+			t.Errorf("%s would be fetched", link)
+		}
+	}
+	for _, link := range []string{"https://github.com/egoist/mygo", "https://example.com/docs/intro?page=2"} {
+		if !fetchable(link) {
+			t.Errorf("%s would not be fetched", link)
+		}
+	}
+	req, _ := http.NewRequest(http.MethodGet, "http://192.168.1.1/", nil)
+	if titleClient.CheckRedirect(req, nil) == nil {
+		t.Error("a redirect to the local network would be followed")
+	}
+	// The setting turned off, a link queued before is not asked for.
+	a := filesApp(t)
+	asked := make(chan string, 1)
+	a.titles.fetch = func(link string) string { asked <- link; return "x" }
+	a.titles.off.Store(true)
+	a.titles.start.Do(func() { a.titles.queue = make(chan string, 1); go a.titleWorker() })
+	a.titles.queue <- "https://example.com/"
+	close(a.titles.queue)
+	select {
+	case l := <-asked:
+		t.Fatalf("%s was fetched with the setting off", l)
+	case <-time.After(50 * time.Millisecond):
 	}
 }

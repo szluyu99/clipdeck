@@ -55,12 +55,15 @@ type app struct {
 	cardJSON      cardJSON              // the JSON the card shows, laid out
 	merge         []string              // the copies chosen to be copied as one, in the order chosen
 	settingsQuery string                // what the settings' search is looking for
+	top           topCopies             // the copies made most, as the statistics show them
 	folders       map[string]bool       // the rows of one folder, by ID
+	filesChecked  map[string]bool       // the rows findGoneFiles looked at while the panel is up
 	fileIcons     map[string]*ui.Bitmap // the Finder's icons of copied files, by path
 	actsBuf       []rowAct              // the chosen row's buttons, kept for the next frame's
 	candsBuf      []rowAct              // the buttons it can have, before they are laid out
 	snipsBuf      []rowAct              // the snippets' own of them
 	buttonsGroup  int                   // the kind of row the settings show the buttons of
+	buttonsQuery  string                // the search the kind shown was last chosen for
 	buttonsList   ui.ListState          // the settings' list of them
 	searchKeys    searchKeys            // the copies' texts as a search compares them, kept between keystrokes
 	fromApp       Source                // the app the history is narrowed to; none when ID is empty

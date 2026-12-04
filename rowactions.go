@@ -388,6 +388,26 @@ var (
 	pathIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/><path d="m12 17 3-6"/></svg>`))
 )
 
+// searchedGroup is the kind of row a search of the settings names: by the
+// kind's name, else by a button's, the kind shown kept when it has the
+// button; -1 for none.
+func searchedGroup(q string, shown int) int {
+	if q == "" {
+		return -1
+	}
+	q = strings.ToLower(q)
+	namesButton := func(g string) bool {
+		return slices.ContainsFunc(groupActions[g], func(k string) bool { return containsFold(rowActionName(k), q) })
+	}
+	if i := slices.IndexFunc(actionGroups, func(g string) bool { return containsFold(groupName(g), q) }); i >= 0 {
+		return i
+	}
+	if namesButton(actionGroups[shown]) {
+		return shown
+	}
+	return slices.IndexFunc(actionGroups, namesButton)
+}
+
 // actIcon is the icon of the button kind, as the row draws it.
 func actIcon(kind string) *ui.SVG {
 	switch kind {
@@ -454,23 +474,17 @@ const buttonRowHeight = 36
 // row chosen at its top, what its chosen row shows, and its buttons in their
 // order, each turned on or off, dragged to another place.
 func (a *app) rowActionsSettings(c *ui.Context, t *ui.Theme) {
-	// A search that found the page by a kind's name, or a button's, shows
-	// that kind: a search for JSON is looking for JSON's buttons.
-	if q := strings.ToLower(strings.TrimSpace(a.settingsQuery)); q != "" {
-		if i := slices.IndexFunc(actionGroups, func(g string) bool {
-			return containsFold(strings.ToLower(groupName(g)), q)
-		}); i >= 0 {
-			a.buttonsGroup = i
-		} else if i := slices.IndexFunc(actionGroups, func(g string) bool {
-			return slices.ContainsFunc(groupActions[g], func(k string) bool { return containsFold(strings.ToLower(rowActionName(k)), q) })
-		}); i >= 0 && !slices.ContainsFunc(groupActions[actionGroups[a.buttonsGroup]], func(k string) bool {
-			return containsFold(strings.ToLower(rowActionName(k)), q)
-		}) {
-			a.buttonsGroup = i
-		}
-	}
 	if a.buttonsGroup < 0 || a.buttonsGroup >= len(actionGroups) {
 		a.buttonsGroup = 0
+	}
+	// A search that found the page by a kind's name, or a button's, shows
+	// that kind: a search for JSON is looking for JSON's buttons. Once, as
+	// the words change: a kind chosen after is the user's.
+	if q := strings.TrimSpace(a.settingsQuery); q != a.buttonsQuery {
+		a.buttonsQuery = q
+		if i := searchedGroup(q, a.buttonsGroup); i >= 0 {
+			a.buttonsGroup = i
+		}
 	}
 	g := actionGroups[a.buttonsGroup]
 	layout := a.store.buttonLayout(g)

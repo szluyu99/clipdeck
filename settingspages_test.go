@@ -105,3 +105,22 @@ func TestASearchShowsTheKindItFound(t *testing.T) {
 		}
 	}
 }
+
+// TestAKindChosenDuringASearchStays covers choosing another kind while a
+// search showed one: the choice is the user's, until the words change.
+func TestAKindChosenDuringASearchStays(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.settingsView, 800, 1400)
+	a.settingsQuery = "json"
+	tt.Frame()
+	a.buttonsGroup = 0 // the user chose the texts
+	tt.Frame()
+	if a.buttonsGroup != 0 {
+		t.Fatalf("the search took the kind back to %s", actionGroups[a.buttonsGroup])
+	}
+	a.settingsQuery = "hsl"
+	tt.Frame()
+	if actionGroups[a.buttonsGroup] != groupColor {
+		t.Fatalf("new words show %s", actionGroups[a.buttonsGroup])
+	}
+}

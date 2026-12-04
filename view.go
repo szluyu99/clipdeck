@@ -299,7 +299,10 @@ func (a *app) view(c *ui.Context) {
 			if len(x.Files) > 0 && !a.filesGone[x.ID] {
 				// Files are dragged out of the panel as the Finder drags them:
 				// into a mail, a chat, a folder, which is how a file is sent.
-				row = row.DragDataFrom(func() transfer.Data { return fileDrag(x.Files) })
+				// The files alone: a closure over the row would put every row
+				// drawn on the heap.
+				files := x.Files
+				row = row.DragDataFrom(func() transfer.Data { return fileDrag(files) })
 			}
 			row.Children(func() {
 				if chosen {
