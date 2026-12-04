@@ -27,6 +27,7 @@ type labels struct {
 	hintFiles, revealFiles, filesGoneTag    string
 	openFiles, previewFiles, copyPaths      string
 	openPicture, previewPicture, openFolder string
+	copyAsFile                              string
 	clearFrom                               string
 	onlyFrom                                string
 }
@@ -78,6 +79,7 @@ func (a *app) said(c *ui.Context) *labels {
 		openPicture:    locales.OpenPicture(),
 		previewPicture: locales.PreviewPicture(),
 		openFolder:     locales.OpenFolder(),
+		copyAsFile:     locales.CopyAsFile(),
 		clearFrom:      locales.ClearFrom(),
 		onlyFrom:       locales.OnlyFrom(),
 	}

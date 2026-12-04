@@ -22,6 +22,7 @@ const (
 	actDelete   = "delete"
 	actMove     = "move"
 	actEdit     = "edit"
+	actCopyFile = "copy_file"
 )
 
 // rowActionName is what the settings call a button.
@@ -47,6 +48,8 @@ func rowActionName(kind string) string {
 		return locales.ActMove()
 	case actEdit:
 		return locales.ActEdit()
+	case actCopyFile:
+		return locales.ActCopyFile()
 	}
 	return kind
 }
@@ -68,7 +71,7 @@ var actionGroups = []string{groupText, groupImage, groupFiles, groupSnippet}
 // text — is not offered for it.
 var groupActions = map[string][]string{
 	groupText:    {actSource, actLink, actPin, actDelete},
-	groupImage:   {actSource, actOpen, actPreview, actPin, actDelete},
+	groupImage:   {actSource, actOpen, actPreview, actCopyFile, actPin, actDelete},
 	groupFiles:   {actSource, actOpen, actPreview, actReveal, actCopyPath, actPin, actDelete},
 	groupSnippet: {actMove, actEdit, actDelete},
 }
@@ -168,6 +171,7 @@ func (a *app) rowActs(i int, x Snippet, said *labels, t *ui.Theme) []rowAct {
 	if x.Image != "" {
 		add(rowAct{kind: actOpen, icon: linkIcon, label: said.openPicture, tint: t.Accent, rest: t.TextMuted, run: on(a.openPicture)})
 		add(rowAct{kind: actPreview, icon: eyeIcon, label: said.previewPicture, tint: t.Accent, rest: t.TextMuted, run: on(a.previewPicture)})
+		add(rowAct{kind: actCopyFile, icon: fileIcon, label: said.copyAsFile, tint: t.Accent, rest: t.TextMuted, run: on(a.copyPictureAsFile)})
 	}
 	if linkOf(x) != "" {
 		add(rowAct{kind: actLink, icon: linkIcon, label: said.openLink, tint: t.Accent, rest: t.TextMuted, run: on(a.openLink)})

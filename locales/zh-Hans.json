@@ -1028,5 +1028,23 @@
   "openFolder": "在访达中打开（⌘O）",
   "@openFolder": {
     "description": "The button on a row of a folder that opens it in the Finder."
+  },
+  "copyAsFile": "复制为文件（⌥⏎）",
+  "@copyAsFile": {
+    "description": "The button on a picture's row that puts it on the clipboard as a PNG file, to paste into the Finder."
+  },
+  "actCopyFile": "复制为文件",
+  "@actCopyFile": {
+    "description": "A row button the settings can hide: copy a picture as a file."
+  },
+  "pictureFileName": "ClipDeck 图片 {time}",
+  "@pictureFileName": {
+    "description": "The name of the PNG file a picture copied as a file is written to, without its extension.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "2026-12-04 201530"
+      }
+    }
   }
 }

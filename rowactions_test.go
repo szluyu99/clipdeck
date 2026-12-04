@@ -1,9 +1,11 @@
 package main
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -130,7 +132,7 @@ func TestEachKindHasItsOwnButtons(t *testing.T) {
 	}
 	addImageHistory(&a.store, name, w, h, 100)
 	a.refresh()
-	if got := actKinds(a.rowActs(0, a.rows[0], &said, th)); !slices.Equal(got, []string{actOpen, actPreview, actPin, actDelete}) {
+	if got := actKinds(a.rowActs(0, a.rows[0], &said, th)); !slices.Equal(got, []string{actOpen, actPreview, actCopyFile, actPin, actDelete}) {
 		t.Fatalf("a picture offers %q", got)
 	}
 	if a.store.showsAction(groupText, actCopyPath) || a.store.showsAction(groupText, actOpen) {
@@ -179,5 +181,40 @@ func TestAPictureIsLookedAt(t *testing.T) {
 	tt.Frame()
 	if !slices.Equal(looked, []string{a.imagePath(name)}) {
 		t.Fatalf("⌘L on a picture looked at %q", looked)
+	}
+}
+
+// TestAPictureIsCopiedAsAFile covers ⌥⏎ on a picture: a PNG named for when it
+// was copied goes on the clipboard as a file, and the app hearing its own copy
+// of it does not record a row of files for it.
+func TestAPictureIsCopiedAsAFile(t *testing.T) {
+	a := filesApp(t)
+	name, w, h, ok := a.saveImage(onePixelPNG(t))
+	if !ok {
+		t.Fatal("no picture")
+	}
+	addImageHistory(&a.store, name, w, h, 100)
+	var wrote []string
+	a.writeFiles = func(p []string) error { wrote = p; return nil }
+	a.pinned = true
+	a.selected = 0
+	a.refresh()
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	tt.Key(ui.Alt, ui.KeyEnter)
+	tt.Frame()
+	if len(wrote) != 1 || filepath.Ext(wrote[0]) != ".png" || !strings.Contains(filepath.Base(wrote[0]), "ClipDeck 图片") {
+		t.Fatalf("⌥⏎ on a picture wrote %q", wrote)
+	}
+	t.Cleanup(func() { os.Remove(wrote[0]) })
+	got, err := os.ReadFile(wrote[0])
+	want, _ := os.ReadFile(a.imagePath(name))
+	if err != nil || !bytes.Equal(got, want) {
+		t.Fatalf("the file is not the picture: %v", err)
+	}
+	before := len(a.store.History)
+	a.takeFiles(wrote)
+	if len(a.store.History) != before {
+		t.Fatal("the app recorded its own picture's file as a copy of files")
 	}
 }

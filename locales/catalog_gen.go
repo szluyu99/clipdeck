@@ -2959,3 +2959,49 @@ func OpenFolder() string { return In(i18n.Locale()).OpenFolder() }
 func (msgs Messages) OpenFolder() string {
 	return Catalog.Format(msgs.locale, "openFolder", nil)
 }
+
+// CopyAsFile says "复制为文件（⌥⏎）"
+// in the language the app shows.
+//
+// The button on a picture's row that puts it on the clipboard as a PNG
+// file, to paste into the Finder.
+func CopyAsFile() string { return In(i18n.Locale()).CopyAsFile() }
+
+// CopyAsFile says "复制为文件（⌥⏎）"
+// in the language of msgs.
+//
+// The button on a picture's row that puts it on the clipboard as a PNG
+// file, to paste into the Finder.
+func (msgs Messages) CopyAsFile() string {
+	return Catalog.Format(msgs.locale, "copyAsFile", nil)
+}
+
+// ActCopyFile says "复制为文件"
+// in the language the app shows.
+//
+// A row button the settings can hide: copy a picture as a file.
+func ActCopyFile() string { return In(i18n.Locale()).ActCopyFile() }
+
+// ActCopyFile says "复制为文件"
+// in the language of msgs.
+//
+// A row button the settings can hide: copy a picture as a file.
+func (msgs Messages) ActCopyFile() string {
+	return Catalog.Format(msgs.locale, "actCopyFile", nil)
+}
+
+// PictureFileName says "ClipDeck 图片 {time}"
+// in the language the app shows.
+//
+// The name of the PNG file a picture copied as a file is written to,
+// without its extension.
+func PictureFileName(time_ string) string { return In(i18n.Locale()).PictureFileName(time_) }
+
+// PictureFileName says "ClipDeck 图片 {time}"
+// in the language of msgs.
+//
+// The name of the PNG file a picture copied as a file is written to,
+// without its extension.
+func (msgs Messages) PictureFileName(time_ string) string {
+	return Catalog.Format(msgs.locale, "pictureFileName", map[string]any{"time": time_})
+}

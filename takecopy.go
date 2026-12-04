@@ -25,6 +25,11 @@ func (a *app) take(text string, image []byte, files []string) {
 	if text == "" && len(image) == 0 && len(files) == 0 {
 		return
 	}
+	// A picture this app put on the clipboard as a file is the picture's row
+	// already, not a copy of files to record again.
+	if len(files) > 0 && allExported(files) {
+		return
+	}
 	// A text past the limit is left out whole: half a log is not what was
 	// copied. It is turned away here, before anything is asked or written.
 	if text != "" && a.store.tooLong(text) {

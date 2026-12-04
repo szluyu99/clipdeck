@@ -207,5 +207,8 @@
   "openPicture": "Open (⌘O)",
   "previewPicture": "Quick Look (⌘L)",
   "kindSnippets": "Snippets",
-  "openFolder": "Open in Finder (⌘O)"
+  "openFolder": "Open in Finder (⌘O)",
+  "copyAsFile": "Copy as File (⌥⏎)",
+  "actCopyFile": "Copy as File",
+  "pictureFileName": "ClipDeck Picture {time}"
 }
