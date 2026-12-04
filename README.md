@@ -117,6 +117,11 @@ another name, another identifier (`dev.luzhenyu.clipdeck.dev`), another store
 icon. It runs beside the installed ClipDeck rather than in its place, so a change can be tried
 without quitting the app you keep your copies in.
 
+`go tool mygo dev -sign "ClipDeck Dev Signing"` (with `CLIPDECK_DEV=1`) is the same app by another
+road: the dev server builds it into `.mygo/dev/` and rebuilds and relaunches it as the source changes.
+It takes [resources/icon-dev.png](resources/icon-dev.png) as its icon — the convention of the CLI, the
+icon's name with `-dev` — which `scripts/devicon.go -png` writes.
+
 Both are signed with the `ClipDeck Dev Signing` certificate that `macos.signingIdentity` in
 [mygo.json](mygo.json) names, not ad hoc: an ad hoc signature names the file, so every build is
 another app to macOS and the Accessibility permission the paste needs would be asked for again after

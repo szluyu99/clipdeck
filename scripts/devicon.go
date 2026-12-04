@@ -40,6 +40,7 @@ var sizes = []struct {
 func main() {
 	in := flag.String("in", "resources/icon.png", "the icon to turn")
 	out := flag.String("out", "build/devicon.iconset", "the iconset to write")
+	turnedPNG := flag.String("png", "", "the turned icon at full size, which the dev server of mygo takes as resources/icon-dev.png")
 	flag.Parse()
 
 	f, err := os.Open(*in)
@@ -57,6 +58,11 @@ func main() {
 	turned := turn(src)
 	if err := os.MkdirAll(*out, 0o755); err != nil {
 		fail(err)
+	}
+	if *turnedPNG != "" {
+		if err := writeCopy(*turnedPNG, turned, 1024); err != nil {
+			fail(err)
+		}
 	}
 	for _, s := range sizes {
 		if err := writeCopy(filepath.Join(*out, s.name), turned, s.px); err != nil {
