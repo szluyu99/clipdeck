@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"maps"
 	"sync"
 )
 
@@ -34,6 +35,10 @@ func snapshot(s Store) Store {
 	out := s
 	out.History = append([]Snippet(nil), s.History...)
 	out.Snippets = append([]Snippet(nil), s.Snippets...)
+	// The row buttons' map is the main thread's to change as the settings are
+	// dragged: the snapshot has its own. Each kind's list is made anew when it
+	// changes, never changed in place, so the lists can be shared.
+	out.RowButtons = maps.Clone(s.RowButtons)
 	return out
 }
 

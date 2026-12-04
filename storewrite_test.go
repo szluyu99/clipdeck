@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -78,5 +79,18 @@ func TestAQuitWaitsForTheLastSave(t *testing.T) {
 	got := loadStore(a.path)
 	if len(got.History) != 1 || got.History[0].Body != "the last thing copied" {
 		t.Errorf("the file after the quit holds %+v", got.History)
+	}
+}
+
+// TestASnapshotSharesNoMapWithTheStore covers the store written beside the
+// main thread: what the main thread changes in place after a save — the row
+// buttons, as the settings are dragged — is not what is being written.
+func TestASnapshotSharesNoMapWithTheStore(t *testing.T) {
+	var s Store
+	s.setShowsAction(groupText, actPin, false)
+	snap := snapshot(s)
+	s.setShowsAction(groupText, actDelete, false)
+	if len(snap.RowButtons[groupText]) != len(groupActions[groupText]) || !slices.Contains(snap.RowButtons[groupText], "-pin") || slices.Contains(snap.RowButtons[groupText], "-delete") {
+		t.Fatalf("the snapshot changed with the store: %q", snap.RowButtons)
 	}
 }
