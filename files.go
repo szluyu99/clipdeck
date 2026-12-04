@@ -169,6 +169,16 @@ func (a *app) openPicture() {
 	}
 }
 
+// previewPicture shows the chosen picture in Quick Look, the panel staying.
+func (a *app) previewPicture() {
+	if a.selected < 0 || a.selected >= len(a.rows) || a.rows[a.selected].Image == "" {
+		return
+	}
+	if err := a.shell.previewPath(a.imagePath(a.rows[a.selected].Image)); err != nil {
+		a.say(err.Error())
+	}
+}
+
 // revealFiles shows the chosen files in the Finder, the first of them chosen
 // there, and puts the panel away.
 func (a *app) revealFiles() {

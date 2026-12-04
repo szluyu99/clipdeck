@@ -965,7 +965,7 @@
   "@sectionRowActions": {
     "description": "The settings' section of the buttons the chosen row shows."
   },
-  "detailRowActions": "选中一行时，行尾显示哪些按钮。隐藏的按钮，快捷键照样能用。",
+  "detailRowActions": "选中一行时，行尾显示哪些按钮，按类型分别设置。不适用的按钮不会列出；隐藏的按钮，快捷键照样能用。",
   "@detailRowActions": {
     "description": "What the row buttons' section is for."
   },
@@ -1016,5 +1016,13 @@
   "openPicture": "打开（⌘O）",
   "@openPicture": {
     "description": "The button on a picture's row that opens it in the app the system opens pictures with."
+  },
+  "previewPicture": "预览（⌘L）",
+  "@previewPicture": {
+    "description": "The button on a picture's row that shows it in Quick Look."
+  },
+  "kindSnippets": "片段",
+  "@kindSnippets": {
+    "description": "The snippets, as a kind of row whose buttons the settings choose."
   }
 }

@@ -2734,13 +2734,13 @@ func (msgs Messages) SectionRowActions() string {
 	return Catalog.Format(msgs.locale, "sectionRowActions", nil)
 }
 
-// DetailRowActions says "选中一行时，行尾显示哪些按钮。隐藏的按钮，快捷键照样能用。"
+// DetailRowActions says "…"
 // in the language the app shows.
 //
 // What the row buttons' section is for.
 func DetailRowActions() string { return In(i18n.Locale()).DetailRowActions() }
 
-// DetailRowActions says "选中一行时，行尾显示哪些按钮。隐藏的按钮，快捷键照样能用。"
+// DetailRowActions says "…"
 // in the language of msgs.
 //
 // What the row buttons' section is for.
@@ -2916,4 +2916,32 @@ func OpenPicture() string { return In(i18n.Locale()).OpenPicture() }
 // pictures with.
 func (msgs Messages) OpenPicture() string {
 	return Catalog.Format(msgs.locale, "openPicture", nil)
+}
+
+// PreviewPicture says "预览（⌘L）"
+// in the language the app shows.
+//
+// The button on a picture's row that shows it in Quick Look.
+func PreviewPicture() string { return In(i18n.Locale()).PreviewPicture() }
+
+// PreviewPicture says "预览（⌘L）"
+// in the language of msgs.
+//
+// The button on a picture's row that shows it in Quick Look.
+func (msgs Messages) PreviewPicture() string {
+	return Catalog.Format(msgs.locale, "previewPicture", nil)
+}
+
+// KindSnippets says "片段"
+// in the language the app shows.
+//
+// The snippets, as a kind of row whose buttons the settings choose.
+func KindSnippets() string { return In(i18n.Locale()).KindSnippets() }
+
+// KindSnippets says "片段"
+// in the language of msgs.
+//
+// The snippets, as a kind of row whose buttons the settings choose.
+func (msgs Messages) KindSnippets() string {
+	return Catalog.Format(msgs.locale, "kindSnippets", nil)
 }

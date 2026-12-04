@@ -24,10 +24,6 @@ const (
 	actEdit     = "edit"
 )
 
-// rowActionKinds are the buttons in the order a row shows them, and the
-// settings list them.
-var rowActionKinds = []string{actSource, actOpen, actPreview, actReveal, actCopyPath, actLink, actPin, actDelete, actMove, actEdit}
-
 // rowActionName is what the settings call a button.
 func rowActionName(kind string) string {
 	switch kind {
@@ -55,15 +51,64 @@ func rowActionName(kind string) string {
 	return kind
 }
 
-// showsAction reports whether the chosen row shows the button kind: all of
-// them do, but the ones the user hid.
-func (s Store) showsAction(kind string) bool { return !slices.Contains(s.HiddenActions, kind) }
+// The kinds of row whose buttons are chosen apart: a copy by what it is, in
+// the history and among the snippets alike, and the snippets for what only
+// they have.
+const (
+	groupText    = "text"
+	groupImage   = "image"
+	groupFiles   = "files"
+	groupSnippet = "snippet"
+)
 
-// setShowsAction shows or hides the button kind.
-func (s *Store) setShowsAction(kind string, on bool) {
-	s.HiddenActions = slices.DeleteFunc(s.HiddenActions, func(k string) bool { return k == kind })
+var actionGroups = []string{groupText, groupImage, groupFiles, groupSnippet}
+
+// groupActions are the buttons each kind of row can have, in the order the
+// settings list them: a button that means nothing to a kind — a path for a
+// text — is not offered for it.
+var groupActions = map[string][]string{
+	groupText:    {actSource, actLink, actPin, actDelete},
+	groupImage:   {actSource, actOpen, actPreview, actPin, actDelete},
+	groupFiles:   {actSource, actOpen, actPreview, actReveal, actCopyPath, actPin, actDelete},
+	groupSnippet: {actMove, actEdit, actDelete},
+}
+
+// groupName is what the settings call a kind of row.
+func groupName(g string) string {
+	switch g {
+	case groupText:
+		return locales.FilterText()
+	case groupImage:
+		return locales.FilterImages()
+	case groupFiles:
+		return locales.FilterFiles()
+	}
+	return locales.KindSnippets()
+}
+
+// groupOf is the kind of copy x is, for its buttons.
+func groupOf(x Snippet) string {
+	switch {
+	case x.Image != "":
+		return groupImage
+	case len(x.Files) > 0:
+		return groupFiles
+	}
+	return groupText
+}
+
+// showsAction reports whether rows of the kind group show the button kind:
+// every one the kind has, but the ones the user hid.
+func (s Store) showsAction(group, kind string) bool {
+	return slices.Contains(groupActions[group], kind) && !slices.Contains(s.HiddenActions, group+":"+kind)
+}
+
+// setShowsAction shows or hides the button kind on rows of the kind group.
+func (s *Store) setShowsAction(group, kind string, on bool) {
+	key := group + ":" + kind
+	s.HiddenActions = slices.DeleteFunc(s.HiddenActions, func(k string) bool { return k == key })
 	if !on {
-		s.HiddenActions = append(s.HiddenActions, kind)
+		s.HiddenActions = append(s.HiddenActions, key)
 	}
 	if len(s.HiddenActions) == 0 {
 		s.HiddenActions = nil // the default, as an older store has it
@@ -90,8 +135,20 @@ func (a *app) rowActs(i int, x Snippet, said *labels, t *ui.Theme) []rowAct {
 	// The chosen row asks every frame: the list is the last one's, emptied.
 	acts := a.actsBuf[:0]
 	defer func() { a.actsBuf = acts[:0] }()
+	group := groupOf(x)
+	// The source, the pin and the delete of a copy are the history's; the
+	// snippets have their own, chosen apart.
+	historyOnly := func(kind string) bool { return kind == actSource || kind == actPin || kind == actDelete }
 	add := func(r rowAct) {
-		if a.store.showsAction(r.kind) {
+		if a.tab == tabSnippets && historyOnly(r.kind) {
+			return
+		}
+		if a.store.showsAction(group, r.kind) {
+			acts = append(acts, r)
+		}
+	}
+	addSnippet := func(r rowAct) {
+		if a.store.showsAction(groupSnippet, r.kind) {
 			acts = append(acts, r)
 		}
 	}
@@ -106,6 +163,7 @@ func (a *app) rowActs(i int, x Snippet, said *labels, t *ui.Theme) []rowAct {
 	}
 	if x.Image != "" {
 		add(rowAct{kind: actOpen, icon: linkIcon, label: said.openPicture, tint: t.Accent, rest: t.TextMuted, run: on(a.openPicture)})
+		add(rowAct{kind: actPreview, icon: eyeIcon, label: said.previewPicture, tint: t.Accent, rest: t.TextMuted, run: on(a.previewPicture)})
 	}
 	if linkOf(x) != "" {
 		add(rowAct{kind: actLink, icon: linkIcon, label: said.openLink, tint: t.Accent, rest: t.TextMuted, run: on(a.openLink)})
@@ -121,14 +179,14 @@ func (a *app) rowActs(i int, x Snippet, said *labels, t *ui.Theme) []rowAct {
 	}
 	if a.query == "" {
 		if i > 0 {
-			add(rowAct{kind: actMove, icon: upIcon, label: said.moveUp, tint: t.Accent, rest: t.TextMuted, run: on(func() { a.moveSnippet(-1) })})
+			addSnippet(rowAct{kind: actMove, icon: upIcon, label: said.moveUp, tint: t.Accent, rest: t.TextMuted, run: on(func() { a.moveSnippet(-1) })})
 		}
 		if i < len(a.rows)-1 {
-			add(rowAct{kind: actMove, icon: downIcon, label: said.moveDown, tint: t.Accent, rest: t.TextMuted, run: on(func() { a.moveSnippet(1) })})
+			addSnippet(rowAct{kind: actMove, icon: downIcon, label: said.moveDown, tint: t.Accent, rest: t.TextMuted, run: on(func() { a.moveSnippet(1) })})
 		}
 	}
-	add(rowAct{kind: actEdit, icon: penIcon, label: said.editRow, tint: t.Accent, rest: t.TextMuted, run: on(func() { a.openEditor(a.rows[a.selected]) })})
-	add(rowAct{kind: actDelete, icon: trashIcon, label: said.deleteRow, tint: t.Danger, rest: t.TextMuted, run: func() { a.later(func() { a.remove(id) }) }})
+	addSnippet(rowAct{kind: actEdit, icon: penIcon, label: said.editRow, tint: t.Accent, rest: t.TextMuted, run: on(func() { a.openEditor(a.rows[a.selected]) })})
+	addSnippet(rowAct{kind: actDelete, icon: trashIcon, label: said.deleteRow, tint: t.Danger, rest: t.TextMuted, run: func() { a.later(func() { a.remove(id) }) }})
 	return acts
 }
 
@@ -158,19 +216,26 @@ var (
 	pathIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/><path d="m12 17 3-6"/></svg>`))
 )
 
-// rowActionsSettings is the settings' section of the row buttons: a box for
-// each, all ticked unless the user unticked it.
+// rowActionsSettings is the settings' section of the row buttons: for each
+// kind of row, a box for each button it can have, all ticked unless the user
+// unticked them.
 func (a *app) rowActionsSettings(c *ui.Context, t *ui.Theme) {
-	ui.Column(c).Padding(10, 14).Gap(10).Children(func() {
+	ui.Column(c).Padding(10, 14).Gap(12).Children(func() {
 		ui.Text(c, locales.DetailRowActions()).FontSize(11).TextColor(t.TextMuted)
-		ui.Row(c).Wrap().Gap(14).Children(func() {
-			for _, kind := range rowActionKinds {
-				on := a.store.showsAction(kind)
-				if ui.Checkbox(c, &on, rowActionName(kind)).Changed() {
-					a.store.setShowsAction(kind, on)
-					a.settingsChanged()
-				}
-			}
-		})
+		for _, g := range actionGroups {
+			ui.Row(c).Gap(12).AlignItems(ui.Start).Children(func() {
+				ui.Text(c, groupName(g)).FontSize(12).Bold().Width(64).Shrink(0)
+				ui.Row(c).Wrap().Gap(14).Grow(1).Shrink(1).MinWidth(0).Children(func() {
+					for _, kind := range groupActions[g] {
+						on := a.store.showsAction(g, kind)
+						// Each box is its own kind's: two kinds' "Open" are two boxes.
+						if ui.Checkbox(c.Key(g+":"+kind), &on, rowActionName(kind)).Changed() {
+							a.store.setShowsAction(g, kind, on)
+							a.settingsChanged()
+						}
+					}
+				})
+			})
+		}
 	})
 }

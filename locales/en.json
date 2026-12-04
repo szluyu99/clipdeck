@@ -192,7 +192,7 @@
   "previewFiles": "Quick Look (⌘L)",
   "copyPaths": "Copy Path (⌥⌘C)",
   "sectionRowActions": "Row Buttons",
-  "detailRowActions": "The buttons at the end of the chosen row. A hidden button's keys still work.",
+  "detailRowActions": "The buttons at the end of the chosen row, for each kind of copy. A button that does not apply to a kind is not listed; a hidden button's keys still work.",
   "actSource": "Source App",
   "actOpen": "Open",
   "actPreview": "Quick Look",
@@ -204,5 +204,7 @@
   "actMove": "Move Up / Down",
   "actEdit": "Edit",
   "filterFiles": "Files",
-  "openPicture": "Open (⌘O)"
+  "openPicture": "Open (⌘O)",
+  "previewPicture": "Quick Look (⌘L)",
+  "kindSnippets": "Snippets"
 }

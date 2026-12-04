@@ -62,6 +62,9 @@ func (a *app) view(c *ui.Context) {
 	// On a row of files, ⌘R shows them in the Finder, ⌘L looks at them in
 	// Quick Look, and ⌥⌘C copies where they are, as the Finder's Copy as
 	// Pathname: ⌘⇧C is the search field's, which takes it for ⌘C.
+	if keys && !editing && a.selected >= 0 && a.selected < len(a.rows) && a.rows[a.selected].Image != "" && c.Shortcut(ui.Cmd, ui.KeyL) {
+		a.later(a.previewPicture)
+	}
 	if keys && !editing && a.chosenFiles() {
 		switch {
 		case c.Shortcut(ui.Cmd, ui.KeyR):

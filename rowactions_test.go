@@ -66,8 +66,8 @@ func TestAHiddenButtonKeepsItsKeys(t *testing.T) {
 	a.shell = fileShell{preview: func(p string) error { previewed = append(previewed, p); return nil }}
 	a.pinned = true
 	a.selected = 0
-	a.store.setShowsAction(actPreview, false)
-	a.store.setShowsAction(actDelete, false)
+	a.store.setShowsAction(groupFiles, actPreview, false)
+	a.store.setShowsAction(groupFiles, actDelete, false)
 	a.refresh()
 	said := labels{}
 	if got := actKinds(a.rowActs(0, a.rows[0], &said, &ui.Theme{})); slices.Contains(got, actPreview) || slices.Contains(got, actDelete) {
@@ -82,14 +82,14 @@ func TestAHiddenButtonKeepsItsKeys(t *testing.T) {
 	}
 
 	// Shown again, the store is as one that never hid any.
-	a.store.setShowsAction(actPreview, true)
-	a.store.setShowsAction(actDelete, true)
+	a.store.setShowsAction(groupFiles, actPreview, true)
+	a.store.setShowsAction(groupFiles, actDelete, true)
 	if a.store.HiddenActions != nil {
 		t.Fatalf("every button shown leaves %q", a.store.HiddenActions)
 	}
 	// And a backup carries the choice.
-	a.store.setShowsAction(actPin, false)
-	if back := (Store{}).withSettings(a.store.settings()); !slices.Equal(back.HiddenActions, []string{actPin}) {
+	a.store.setShowsAction(groupText, actPin, false)
+	if back := (Store{}).withSettings(a.store.settings()); !slices.Equal(back.HiddenActions, []string{"text:pin"}) {
 		t.Fatalf("the backup brought back %q", back.HiddenActions)
 	}
 }
@@ -105,14 +105,79 @@ func TestTheSettingsChooseTheButtons(t *testing.T) {
 		t.Fatalf("no box for %q: %v", name, err)
 	}
 	tt.Frame()
-	if a.store.showsAction(actCopyPath) {
+	if a.store.showsAction(groupFiles, actCopyPath) {
 		t.Fatal("unticking the box left the button showing")
 	}
 	if err := tt.Click(name); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if !a.store.showsAction(actCopyPath) {
+	if !a.store.showsAction(groupFiles, actCopyPath) {
 		t.Fatal("ticking the box again left the button hidden")
+	}
+}
+
+// TestEachKindHasItsOwnButtons covers the buttons chosen by kind: a picture
+// has its own, a text has no path to copy, the snippets keep their own move,
+// edit and delete, and hiding a button on one kind leaves it on the others.
+func TestEachKindHasItsOwnButtons(t *testing.T) {
+	a := filesApp(t)
+	said := labels{}
+	th := &ui.Theme{}
+	name, w, h, ok := a.saveImage(onePixelPNG(t))
+	if !ok {
+		t.Fatal("no picture")
+	}
+	addImageHistory(&a.store, name, w, h, 100)
+	a.refresh()
+	if got := actKinds(a.rowActs(0, a.rows[0], &said, th)); !slices.Equal(got, []string{actOpen, actPreview, actPin, actDelete}) {
+		t.Fatalf("a picture offers %q", got)
+	}
+	if a.store.showsAction(groupText, actCopyPath) || a.store.showsAction(groupText, actOpen) {
+		t.Fatal("a text is offered a path to copy, or a file to open")
+	}
+
+	// Hidden on pictures, the pin stays on texts.
+	a.store.setShowsAction(groupImage, actPin, false)
+	if got := actKinds(a.rowActs(0, a.rows[0], &said, th)); slices.Contains(got, actPin) {
+		t.Fatalf("the pin hidden on pictures still shows: %q", got)
+	}
+	a.takeCopy("a line", nil)
+	a.refresh()
+	if got := actKinds(a.rowActs(0, a.rows[0], &said, th)); !slices.Contains(got, actPin) {
+		t.Fatalf("the pin hidden on pictures went from texts too: %q", got)
+	}
+
+	// A snippet has the snippets' buttons, and none of the history's.
+	a.switchTab(tabSnippets)
+	a.selected = 0
+	// The one snippet there is has nowhere to move.
+	if got := actKinds(a.rowActs(0, a.rows[0], &said, th)); !slices.Equal(got, []string{actEdit, actDelete}) {
+		t.Fatalf("the one snippet offers %q", got)
+	}
+	a.store.setShowsAction(groupSnippet, actEdit, false)
+	if got := actKinds(a.rowActs(0, a.rows[0], &said, th)); slices.Contains(got, actEdit) {
+		t.Fatalf("the edit hidden on snippets still shows: %q", got)
+	}
+}
+
+// TestAPictureIsLookedAt covers ⌘L on a picture, Quick Look as for files.
+func TestAPictureIsLookedAt(t *testing.T) {
+	a := filesApp(t)
+	name, w, h, ok := a.saveImage(onePixelPNG(t))
+	if !ok {
+		t.Fatal("no picture")
+	}
+	addImageHistory(&a.store, name, w, h, 100)
+	var looked []string
+	a.shell = fileShell{preview: func(p string) error { looked = append(looked, p); return nil }}
+	a.selected = 0
+	a.refresh()
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	tt.Key(ui.Cmd, ui.KeyL)
+	tt.Frame()
+	if !slices.Equal(looked, []string{a.imagePath(name)}) {
+		t.Fatalf("⌘L on a picture looked at %q", looked)
 	}
 }
