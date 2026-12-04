@@ -2,6 +2,8 @@ package main
 
 import (
 	"log"
+	"os"
+	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -133,8 +135,40 @@ type app struct {
 	offClipboard func()                   // stops hearing the clipboard
 }
 
+// devName is what a build of the source calls itself, and the directory it
+// keeps its store in, beneath the user's configuration directory.
+const devName = "ClipDeck Dev"
+
+// devHotkey is what a build of the source opens its panel with, when it has
+// never been given keys of its own: the installed app holds the default ones.
+const devHotkey = "CmdOrCtrl+Shift+B"
+
+// appIdentity is the name the app goes by, and the directory it keeps what it
+// copied in: empty for the app the user installed, which has the name and the
+// place the system gives it.
+//
+// A build of the source is another application as far as the system is
+// concerned — its name is the key of the single instance lock and the name of
+// its menu bar icon — so the two run beside each other, each recording its own
+// copies, rather than the build handing its command line to the installed app
+// and exiting.
+func appIdentity(dev bool) (name, dir string) {
+	if !dev {
+		return "ClipDeck", ""
+	}
+	if home, err := os.UserConfigDir(); err == nil {
+		dir = filepath.Join(home, devName)
+	}
+	return devName, dir
+}
+
 func main() {
-	mygo.App.SetName("ClipDeck")
+	dev := os.Getenv("CLIPDECK_DEV") != ""
+	name, keep := appIdentity(dev)
+	mygo.App.SetName(name)
+	if keep != "" {
+		mygo.App.SetPath(mygo.PathUserData, keep)
+	}
 	// Updates, checked in the background once a day and offered in a window of
 	// native UI, as the rest of the app is.
 	mygo.Use(native.Plugin)
@@ -153,6 +187,14 @@ func main() {
 		log.Fatal(e)
 	}
 	a := &app{store: loadStore(dir + "/snippets.json"), selected: 0, path: dir + "/snippets.json"}
+	if dev {
+		// The system gives a shortcut to one application, so a build of the
+		// source that runs beside the installed app cannot have its keys: it
+		// starts on keys of its own, which the settings show and change.
+		if a.store.Hotkey == "" {
+			a.store.Hotkey = devHotkey
+		}
+	}
 	a.refresh()
 	mygo.App.WhenReady(func() {
 		// The app's place in the Dock is set before the menu bar icon is made:
