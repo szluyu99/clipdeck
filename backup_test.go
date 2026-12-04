@@ -189,7 +189,7 @@ func TestTheDialogsBeingPutAwayDoNothing(t *testing.T) {
 // TestTheSettingsOfferABackup covers the two rows the settings show.
 func TestTheSettingsOfferABackup(t *testing.T) {
 	a := testApp(t)
-	tt := ui.NewTester(a.settingsView, 620, 1400)
+	tt := ui.NewTester(a.settingsView, 620, 1700)
 	tt.Frame()
 	for _, want := range []string{"备份", "导出备份", "导入备份"} {
 		if !tt.HasText(want) {
@@ -209,7 +209,7 @@ func TestTheSettingsRunTheirRowsAtOnce(t *testing.T) {
 		asked++
 		return filepath.Join(t.TempDir(), "out.json"), nil
 	}
-	tt := ui.NewTester(a.settingsView, 620, 1400)
+	tt := ui.NewTester(a.settingsView, 620, 1700)
 	tt.Frame()
 	if err := tt.Click(locales.ExportButton()); err != nil {
 		t.Fatalf("no export button: %v", err)

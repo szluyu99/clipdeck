@@ -2677,3 +2677,213 @@ func FilesGoneTag() string { return In(i18n.Locale()).FilesGoneTag() }
 func (msgs Messages) FilesGoneTag() string {
 	return Catalog.Format(msgs.locale, "filesGoneTag", nil)
 }
+
+// OpenFiles says "打开（⌘O）"
+// in the language the app shows.
+//
+// The button on a row of files that opens them.
+func OpenFiles() string { return In(i18n.Locale()).OpenFiles() }
+
+// OpenFiles says "打开（⌘O）"
+// in the language of msgs.
+//
+// The button on a row of files that opens them.
+func (msgs Messages) OpenFiles() string {
+	return Catalog.Format(msgs.locale, "openFiles", nil)
+}
+
+// PreviewFiles says "预览（⌘L）"
+// in the language the app shows.
+//
+// The button on a row of files that shows the first in Quick Look.
+func PreviewFiles() string { return In(i18n.Locale()).PreviewFiles() }
+
+// PreviewFiles says "预览（⌘L）"
+// in the language of msgs.
+//
+// The button on a row of files that shows the first in Quick Look.
+func (msgs Messages) PreviewFiles() string {
+	return Catalog.Format(msgs.locale, "previewFiles", nil)
+}
+
+// CopyPaths says "复制路径（⌥⌘C）"
+// in the language the app shows.
+//
+// The button on a row of files that copies their paths as text.
+func CopyPaths() string { return In(i18n.Locale()).CopyPaths() }
+
+// CopyPaths says "复制路径（⌥⌘C）"
+// in the language of msgs.
+//
+// The button on a row of files that copies their paths as text.
+func (msgs Messages) CopyPaths() string {
+	return Catalog.Format(msgs.locale, "copyPaths", nil)
+}
+
+// SectionRowActions says "行内按钮"
+// in the language the app shows.
+//
+// The settings' section of the buttons the chosen row shows.
+func SectionRowActions() string { return In(i18n.Locale()).SectionRowActions() }
+
+// SectionRowActions says "行内按钮"
+// in the language of msgs.
+//
+// The settings' section of the buttons the chosen row shows.
+func (msgs Messages) SectionRowActions() string {
+	return Catalog.Format(msgs.locale, "sectionRowActions", nil)
+}
+
+// DetailRowActions says "选中一行时，行尾显示哪些按钮。隐藏的按钮，快捷键照样能用。"
+// in the language the app shows.
+//
+// What the row buttons' section is for.
+func DetailRowActions() string { return In(i18n.Locale()).DetailRowActions() }
+
+// DetailRowActions says "选中一行时，行尾显示哪些按钮。隐藏的按钮，快捷键照样能用。"
+// in the language of msgs.
+//
+// What the row buttons' section is for.
+func (msgs Messages) DetailRowActions() string {
+	return Catalog.Format(msgs.locale, "detailRowActions", nil)
+}
+
+// ActSource says "来源应用"
+// in the language the app shows.
+//
+// A row button the settings can hide: the app a copy came from.
+func ActSource() string { return In(i18n.Locale()).ActSource() }
+
+// ActSource says "来源应用"
+// in the language of msgs.
+//
+// A row button the settings can hide: the app a copy came from.
+func (msgs Messages) ActSource() string {
+	return Catalog.Format(msgs.locale, "actSource", nil)
+}
+
+// ActOpen says "打开"
+// in the language the app shows.
+//
+// A row button the settings can hide: open files.
+func ActOpen() string { return In(i18n.Locale()).ActOpen() }
+
+// ActOpen says "打开"
+// in the language of msgs.
+//
+// A row button the settings can hide: open files.
+func (msgs Messages) ActOpen() string {
+	return Catalog.Format(msgs.locale, "actOpen", nil)
+}
+
+// ActPreview says "预览"
+// in the language the app shows.
+//
+// A row button the settings can hide: Quick Look.
+func ActPreview() string { return In(i18n.Locale()).ActPreview() }
+
+// ActPreview says "预览"
+// in the language of msgs.
+//
+// A row button the settings can hide: Quick Look.
+func (msgs Messages) ActPreview() string {
+	return Catalog.Format(msgs.locale, "actPreview", nil)
+}
+
+// ActReveal says "访达中显示"
+// in the language the app shows.
+//
+// A row button the settings can hide: show files in the Finder.
+func ActReveal() string { return In(i18n.Locale()).ActReveal() }
+
+// ActReveal says "访达中显示"
+// in the language of msgs.
+//
+// A row button the settings can hide: show files in the Finder.
+func (msgs Messages) ActReveal() string {
+	return Catalog.Format(msgs.locale, "actReveal", nil)
+}
+
+// ActCopyPath says "复制路径"
+// in the language the app shows.
+//
+// A row button the settings can hide: copy files' paths.
+func ActCopyPath() string { return In(i18n.Locale()).ActCopyPath() }
+
+// ActCopyPath says "复制路径"
+// in the language of msgs.
+//
+// A row button the settings can hide: copy files' paths.
+func (msgs Messages) ActCopyPath() string {
+	return Catalog.Format(msgs.locale, "actCopyPath", nil)
+}
+
+// ActLink says "打开链接"
+// in the language the app shows.
+//
+// A row button the settings can hide: open a link.
+func ActLink() string { return In(i18n.Locale()).ActLink() }
+
+// ActLink says "打开链接"
+// in the language of msgs.
+//
+// A row button the settings can hide: open a link.
+func (msgs Messages) ActLink() string {
+	return Catalog.Format(msgs.locale, "actLink", nil)
+}
+
+// ActPin says "置顶"
+// in the language the app shows.
+//
+// A row button the settings can hide: pin.
+func ActPin() string { return In(i18n.Locale()).ActPin() }
+
+// ActPin says "置顶"
+// in the language of msgs.
+//
+// A row button the settings can hide: pin.
+func (msgs Messages) ActPin() string {
+	return Catalog.Format(msgs.locale, "actPin", nil)
+}
+
+// ActDelete says "删除"
+// in the language the app shows.
+//
+// A row button the settings can hide: delete.
+func ActDelete() string { return In(i18n.Locale()).ActDelete() }
+
+// ActDelete says "删除"
+// in the language of msgs.
+//
+// A row button the settings can hide: delete.
+func (msgs Messages) ActDelete() string {
+	return Catalog.Format(msgs.locale, "actDelete", nil)
+}
+
+// ActMove says "上移 / 下移"
+// in the language the app shows.
+//
+// A row button the settings can hide: move a snippet.
+func ActMove() string { return In(i18n.Locale()).ActMove() }
+
+// ActMove says "上移 / 下移"
+// in the language of msgs.
+//
+// A row button the settings can hide: move a snippet.
+func (msgs Messages) ActMove() string {
+	return Catalog.Format(msgs.locale, "actMove", nil)
+}
+
+// ActEdit says "编辑"
+// in the language the app shows.
+//
+// A row button the settings can hide: edit a snippet.
+func ActEdit() string { return In(i18n.Locale()).ActEdit() }
+
+// ActEdit says "编辑"
+// in the language of msgs.
+//
+// A row button the settings can hide: edit a snippet.
+func (msgs Messages) ActEdit() string {
+	return Catalog.Format(msgs.locale, "actEdit", nil)
+}

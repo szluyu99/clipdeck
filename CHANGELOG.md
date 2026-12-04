@@ -11,6 +11,8 @@ when it comes up in an update prompt.
   back, to paste into the Finder, a mail or a chat, and a file moved since is marked as missing.
   ⌘O opens them, ⌘R shows them in the Finder, ⌘L looks at them in Quick Look, ⌥⌘C copies their
   paths, and a row of files can be dragged out of the panel into another app.
+- **The chosen row shows every button it has**, the files' ones too, rather than the four that
+  fitted; which of them show is a setting, each with keys that work whether its button shows.
 - **The first launch says how the app is used**: the panel opens by itself once, with the keys
   that call it up, what it records, and how a row is pasted.
 - **Granting the Accessibility permission asks the system**, which puts ClipDeck in the list,

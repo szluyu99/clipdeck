@@ -948,5 +948,65 @@
   "filesGoneTag": "已不在",
   "@filesGoneTag": {
     "description": "The tag of a row of files that were moved or deleted since they were copied."
+  },
+  "openFiles": "打开（⌘O）",
+  "@openFiles": {
+    "description": "The button on a row of files that opens them."
+  },
+  "previewFiles": "预览（⌘L）",
+  "@previewFiles": {
+    "description": "The button on a row of files that shows the first in Quick Look."
+  },
+  "copyPaths": "复制路径（⌥⌘C）",
+  "@copyPaths": {
+    "description": "The button on a row of files that copies their paths as text."
+  },
+  "sectionRowActions": "行内按钮",
+  "@sectionRowActions": {
+    "description": "The settings' section of the buttons the chosen row shows."
+  },
+  "detailRowActions": "选中一行时，行尾显示哪些按钮。隐藏的按钮，快捷键照样能用。",
+  "@detailRowActions": {
+    "description": "What the row buttons' section is for."
+  },
+  "actSource": "来源应用",
+  "@actSource": {
+    "description": "A row button the settings can hide: the app a copy came from."
+  },
+  "actOpen": "打开",
+  "@actOpen": {
+    "description": "A row button the settings can hide: open files."
+  },
+  "actPreview": "预览",
+  "@actPreview": {
+    "description": "A row button the settings can hide: Quick Look."
+  },
+  "actReveal": "访达中显示",
+  "@actReveal": {
+    "description": "A row button the settings can hide: show files in the Finder."
+  },
+  "actCopyPath": "复制路径",
+  "@actCopyPath": {
+    "description": "A row button the settings can hide: copy files' paths."
+  },
+  "actLink": "打开链接",
+  "@actLink": {
+    "description": "A row button the settings can hide: open a link."
+  },
+  "actPin": "置顶",
+  "@actPin": {
+    "description": "A row button the settings can hide: pin."
+  },
+  "actDelete": "删除",
+  "@actDelete": {
+    "description": "A row button the settings can hide: delete."
+  },
+  "actMove": "上移 / 下移",
+  "@actMove": {
+    "description": "A row button the settings can hide: move a snippet."
+  },
+  "actEdit": "编辑",
+  "@actEdit": {
+    "description": "A row button the settings can hide: edit a snippet."
   }
 }

@@ -350,7 +350,11 @@ func (a *app) view(c *ui.Context) {
 						}
 					})
 				})
-				ui.Row(c).Gap(2).Width(actionsWidth).Shrink(0).Justify(ui.End).AlignItems(ui.Center).Children(func() {
+				var acts []rowAct
+				if chosen && x.ID != a.flashID {
+					acts = a.rowActs(i, x, said, t)
+				}
+				ui.Row(c).Gap(2).Width(actsWidth(len(acts))).Shrink(0).Justify(ui.End).AlignItems(ui.Center).Children(func() {
 					// A row that was copied says so where its actions are, in
 					// place of them: the press that copied it is the last
 					// thing done to it.
@@ -358,56 +362,22 @@ func (a *app) view(c *ui.Context) {
 						a.flashMark(c, x.ID, t)
 						return
 					}
+					if chosen {
+						// The chosen row shows what can be done to it, in the
+						// place of its details: every button the settings show.
+						a.drawRowActs(c, x, acts, said, t)
+						return
+					}
 					if a.tab == tabHistory {
-						if x.Pinned && !chosen {
+						if x.Pinned {
 							ui.Icon(c, pinIcon).Size(13, 13).TextColor(t.Accent).Label(said.pinned)
 						}
-						if !chosen {
-							// Where the copy came from, as the icon of the app,
-							// with its name for a reader: two copies of one line
-							// are told apart by which app they came from.
-							a.sourceMark(c, x, said, t)
-							ui.Text(c, a.rowAge(i)).FontSize(11).TextColor(t.TextMuted)
-						}
-					} else if !chosen {
-						ui.Text(c, a.rowAge(i)).FontSize(11).TextColor(t.TextMuted)
+						// Where the copy came from, as the icon of the app,
+						// with its name for a reader: two copies of one line
+						// are told apart by which app they came from.
+						a.sourceMark(c, x, said, t)
 					}
-					// The chosen row shows what can be done to it, in the place
-					// of its details.
-					if chosen && a.tab == tabHistory {
-						a.sourceAction(c, x, said, t)
-					}
-					// Files can be shown where they are, in the place a link's
-					// button is: a row has room for four.
-					if chosen && len(x.Files) > 0 {
-						a.rowAction(c, folderIcon, said.revealFiles, t.Accent, t.TextMuted, func() { a.later(func() { a.selectID(id); a.revealFiles() }) })
-					}
-					// A copy that is a link can be opened, where the copy is.
-					if chosen && linkOf(x) != "" {
-						a.rowAction(c, linkIcon, said.openLink, t.Accent, t.TextMuted, func() { a.later(func() { a.selectID(id); a.openLink() }) })
-					}
-					if chosen && a.tab == tabHistory {
-						pinLabel, pinTint := said.pinRow, t.TextMuted
-						if x.Pinned {
-							pinLabel, pinTint = said.unpinRow, t.Accent
-						}
-						a.rowAction(c, pinIcon, pinLabel, t.Accent, pinTint, func() { a.later(func() { a.togglePin(id) }) })
-						a.rowAction(c, trashIcon, said.deleteRow, t.Danger, t.TextMuted, func() { a.later(func() { a.remove(id) }) })
-					}
-					if chosen && a.tab == tabSnippets {
-						if a.query == "" {
-							if i > 0 {
-								a.rowAction(c, upIcon, said.moveUp, t.Accent, t.TextMuted, func() { a.later(func() { a.selectID(id); a.moveSnippet(-1) }) })
-							}
-							if i < len(a.rows)-1 {
-								a.rowAction(c, downIcon, said.moveDown, t.Accent, t.TextMuted, func() { a.later(func() { a.selectID(id); a.moveSnippet(1) }) })
-							}
-						}
-						a.rowAction(c, penIcon, said.editRow, t.Accent, t.TextMuted, func() {
-							a.later(func() { a.selectID(id); a.openEditor(a.rows[a.selected]) })
-						})
-						a.rowAction(c, trashIcon, said.deleteRow, t.Danger, t.TextMuted, func() { a.later(func() { a.remove(id) }) })
-					}
+					ui.Text(c, a.rowAge(i)).FontSize(11).TextColor(t.TextMuted)
 				})
 			})
 			{

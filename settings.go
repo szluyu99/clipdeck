@@ -259,6 +259,7 @@ func (a *app) settingsView(c *ui.Context) {
 					}
 				})
 			})
+			group(locales.SectionRowActions(), func() { a.rowActionsSettings(c, t) })
 			section(locales.SectionPanel(), func() {
 				item(locales.RowPanelPlace(), locales.DetailPanelPlace(), func() {
 					labels := positionLabels()

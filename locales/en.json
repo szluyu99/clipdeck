@@ -187,5 +187,20 @@
   "welcomeDone": "Get Started",
   "hintFileKeys": " · ⌘O Open · ⌘R Show in Finder · ⌘L Quick Look · ⌥⌘C Copy Path",
   "revealFiles": "Show in Finder (⌘R)",
-  "filesGoneTag": "Missing"
+  "filesGoneTag": "Missing",
+  "openFiles": "Open (⌘O)",
+  "previewFiles": "Quick Look (⌘L)",
+  "copyPaths": "Copy Path (⌥⌘C)",
+  "sectionRowActions": "Row Buttons",
+  "detailRowActions": "The buttons at the end of the chosen row. A hidden button's keys still work.",
+  "actSource": "Source App",
+  "actOpen": "Open",
+  "actPreview": "Quick Look",
+  "actReveal": "Show in Finder",
+  "actCopyPath": "Copy Path",
+  "actLink": "Open Link",
+  "actPin": "Pin",
+  "actDelete": "Delete",
+  "actMove": "Move Up / Down",
+  "actEdit": "Edit"
 }

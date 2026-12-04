@@ -110,6 +110,10 @@ type Store struct {
 	// says how it is used. A store from before it was there has none, and an
 	// app in use is not welcomed again.
 	Welcome bool `json:"welcome,omitempty"`
+	// HiddenActions are the buttons the chosen row does not show, by the names
+	// in rowactions.go; none, it shows every button it has. Their keys work
+	// either way.
+	HiddenActions []string `json:"hidden_row_actions,omitempty"`
 }
 
 // zoomChoices are the sizes the settings offer, as percentages.
