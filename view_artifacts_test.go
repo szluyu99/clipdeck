@@ -28,6 +28,7 @@ func testApp(t *testing.T) *app {
 	}
 	a.inlineThumbs = true                         // no frame waits for a picture's small copy
 	a.iconOf = func(string) []byte { return nil } // no system to ask for icons
+	a.store.SettingsPage = pageGeneral            // where most of the settings' tests look
 	a.onMain = func(fn func()) { fn() }           // no loop to be sent to
 	a.write = func(text string) error { a.copied = text; return nil }
 	// The store is written beside the main thread: the test waits for the file

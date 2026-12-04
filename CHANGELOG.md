@@ -27,7 +27,10 @@ when it comes up in an update prompt.
 - **Copy several as one.** ⇧-click rows, or ⇧↑ ⇧↓, and they are numbered in the order chosen; a
   bar under the rows says how many, joins them by a line, a blank line, a space or a comma, and
   ⏎ copies them together. A merge outlives a search, so its pieces can be found one by one.
-- **Statistics**, at the top of the settings: copies today, this week and this month, a bar a day
+- **The settings are pages**, chosen in a sidebar, rather than one page that grew with every
+  setting; they open where they were left, and the search above the sidebar finds a setting by
+  its words, from every page.
+- **Statistics**, the settings' first page: copies today, this week and this month, a bar a day
   for two weeks, the apps copied from most, and the copies made most often, each kept as a snippet
   with a press. Counting starts with this version.
 - **Files show the Finder's icons**, a folder's row opens it in the Finder, and a file that is gone

@@ -54,6 +54,7 @@ type app struct {
 	titles        titles                // the links' pages asked for their titles
 	cardJSON      cardJSON              // the JSON the card shows, laid out
 	merge         []string              // the copies chosen to be copied as one, in the order chosen
+	settingsQuery string                // what the settings' search is looking for
 	folders       map[string]bool       // the rows of one folder, by ID
 	fileIcons     map[string]*ui.Bitmap // the Finder's icons of copied files, by path
 	actsBuf       []rowAct              // the chosen row's buttons, kept for the next frame's

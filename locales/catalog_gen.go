@@ -3581,3 +3581,31 @@ func StatsSince(date string) string { return In(i18n.Locale()).StatsSince(date) 
 func (msgs Messages) StatsSince(date string) string {
 	return Catalog.Format(msgs.locale, "statsSince", map[string]any{"date": date})
 }
+
+// SettingsSearch says "搜索设置"
+// in the language the app shows.
+//
+// The field above the settings' sidebar that finds a setting by its words.
+func SettingsSearch() string { return In(i18n.Locale()).SettingsSearch() }
+
+// SettingsSearch says "搜索设置"
+// in the language of msgs.
+//
+// The field above the settings' sidebar that finds a setting by its words.
+func (msgs Messages) SettingsSearch() string {
+	return Catalog.Format(msgs.locale, "settingsSearch", nil)
+}
+
+// SettingsNoMatch says "没有找到“{query}”相关的设置"
+// in the language the app shows.
+//
+// A search of the settings that found none.
+func SettingsNoMatch(query string) string { return In(i18n.Locale()).SettingsNoMatch(query) }
+
+// SettingsNoMatch says "没有找到“{query}”相关的设置"
+// in the language of msgs.
+//
+// A search of the settings that found none.
+func (msgs Messages) SettingsNoMatch(query string) string {
+	return Catalog.Format(msgs.locale, "settingsNoMatch", map[string]any{"query": query})
+}

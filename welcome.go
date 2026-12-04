@@ -43,7 +43,7 @@ func (a *app) welcome(c *ui.Context, t *ui.Theme) {
 			ui.Row(c).Gap(8).Padding(4, 0, 0, 0).Children(func() {
 				ui.Spacer(c).Grow(1)
 				if ui.Button(c, locales.WelcomeSettings()).Shrink(0).Clicked() {
-					a.later(func() { a.endWelcome(); a.openSettings() })
+					a.later(func() { a.endWelcome(); a.openSettingsAt(pageGeneral) })
 				}
 				if ui.PrimaryButton(c, locales.WelcomeDone()).Shrink(0).Clicked() {
 					a.later(a.endWelcome)

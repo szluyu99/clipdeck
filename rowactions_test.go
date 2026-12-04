@@ -152,7 +152,8 @@ func TestTheButtonsAreInTheOrderGiven(t *testing.T) {
 func TestTheSettingsChooseTheButtons(t *testing.T) {
 	a := testApp(t)
 	a.buttonsGroup = slices.Index(actionGroups, groupFiles)
-	tt := ui.NewTester(a.settingsView, 620, 1900)
+	a.store.SettingsPage = pageButtons
+	tt := ui.NewTester(a.settingsView, 800, 1900)
 	tt.Frame()
 	name := rowActionName(actCopyPath)
 	if !tt.HasText("⌥⌘C") {

@@ -251,5 +251,7 @@
   "statsKeep": "Keep",
   "statsKept": "Kept",
   "statsEmpty": "Counting starts now; come back after a few copies.",
-  "statsSince": "Counted since {date}, for 90 days"
+  "statsSince": "Counted since {date}, for 90 days",
+  "settingsSearch": "Search Settings",
+  "settingsNoMatch": "No settings match “{query}”"
 }

@@ -1262,5 +1262,19 @@
         "example": "2026-12-05"
       }
     }
+  },
+  "settingsSearch": "搜索设置",
+  "@settingsSearch": {
+    "description": "The field above the settings' sidebar that finds a setting by its words."
+  },
+  "settingsNoMatch": "没有找到“{query}”相关的设置",
+  "@settingsNoMatch": {
+    "description": "A search of the settings that found none.",
+    "placeholders": {
+      "query": {
+        "type": "String",
+        "example": "粘贴"
+      }
+    }
   }
 }

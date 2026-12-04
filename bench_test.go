@@ -115,7 +115,7 @@ func BenchmarkCopyRecorded(b *testing.B) {
 // BenchmarkSettingsFrame is a frame of the open settings window.
 func BenchmarkSettingsFrame(b *testing.B) {
 	a := fullApp(b)
-	tt := ui.NewTester(a.settingsView, 620, 620)
+	tt := ui.NewTester(a.settingsView, 800, 620)
 	tt.Frame()
 	b.ReportAllocs()
 	b.ResetTimer()

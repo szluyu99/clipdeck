@@ -53,7 +53,8 @@ func TestCopiesAreCounted(t *testing.T) {
 // the apps, and the copies made most, each kept among the snippets by a press.
 func TestTheStatisticsShowAndKeep(t *testing.T) {
 	a := filesApp(t)
-	empty := ui.NewTester(a.settingsView, 620, 2200)
+	a.store.SettingsPage = pageStats
+	empty := ui.NewTester(a.settingsView, 800, 2200)
 	empty.Frame()
 	if !empty.HasText("从现在开始统计，多复制几次再来看。") {
 		t.Fatalf("the statistics before any copy say %q", empty.Texts())
@@ -65,7 +66,7 @@ func TestTheStatisticsShowAndKeep(t *testing.T) {
 	}
 	a.takeCopy("a line", nil)
 	a.giveSource(a.store.History[1].ID, Source{ID: "com.apple.Terminal", Name: "Terminal"})
-	tt := ui.NewTester(a.settingsView, 620, 2200)
+	tt := ui.NewTester(a.settingsView, 800, 2200)
 	tt.Frame()
 	for _, want := range []string{"今天", "近 7 天", "4", "最近 14 天", "Terminal", "ssh build-box", "3 次"} {
 		if !tt.HasText(want) {

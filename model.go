@@ -128,6 +128,8 @@ type Store struct {
 	MergeJoin int `json:"merge_join,omitempty"`
 	// Stats are the copies counted, which the settings show.
 	Stats copyStats `json:"stats,omitzero"`
+	// SettingsPage is the page of the settings last shown, which they open on.
+	SettingsPage string `json:"settings_page,omitempty"`
 }
 
 // zoomChoices are the sizes the settings offer, as percentages.

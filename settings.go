@@ -4,6 +4,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/szluyu99/clipdeck/locales"
+	"strings"
 	"time"
 )
 
@@ -84,14 +85,45 @@ func (a *app) settingsView(c *ui.Context) {
 	t := c.Theme()
 	a.settingsEscape(c)
 	defer a.showSettingsToasts(c)
+	// The settings are pages, one at a time, chosen in the sidebar: one long
+	// page of everything grew with every setting, and the one wanted was a
+	// scroll away. A search of the sidebar shows the settings its words find,
+	// from every page, under the names of their pages.
+	page := a.settingsPage()
+	query := strings.TrimSpace(a.settingsQuery)
+	searching := query != ""
+	hit := func(words ...string) bool {
+		for _, w := range words {
+			if w != "" && containsFold(strings.ToLower(w), strings.ToLower(query)) {
+				return true
+			}
+		}
+		return false
+	}
+	shown := 0
 	group := func(title string, rows func()) {
 		ui.Column(c).Gap(6).Children(func() {
-			ui.Text(c, title).FontSize(11).Bold().TextColor(t.TextMuted).Padding(0, 4)
+			// A page is named at its top; the results of a search are named
+			// by the page each came from.
+			if searching {
+				ui.Text(c, title).FontSize(11).Bold().TextColor(t.TextMuted).Padding(0, 4)
+			}
 			ui.Column(c).Radius(10).Background(t.Surface).Border(1, t.Border).Children(rows)
 		})
 	}
+	// probing counts the rows a search finds in a section before it is drawn,
+	// so that a section with none is not drawn at all; whole, the section's
+	// own name was found.
+	probing, found, whole := false, 0, false
 	first := true
 	item := func(label, detail string, control func()) {
+		if searching && !whole && !hit(label, detail) {
+			return
+		}
+		if probing {
+			found++
+			return
+		}
 		if !first {
 			ui.Divider(c).Margin(0, 12)
 		}
@@ -108,13 +140,34 @@ func (a *app) settingsView(c *ui.Context) {
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Shrink(0).Children(control)
 		})
 	}
-	section := func(title string, rows func()) {
+	section := func(id, title string, rows func()) {
+		if searching {
+			whole = hit(title)
+			probing, found = true, 0
+			rows()
+			probing = false
+			if found == 0 {
+				return
+			}
+		} else if id != page {
+			return
+		}
+		shown++
 		group(title, func() { first = true; rows() })
 	}
-	ui.Scroll(c).Fill().Children(func() {
-		ui.Column(c).Padding(20, 22).Gap(18).Children(func() {
-			group(locales.SectionStats(), func() { a.statsView(c, t) })
-			section(locales.SectionGeneral(), func() {
+	// custom is a page of its own making, which a search finds by its name and
+	// the words it is about.
+	custom := func(id, title, words string, draw func()) {
+		if searching && !hit(title, words) || !searching && id != page {
+			return
+		}
+		shown++
+		group(title, draw)
+	}
+	content := func() {
+		{
+			custom(pageStats, locales.SectionStats(), locales.StatsToday()+" "+locales.StatsApps()+" "+locales.StatsTop(), func() { a.statsView(c, t) })
+			section(pageGeneral, locales.SectionGeneral(), func() {
 				item(locales.RowLanguage(), locales.DetailLanguage(), func() { a.languageControl(c) })
 				item(locales.RowHotkey(), a.hotkeyDetail(), func() { a.hotkeyControl(c) })
 				item(locales.RowSnippetsHotkey(), a.slotDetail(slotSnippets), func() { a.slotControl(c, slotSnippets) })
@@ -164,7 +217,7 @@ func (a *app) settingsView(c *ui.Context) {
 					}
 				})
 			})
-			section(locales.SectionHistory(), func() {
+			section(pageHistory, locales.SectionHistory(), func() {
 				item(locales.RowMaxHistory(), locales.DetailMaxHistory(), func() {
 					labels := make([]string, len(maxHistoryChoices))
 					for k, n := range maxHistoryChoices {
@@ -221,7 +274,7 @@ func (a *app) settingsView(c *ui.Context) {
 					}
 				})
 			})
-			section(locales.SectionCopy(), func() {
+			section(pageCopy, locales.SectionCopy(), func() {
 				item(locales.RowEnterAction(), locales.DetailEnterAction(), func() {
 					way := 0
 					if a.store.PasteAfterCopy {
@@ -267,8 +320,8 @@ func (a *app) settingsView(c *ui.Context) {
 					}
 				})
 			})
-			group(locales.SectionRowActions(), func() { a.rowActionsSettings(c, t) })
-			section(locales.SectionPanel(), func() {
+			custom(pageButtons, locales.SectionRowActions(), rowActionWords(), func() { a.rowActionsSettings(c, t) })
+			section(pagePanel, locales.SectionPanel(), func() {
 				item(locales.RowPanelPlace(), locales.DetailPanelPlace(), func() {
 					labels := positionLabels()
 					where := labels[0]
@@ -320,15 +373,30 @@ func (a *app) settingsView(c *ui.Context) {
 					}
 				})
 			})
-			section(locales.SectionBackup(), func() {
+			section(pageBackup, locales.SectionBackup(), func() {
 				a.backupControls(c, item)
 			})
-			section(locales.SectionAbout(), func() {
+			section(pageAbout, locales.SectionAbout(), func() {
 				item(locales.RowVersion(), mygo.App.Version(), func() {
 					if ui.Button(c, locales.CheckUpdatesButton()).MinWidth(72).Shrink(0).Clicked() {
 						a.later(a.checkForUpdates)
 					}
 				})
+			})
+		}
+	}
+	ui.Row(c).Fill().AlignItems(ui.Stretch).Children(func() {
+		a.settingsSidebar(c, t)
+		ui.Box(c).Width(1).Shrink(0).Background(t.Border)
+		ui.Scroll(c.Key("page-" + page)).Grow(1).Shrink(1).Basis(0).MinWidth(0).FillHeight().Children(func() {
+			ui.Column(c).Padding(20, 22).Gap(18).Children(func() {
+				if !searching {
+					ui.Text(c, settingsPageTitle(page)).FontSize(20).Bold().Padding(0, 4)
+				}
+				content()
+				if searching && shown == 0 {
+					ui.Text(c, locales.SettingsNoMatch(query)).TextColor(t.TextMuted).Padding(24, 4)
+				}
 			})
 		})
 	})
@@ -369,7 +437,7 @@ func (a *app) newSettingsWindow() {
 		Title: locales.SettingsTitle(),
 		// Wide enough that every row fits its label, its explanation and its
 		// control: a control cut short shows "…" where its words should be.
-		Width: 620, Height: 620, MinWidth: 560, MinHeight: 420,
+		Width: 800, Height: 620, MinWidth: 700, MinHeight: 420,
 		Hidden: true, Content: ui.View(a.settingsView),
 	})
 	// Closing the window hides it, so that the settings open again. Not as

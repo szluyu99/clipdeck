@@ -189,7 +189,8 @@ func TestTheDialogsBeingPutAwayDoNothing(t *testing.T) {
 // TestTheSettingsOfferABackup covers the two rows the settings show.
 func TestTheSettingsOfferABackup(t *testing.T) {
 	a := testApp(t)
-	tt := ui.NewTester(a.settingsView, 620, 1700)
+	a.store.SettingsPage = pageBackup
+	tt := ui.NewTester(a.settingsView, 800, 1700)
 	tt.Frame()
 	for _, want := range []string{"备份", "导出备份", "导入备份"} {
 		if !tt.HasText(want) {
@@ -209,7 +210,8 @@ func TestTheSettingsRunTheirRowsAtOnce(t *testing.T) {
 		asked++
 		return filepath.Join(t.TempDir(), "out.json"), nil
 	}
-	tt := ui.NewTester(a.settingsView, 620, 1700)
+	a.store.SettingsPage = pageBackup
+	tt := ui.NewTester(a.settingsView, 800, 1700)
 	tt.Frame()
 	if err := tt.Click(locales.ExportButton()); err != nil {
 		t.Fatalf("no export button: %v", err)
@@ -311,7 +313,7 @@ func TestABackupCarriesItsPictures(t *testing.T) {
 func TestABackupCarriesEverySetting(t *testing.T) {
 	// Welcome is not a setting either: it says this store was just made, and
 	// a backup restored into an app in use must not welcome it again.
-	notSettings := map[string]bool{"Snippets": true, "History": true, "LastX": true, "LastY": true, "HasLast": true, "Welcome": true, "Stats": true}
+	notSettings := map[string]bool{"Snippets": true, "History": true, "LastX": true, "LastY": true, "HasLast": true, "Welcome": true, "Stats": true, "SettingsPage": true}
 	have := map[string]bool{}
 	st := reflect.TypeOf(settings{})
 	for i := 0; i < st.NumField(); i++ {

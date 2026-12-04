@@ -2,6 +2,7 @@ package main
 
 import (
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -44,7 +45,7 @@ func TestHotkeyRecording(t *testing.T) {
 		}
 	}
 	a := testApp(t)
-	tt := ui.NewTester(a.settingsView, 520, 900)
+	tt := ui.NewTester(a.settingsView, 800, 900)
 	tt.Frame()
 	if err := tt.Click(hotkeyText(a.store.hotkey())); err != nil {
 		t.Fatal(err)
@@ -69,15 +70,14 @@ func TestHotkeyRecording(t *testing.T) {
 func TestSettingsGroups(t *testing.T) {
 	a := testApp(t)
 	a.save()
-	tt := ui.NewTester(a.settingsView, 620, 900)
-	tt.Frame()
+	texts := allSettingsTexts(a)
 	for _, s := range []string{locales.RowHotkey(), locales.RowMenuBar(), locales.RowMaxHistory(), locales.RowClearHistory(), locales.RowCopyMode(), locales.RowPanelPlace(), locales.RowPreview()} {
-		if !tt.HasText(s) {
-			t.Errorf("the settings lack %q: %q", s, tt.Texts())
+		if !slices.Contains(texts, s) {
+			t.Errorf("the settings lack %q", s)
 		}
 	}
 	for _, s := range []string{"内存", "占用", "图片文件", "刷新"} {
-		if tt.HasText(s) {
+		if slices.Contains(texts, s) {
 			t.Errorf("the settings still show %q", s)
 		}
 	}
@@ -90,7 +90,7 @@ func TestEscapeCancelsTheRecordingAndKeepsTheWindow(t *testing.T) {
 	a := testApp(t)
 	closed := false
 	a.settingsHide = func() { closed = true }
-	tt := ui.NewTester(a.settingsView, 620, 900)
+	tt := ui.NewTester(a.settingsView, 800, 900)
 	tt.Frame()
 	if err := tt.Click(hotkeyText(a.store.hotkey())); err != nil {
 		t.Fatal(err)
@@ -120,7 +120,7 @@ func TestResetToDefaultTakesTheKeysBack(t *testing.T) {
 	a := testApp(t)
 	a.store.Hotkey = "Cmd+Shift+K"
 	a.save()
-	tt := ui.NewTester(a.settingsView, 620, 900)
+	tt := ui.NewTester(a.settingsView, 800, 900)
 	tt.Frame()
 	if err := tt.Click(locales.RestoreDefault()); err != nil {
 		t.Fatalf("no default button: %v (%q)", err, tt.Texts())
@@ -146,7 +146,7 @@ func TestResetToDefaultTakesTheKeysBack(t *testing.T) {
 func TestRetryWhenTheKeysAreNotHad(t *testing.T) {
 	a := testApp(t)
 	a.hotkeyErr = "被别的应用占着"
-	tt := ui.NewTester(a.settingsView, 620, 900)
+	tt := ui.NewTester(a.settingsView, 800, 900)
 	tt.Frame()
 	if !tt.HasText(locales.Retry()) {
 		t.Errorf("no retry: %q", tt.Texts())
@@ -194,7 +194,8 @@ func TestHotkeyWrittenTwoWaysIsOneShortcut(t *testing.T) {
 
 func TestSettingsControlsKeepTheirWords(t *testing.T) {
 	a := testApp(t)
-	tt := ui.NewTester(a.settingsView, 620, 900)
+	a.store.SettingsPage = pageHistory
+	tt := ui.NewTester(a.settingsView, 800, 900)
 	tt.Frame()
 	if !tt.HasText(locales.ClearNow()) {
 		t.Fatalf("no clear button: %q", tt.Texts())
@@ -208,7 +209,7 @@ func TestSettingsControlsKeepTheirWords(t *testing.T) {
 	if !ok {
 		t.Fatalf("no clear row: %q", tt.Texts())
 	}
-	tt.ClickAt(620-50, r.Y+r.H/2)
+	tt.ClickAt(800-50, r.Y+r.H/2)
 	tt.Frame()
 	if !a.confirmClear {
 		t.Fatalf("the clear button did not take the click: %q", tt.Texts())
@@ -230,7 +231,7 @@ func TestMenuBarSetting(t *testing.T) {
 	if got := loadStore(a.waitStore()); !got.HideMenuBar || got.menuBar() {
 		t.Errorf("the setting was not kept: %+v", got)
 	}
-	tt := ui.NewTester(a.settingsView, 620, 900)
+	tt := ui.NewTester(a.settingsView, 800, 900)
 	tt.Frame()
 	if !tt.HasText(locales.RowMenuBar()) {
 		t.Errorf("the settings lack the menu bar row: %q", tt.Texts())
@@ -296,7 +297,8 @@ func TestTheSettingsCheckForUpdates(t *testing.T) {
 	a := testApp(t)
 	asked := 0
 	a.checkUpdates = func() { asked++ }
-	tt := ui.NewTester(a.settingsView, 620, 2000)
+	a.store.SettingsPage = pageAbout
+	tt := ui.NewTester(a.settingsView, 800, 2000)
 	tt.Frame()
 	if err := tt.Click(locales.CheckUpdatesButton()); err != nil {
 		t.Fatalf("no update button: %v", err)
@@ -315,7 +317,7 @@ func TestTheSnippetsHaveAShortcutOfTheirOwn(t *testing.T) {
 	if a.store.SnippetsHotkey != "" {
 		t.Fatalf("a snippets hotkey from the start: %q", a.store.SnippetsHotkey)
 	}
-	tt := ui.NewTester(a.settingsView, 620, 2000)
+	tt := ui.NewTester(a.settingsView, 800, 2000)
 	tt.Frame()
 	if !tt.HasText(locales.HotkeyNone()) {
 		t.Errorf("the snippets hotkey does not say it is not set: %q", tt.Texts())
@@ -350,15 +352,27 @@ func TestTheSnippetsHaveAShortcutOfTheirOwn(t *testing.T) {
 // the longer histories with a limit-free choice.
 func TestTheSettingsShowTheNewRows(t *testing.T) {
 	a := testApp(t)
-	tt := ui.NewTester(a.settingsView, 620, 2000)
-	tt.Frame()
+	texts := allSettingsTexts(a)
 	for _, want := range []string{
 		locales.RowRowLines(), locales.RowSnippetsHotkey(), locales.RowCopySound(),
 		locales.CountN(2000), locales.KeepDaysAll(), // 最多保存 now shows the default
 		locales.LineCount(3), locales.LineCount(5), // 行内显示的选择
 	} {
-		if !tt.HasText(want) {
+		if !slices.Contains(texts, want) {
 			t.Errorf("the settings lack %q", want)
 		}
 	}
+}
+
+// allSettingsTexts are the words of every page of the settings, each page
+// drawn in turn.
+func allSettingsTexts(a *app) []string {
+	var texts []string
+	for _, p := range settingsPages {
+		a.store.SettingsPage = p
+		tt := ui.NewTester(a.settingsView, 800, 2000)
+		tt.Frame()
+		texts = append(texts, tt.Texts()...)
+	}
+	return texts
 }
