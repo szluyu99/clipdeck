@@ -134,6 +134,7 @@ type app struct {
 	inlineThumbs  bool                     // make the small copies of pictures as they are copied
 	offClipboard  func()                   // stops hearing the clipboard
 	requestAccess func()                   // asks for the Accessibility permission, in place of the system
+	dev           bool                     // a build of the source, which says so by its name, its store and its icon
 }
 
 // devName is what a build of the source calls itself, and the directory it
@@ -143,6 +144,35 @@ const devName = "ClipDeck Dev"
 // devHotkey is what a build of the source opens its panel with, when it has
 // never been given keys of its own: the installed app holds the default ones.
 const devHotkey = "CmdOrCtrl+Shift+B"
+
+// devMarker is the file that scripts/dev-app.sh leaves in the bundle of a
+// build of the source, beside its icon: what says at every launch, without an
+// environment the Finder does not give an app, that this is not the one the
+// user installed.
+const devMarker = "clipdeck-dev"
+
+// isDevBuild reports whether this is a build of the source rather than the app
+// the user installed: one started with CLIPDECK_DEV set, as the dev server
+// starts it, or one whose bundle carries the marker that scripts/dev-app.sh
+// writes, as the builds made for trying a change do.
+func isDevBuild() bool {
+	if os.Getenv("CLIPDECK_DEV") != "" {
+		return true
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return false
+	}
+	return markedAsDev(exe)
+}
+
+// markedAsDev reports whether the bundle that holds exe, at <bundle>/Contents/
+// MacOS/exe, carries devMarker in its Resources.
+func markedAsDev(exe string) bool {
+	// <bundle>/Contents/MacOS/exe → <bundle>/Contents/Resources.
+	_, err := os.Stat(filepath.Join(filepath.Dir(filepath.Dir(exe)), "Resources", devMarker))
+	return err == nil
+}
 
 // appIdentity is the name the app goes by, and the directory it keeps what it
 // copied in: empty for the app the user installed, which has the name and the
@@ -164,7 +194,7 @@ func appIdentity(dev bool) (name, dir string) {
 }
 
 func main() {
-	dev := os.Getenv("CLIPDECK_DEV") != ""
+	dev := isDevBuild()
 	name, keep := appIdentity(dev)
 	mygo.App.SetName(name)
 	if keep != "" {
@@ -193,7 +223,7 @@ func main() {
 	if e != nil {
 		log.Fatal(e)
 	}
-	a := &app{store: loadStore(dir + "/snippets.json"), selected: 0, path: dir + "/snippets.json"}
+	a := &app{store: loadStore(dir + "/snippets.json"), selected: 0, path: dir + "/snippets.json", dev: dev}
 	if dev {
 		// The system gives a shortcut to one application, so a build of the
 		// source that runs beside the installed app cannot have its keys: it

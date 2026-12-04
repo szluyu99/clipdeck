@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -42,5 +43,34 @@ func TestTheTwoOpenOnDifferentKeys(t *testing.T) {
 	}
 	if devHotkey == "" {
 		t.Error("a build of the source starts with no shortcut at all")
+	}
+}
+
+// TestTheBundleSaysItIsABuildOfTheSource covers what tells a build of the
+// source from the installed app when the Finder launches it, which gives it no
+// environment: the marker scripts/dev-app.sh leaves in its Resources.
+func TestTheBundleSaysItIsABuildOfTheSource(t *testing.T) {
+	dir := t.TempDir()
+	bundle := filepath.Join(dir, "ClipDeck Dev.app", "Contents")
+	exe := filepath.Join(bundle, "MacOS", "ClipDeck Dev")
+	if err := os.MkdirAll(filepath.Dir(exe), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(bundle, "Resources"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if markedAsDev(exe) {
+		t.Fatal("a bundle without the marker of scripts/dev-app.sh says it is a build of the source")
+	}
+	if err := os.WriteFile(filepath.Join(bundle, "Resources", "clipdeck-dev"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if !markedAsDev(exe) {
+		t.Fatal("a bundle with the marker of scripts/dev-app.sh does not say it is a build of the source")
+	}
+	// An executable that is no bundle at all, as the binary `go test` makes is
+	// one, must not be taken for a build of the source.
+	if markedAsDev(filepath.Join(dir, "clipdeck.test")) {
+		t.Error("a plain binary is taken for a build of the source")
 	}
 }

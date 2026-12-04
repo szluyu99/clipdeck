@@ -16,11 +16,22 @@ import (
 // tints to match the menu bar, dark or light.
 var menuBarSVG = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><path d="M9 3h6v3.5H9z"/></svg>`))
 
+// devInk is what a build of the source draws its menu bar icon in: the same
+// clipboard as the installed app, in the orange of a warning, so that the two
+// are told apart without reading the tooltip. A picture that is not a template
+// keeps the colour it is drawn in — macOS tints a template to the menu bar's
+// own — so the two builds are also told apart by how they are drawn.
+var devInk = color.RGBA{R: 0xE8, G: 0x7A, B: 0x1E, A: 0xFF}
+
 // menuBarIcon draws that picture at twice the 16 points a menu bar item
 // takes, as a Retina screen shows it.
-func menuBarIcon() []byte {
+func menuBarIcon(dev bool) []byte {
+	ink := color.Color(color.Black)
+	if dev {
+		ink = devInk
+	}
 	var buf bytes.Buffer
-	if err := png.Encode(&buf, menuBarSVG.Image(32, 32, color.Black)); err != nil {
+	if err := png.Encode(&buf, menuBarSVG.Image(32, 32, ink)); err != nil {
 		log.Printf("menu bar icon: %v", err)
 		return nil
 	}
@@ -47,7 +58,7 @@ func (a *app) syncMenuBar() {
 		return
 	}
 	tray, err := mygo.NewTray(mygo.TrayOptions{
-		ID: "clipdeck", Icon: menuBarIcon(), IconIsTemplate: true,
+		ID: "clipdeck", Icon: menuBarIcon(a.dev), IconIsTemplate: !a.dev,
 		ToolTip: a.menuBarToolTip(), Menu: a.menuBarMenu(),
 	})
 	if err != nil {
