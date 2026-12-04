@@ -2489,3 +2489,63 @@ func HotkeyTaken() string { return In(i18n.Locale()).HotkeyTaken() }
 func (msgs Messages) HotkeyTaken() string {
 	return Catalog.Format(msgs.locale, "hotkeyTaken", nil)
 }
+
+// ClipboardFiles says "剪贴板文件"
+// in the language the app shows.
+//
+// The title of a copy of files, as the Finder copies them.
+func ClipboardFiles() string { return In(i18n.Locale()).ClipboardFiles() }
+
+// ClipboardFiles says "剪贴板文件"
+// in the language of msgs.
+//
+// The title of a copy of files, as the Finder copies them.
+func (msgs Messages) ClipboardFiles() string {
+	return Catalog.Format(msgs.locale, "clipboardFiles", nil)
+}
+
+// FilesLabel says "{name} 等 {count} 个文件"
+// in the language the app shows.
+//
+// A row of several files copied at once: the first one's name, and how many
+// there are.
+func FilesLabel(name string, count int) string { return In(i18n.Locale()).FilesLabel(name, count) }
+
+// FilesLabel says "{name} 等 {count} 个文件"
+// in the language of msgs.
+//
+// A row of several files copied at once: the first one's name, and how many
+// there are.
+func (msgs Messages) FilesLabel(name string, count int) string {
+	return Catalog.Format(msgs.locale, "filesLabel", map[string]any{"name": name, "count": count})
+}
+
+// CardFiles says "{count} 个文件"
+// in the language the app shows.
+//
+// The card's corner on a copy of files: how many.
+func CardFiles(count int) string { return In(i18n.Locale()).CardFiles(count) }
+
+// CardFiles says "{count} 个文件"
+// in the language of msgs.
+//
+// The card's corner on a copy of files: how many.
+func (msgs Messages) CardFiles(count int) string {
+	return Catalog.Format(msgs.locale, "cardFiles", map[string]any{"count": count})
+}
+
+// FilesGone says "文件已不在原处：{name}"
+// in the language the app shows.
+//
+// Why a copy of files cannot be copied again: one of them was moved or
+// deleted.
+func FilesGone(name string) string { return In(i18n.Locale()).FilesGone(name) }
+
+// FilesGone says "文件已不在原处：{name}"
+// in the language of msgs.
+//
+// Why a copy of files cannot be copied again: one of them was moved or
+// deleted.
+func (msgs Messages) FilesGone(name string) string {
+	return Catalog.Format(msgs.locale, "filesGone", map[string]any{"name": name})
+}

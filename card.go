@@ -110,6 +110,9 @@ func (a *app) drawCard(c *ui.Context, said *labels) {
 					if x.Image != "" {
 						title, size = said.cardPicture, locales.CardPictureSize(x.W, x.H)
 					}
+					if len(x.Files) > 0 {
+						size = locales.CardFiles(len(x.Files))
+					}
 					ui.Text(c, title).FontSize(11).TextColor(t.TextMuted).MaxLines(1).Grow(1)
 					ui.Text(c, size).FontSize(11).TextColor(t.TextMuted)
 				})

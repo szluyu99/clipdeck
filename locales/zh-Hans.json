@@ -868,5 +868,43 @@
   "hotkeyTaken": "已用于另一个快捷键",
   "@hotkeyTaken": {
     "description": "Why a shortcut was refused: the other one has these keys."
+  },
+  "clipboardFiles": "剪贴板文件",
+  "@clipboardFiles": {
+    "description": "The title of a copy of files, as the Finder copies them."
+  },
+  "filesLabel": "{name} 等 {count} 个文件",
+  "@filesLabel": {
+    "description": "A row of several files copied at once: the first one's name, and how many there are.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "report.pdf"
+      },
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "cardFiles": "{count} 个文件",
+  "@cardFiles": {
+    "description": "The card's corner on a copy of files: how many.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "filesGone": "文件已不在原处：{name}",
+  "@filesGone": {
+    "description": "Why a copy of files cannot be copied again: one of them was moved or deleted.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "report.pdf"
+      }
+    }
   }
 }

@@ -14,8 +14,15 @@ import (
 // answers by being asked, in about ten milliseconds and a process of its own,
 // and this is the thread that draws: the copy is recorded with no app, and the
 // row is given its icon when the answer comes, a few milliseconds later.
-func (a *app) takeCopy(text string, image []byte) {
-	if text == "" && len(image) == 0 {
+func (a *app) takeCopy(text string, image []byte) { a.take(text, image, nil) }
+
+// takeFiles records a copy of files, as the Finder makes one: their paths, and
+// nothing of what is in them.
+func (a *app) takeFiles(paths []string) { a.take("", nil, paths) }
+
+// take records a copy of text, a picture or files, whichever it is given.
+func (a *app) take(text string, image []byte, files []string) {
+	if text == "" && len(image) == 0 && len(files) == 0 {
 		return
 	}
 	// A text past the limit is left out whole: half a log is not what was
@@ -31,16 +38,19 @@ func (a *app) takeCopy(text string, image []byte) {
 	go func() { asked <- a.frontApp() }()
 
 	name, w, h := "", 0, 0
-	if text == "" {
+	if text == "" && len(files) == 0 {
 		var ok bool
 		if name, w, h, ok = a.saveImage(image); !ok {
 			return
 		}
 	}
 	changed := false
-	if text != "" {
+	switch {
+	case len(files) > 0:
+		changed = addFilesHistoryFrom(&a.store, files, Source{}, a.store.maxHistory())
+	case text != "":
 		changed = addHistoryFrom(&a.store, text, Source{}, a.store.maxHistory())
-	} else {
+	default:
 		changed = addImageHistoryFrom(&a.store, name, w, h, Source{}, a.store.maxHistory())
 	}
 	if !changed {

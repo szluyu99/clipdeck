@@ -68,7 +68,7 @@ func (a *app) saveEditor() {
 		if title != "" {
 			x.Title = title
 		}
-		if x.Image == "" {
+		if x.isText() {
 			// A snippet with no text left is nothing to keep: it stays as it
 			// was, so that clearing the field does not empty it.
 			if body := strings.TrimSpace(a.editBody); body != "" {
@@ -139,6 +139,14 @@ func (a *app) editorView(c *ui.Context) {
 			// A picture has no text to edit; its title names it.
 			ui.Column(c).Fill().Center().Children(func() {
 				ui.Text(c, imageLabel(a.editing)).TextColor(t.TextMuted)
+			})
+			return
+		}
+		if len(a.editing.Files) > 0 {
+			// Files are where they are: the paths are shown, not edited, since
+			// a path typed in by hand is a file that is not there.
+			ui.Scroll(c).Fill().Children(func() {
+				ui.Text(c, a.editing.Body).Font("monospace").FontSize(12).TextColor(t.TextMuted).Selectable()
 			})
 			return
 		}

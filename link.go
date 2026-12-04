@@ -12,7 +12,7 @@ import (
 // is not one — which of its words to open is a guess, and opening the wrong
 // page is worse than opening none.
 func linkOf(x Snippet) string {
-	if x.Image != "" {
+	if !x.isText() {
 		return ""
 	}
 	s := strings.TrimSpace(x.Body)

@@ -36,6 +36,15 @@ func shapeFor(x Snippet, q string, title bool, n int) rowShape {
 	} else {
 		shape = shapeOf(x, n)
 	}
+	if len(x.Files) > 0 {
+		// The row draws the files' name and their folder, two lines, which it
+		// draws whole; several files are listed in full by the card.
+		total := 2
+		if len(x.Files) > 1 {
+			total = len(x.Files) + 1
+		}
+		return rowShape{text: filesName(x), lines: 2, total: total}
+	}
 	if q == "" || x.Image != "" {
 		return shape
 	}

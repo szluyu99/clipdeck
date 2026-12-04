@@ -239,6 +239,9 @@ func bodyKey(x Snippet) string {
 	if x.Image != "" {
 		return "image:" + x.Image
 	}
+	if len(x.Files) > 0 {
+		return "files:" + strings.Join(x.Files, "\n")
+	}
 	if t := strings.TrimSpace(x.Body); t != "" {
 		return "text:" + t
 	}

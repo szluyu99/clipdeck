@@ -22,7 +22,9 @@ var filterKinds = []int{filterAll, filterText, filterImages}
 func keepKind(x Snippet, kind int) bool {
 	switch kind {
 	case filterText:
-		return x.Image == ""
+		// Files are not text, though their Body holds their paths: a filter to
+		// the texts is a search for something written.
+		return x.isText()
 	case filterImages:
 		return x.Image != ""
 	}
@@ -53,7 +55,7 @@ func hasBothKinds(xs []Snippet) bool {
 	for _, x := range xs {
 		if x.Image != "" {
 			image = true
-		} else if x.Body != "" {
+		} else if x.isText() && x.Body != "" {
 			text = true
 		}
 		if text && image {

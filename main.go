@@ -115,11 +115,12 @@ type app struct {
 	flashFresh bool      // the mark was made since the last frame
 
 	// What the tests put in place of the system; nil is the system.
-	write         func(string) error // puts text on the clipboard
-	writeImage    func([]byte) error // puts a PNG on the clipboard
-	pasteTo       func() error       // types the paste
-	ringFn        func()             // plays the copy's sound
-	settingsHide  func()             // hides the settings window
+	write         func(string) error   // puts text on the clipboard
+	writeImage    func([]byte) error   // puts a PNG on the clipboard
+	writeFiles    func([]string) error // puts files on the clipboard
+	pasteTo       func() error         // types the paste
+	ringFn        func()               // plays the copy's sound
+	settingsHide  func()               // hides the settings window
 	saveAs        func(title, name string) (string, error)
 	openAs        func(title string) (string, error)
 	iconOf        func(path string) []byte // an application's icon; nil is the system's
@@ -271,6 +272,14 @@ func main() {
 			// one that was announced; what the app in front is called is asked
 			// on a goroutine of its own, since asking costs a process and about
 			// ten milliseconds, and this is the thread that draws.
+			// Files come first: the Finder puts no text of a file on the
+			// clipboard, and an app that puts their names there as well means
+			// the files, not the names. A picture's file copied in the Finder
+			// is the file too, not the icon that comes with it.
+			if files, _ := mygo.Clipboard.ReadFiles(); len(files) > 0 {
+				a.takeFiles(files)
+				return
+			}
 			text, image := mygo.Clipboard.ReadText(), []byte(nil)
 			if text == "" {
 				image = mygo.Clipboard.ReadImage()

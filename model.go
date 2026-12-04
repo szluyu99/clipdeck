@@ -6,6 +6,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -24,6 +25,11 @@ type Snippet struct {
 	Image string `json:"image,omitempty"`
 	W     int    `json:"w,omitempty"`
 	H     int    `json:"h,omitempty"`
+	// Files are the paths of the files a copy in the Finder put on the
+	// clipboard, which carries no text of them: copying one again puts the
+	// files back, not their names. Body holds the paths too, a line each, so
+	// that a search finds the copy by them as it finds a text.
+	Files []string `json:"files,omitempty"`
 	// Source is the application the copy came from, which the row shows an
 	// icon of: a history is easier to read by where its lines came from than by
 	// the lines alone.
@@ -444,7 +450,7 @@ func saveSnippet(s *Store, text string, now time.Time) bool {
 		return false
 	}
 	for _, x := range s.Snippets {
-		if x.Body == text {
+		if x.isText() && x.Body == text {
 			return false
 		}
 	}
@@ -561,9 +567,73 @@ func trimHistory(s *Store, max int) {
 	s.History = kept
 }
 
+// addFilesHistoryFrom puts the files copied at paths at the top of the history,
+// unless the history holds the same files already, which go to the top instead.
+func addFilesHistoryFrom(s *Store, paths []string, from Source, max int) bool {
+	if len(paths) == 0 {
+		return false
+	}
+	now := time.Now()
+	if bumpHistory(s, func(x Snippet) bool { return slices.Equal(x.Files, paths) }, from, now) {
+		return true
+	}
+	files := slices.Clone(paths)
+	s.History = append([]Snippet{{ID: "history-" + now.Format("20060102150405.000000000"), Title: locales.ClipboardFiles(), Body: strings.Join(files, "\n"), Files: files, Updated: now, Source: from}}, s.History...)
+	trimHistory(s, max)
+	return true
+}
+
+// isText reports whether x is a copied text: not a picture, and not files,
+// whose Body is their paths.
+func (x Snippet) isText() bool { return x.Image == "" && len(x.Files) == 0 }
+
+// filesName is what a row of files says: the name of the one file, or of the
+// first and how many there are.
+func filesName(x Snippet) string {
+	if len(x.Files) == 0 {
+		return ""
+	}
+	name := filepath.Base(x.Files[0])
+	if len(x.Files) == 1 {
+		return name
+	}
+	return locales.FilesLabel(name, len(x.Files))
+}
+
+// filesPlace is where the first of the files is, as a row says it under their
+// name: the folder, with the home folder as ~.
+func filesPlace(x Snippet) string {
+	if len(x.Files) == 0 {
+		return ""
+	}
+	dir := filepath.Dir(x.Files[0])
+	if home, err := os.UserHomeDir(); err == nil && home != "" {
+		if dir == home {
+			return "~"
+		}
+		if rest, ok := strings.CutPrefix(dir, home+string(filepath.Separator)); ok {
+			return filepath.Join("~", rest)
+		}
+	}
+	return dir
+}
+
 // keepItem keeps a history item among the snippets, at the end, unless one
-// already holds the same text or picture. It reports whether it added one.
+// already holds the same text, picture or files. It reports whether it added
+// one.
 func keepItem(s *Store, x Snippet, now time.Time) bool {
+	if len(x.Files) > 0 {
+		for _, y := range s.Snippets {
+			if slices.Equal(y.Files, x.Files) {
+				return false
+			}
+		}
+		s.Snippets = append(s.Snippets, Snippet{
+			ID: "snip-" + now.Format("20060102150405.000000000"), Title: filesName(x),
+			Body: x.Body, Files: slices.Clone(x.Files), Updated: now,
+		})
+		return true
+	}
 	if x.Image == "" {
 		return saveSnippet(s, x.Body, now)
 	}
@@ -636,7 +706,7 @@ func addHistoryFrom(s *Store, text string, from Source, max int) bool {
 	// A text copied again is the newest copy: the row it has goes to the top,
 	// pinned or not as it was, with the app it was copied from this time when
 	// the app is known.
-	if bumpHistory(s, func(x Snippet) bool { return x.Image == "" && x.Body == text }, from, now) {
+	if bumpHistory(s, func(x Snippet) bool { return x.isText() && x.Body == text }, from, now) {
 		return true
 	}
 	s.History = append([]Snippet{{ID: "history-" + now.Format("20060102150405.000000000"), Title: locales.ClipboardHistory(), Body: text, Updated: now, Source: from}}, s.History...)
@@ -682,7 +752,7 @@ func containsFold(s, q string) bool {
 // shows two lines of: a block of code or a column of a log is told apart from a
 // line of a sentence by its shape, not only by reading it.
 func (x Snippet) IsMultiline() bool {
-	return x.Image == "" && strings.Contains(trimCopy(x.Body), "\n")
+	return x.isText() && strings.Contains(trimCopy(x.Body), "\n")
 }
 
 // choiceOf is the index of v among the choices a setting offers, or fallback

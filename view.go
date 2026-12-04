@@ -280,6 +280,10 @@ func (a *app) view(c *ui.Context) {
 						})
 						return
 					}
+					if len(x.Files) > 0 {
+						a.filesRow(c, x, t)
+						return
+					}
 					shape := a.rowShape(i)
 					if a.tab == tabSnippets {
 						ui.Text(c, x.Title).Bold().MaxLines(1)
