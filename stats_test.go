@@ -87,3 +87,20 @@ func TestTheStatisticsShowAndKeep(t *testing.T) {
 		t.Fatal("a copy kept still offers to be kept")
 	}
 }
+
+// TestACopyFromThePanelIsNotAnApps covers the copy the panel makes, which the
+// clipboard reports as made in this app: it is a copy of the day, and of no
+// app's.
+func TestACopyFromThePanelIsNotAnApps(t *testing.T) {
+	a := filesApp(t)
+	a.takeCopy("again", nil)
+	a.copiedAt = time.Now() // the panel copied it just now
+	a.takeCopy("again", nil)
+	a.giveSource(a.store.History[0].ID, Source{ID: "dev.luzhenyu.clipdeck", Name: "ClipDeck"})
+	if len(a.store.Stats.Apps) != 0 {
+		t.Fatalf("the panel's own copy counts for %+v", a.store.Stats.Apps)
+	}
+	if a.store.Stats.Days[time.Now().Format(dayLayout)] != 2 {
+		t.Fatal("the panel's copy is not a copy of the day")
+	}
+}

@@ -41,11 +41,16 @@ func TestTheChosenRowShowsEveryButton(t *testing.T) {
 	if got := actKinds(acts); !slices.Equal(got, want) {
 		t.Fatalf("the chosen row of files offers %q, want %q", got, want)
 	}
-	if w := actsWidth(len(acts)); w < float32(len(acts)*24) {
+	if w := actsWidth(acts); w < float32(len(acts)*24) {
 		t.Fatalf("seven buttons are given %v points", w)
 	}
-	if actsWidth(0) != actionsWidth || actsWidth(2) != actionsWidth {
+	if actsWidth(nil) != actionsWidth || actsWidth(acts[:2]) != actionsWidth {
 		t.Fatal("a row that is not chosen, or has few buttons, changed width")
+	}
+	// A button drawn as a word is given a word's room.
+	words := []rowAct{{word: "HEX"}, {word: "RGB"}, {word: "HSL"}, {}, {}}
+	if w := actsWidth(words); w < 3*wordActionWidth+2*24 {
+		t.Fatalf("three words and two icons are given %v points", w)
 	}
 
 	// A text row offers its own.

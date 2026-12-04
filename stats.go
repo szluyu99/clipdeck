@@ -200,9 +200,9 @@ func (a *app) statsApps(c *ui.Context, t *ui.Theme) {
 				}
 				ui.Text(c, app.Name).FontSize(12).Width(110).MaxLines(1).Shrink(0)
 				ui.Row(c).Grow(1).Height(8).Radius(4).Background(t.Text.Alpha(.06)).Children(func() {
-					ui.Box(c).Grow(float32(app.N)).Radius(4).Background(t.Accent)
+					ui.Box(c).Grow(float32(app.N)).Basis(0).Height(8).Radius(4).Background(t.Accent)
 					if rest := most - app.N; rest > 0 {
-						ui.Spacer(c).Grow(float32(rest))
+						ui.Spacer(c).Grow(float32(rest)).Basis(0)
 					}
 				})
 				ui.Text(c, itoaGrouped(app.N)).FontSize(11).TextColor(t.TextMuted).Width(44).Shrink(0)

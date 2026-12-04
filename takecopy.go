@@ -143,8 +143,11 @@ func (a *app) giveSource(id string, from Source) {
 			continue
 		}
 		// The app is counted for every copy made in it, a copy made again in
-		// the same app as well.
-		a.store.countApp(from)
+		// the same app as well; not this one, which a copy from the panel is
+		// heard as coming from.
+		if time.Since(a.copiedAt) >= copyEcho {
+			a.store.countApp(from)
+		}
 		if a.store.History[i].Source == from {
 			a.save()
 			return

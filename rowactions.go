@@ -236,8 +236,12 @@ type rowAct struct {
 	label       string
 	tint, rest  ui.Color
 	run         func()
-	sourceBadge bool // the app's icon, drawn by sourceAction rather than an SVG
+	sourceBadge bool   // the app's icon, drawn by sourceAction rather than an SVG
+	word        string // drawn as a word rather than an icon: HEX, RGB, HSL say more than three palettes
 }
+
+// wordActionWidth is how wide a button drawn as a word is.
+const wordActionWidth = 34
 
 // rowActs are the buttons row i, showing x, offers, of the ones the settings
 // show, in the order they are drawn.
@@ -296,9 +300,10 @@ func (a *app) rowActs(i int, x Snippet, said *labels, t *ui.Theme) []rowAct {
 		if c, ok := parseColor(x.Body); ok {
 			for _, f := range []struct {
 				kind, value string
-			}{{actCopyHex, c.hex()}, {actCopyRGB, c.rgb()}, {actCopyHSL, c.hsl()}} {
+				word        string
+			}{{actCopyHex, c.hex(), "HEX"}, {actCopyRGB, c.rgb(), "RGB"}, {actCopyHSL, c.hsl(), "HSL"}} {
 				value := f.value
-				add(rowAct{kind: f.kind, icon: colorIcon, label: locales.CopyAsValue(value), tint: t.Accent, rest: t.TextMuted, run: on(func() { a.copyText(value) })})
+				add(rowAct{kind: f.kind, icon: colorIcon, word: f.word, label: locales.CopyAsValue(value), tint: t.Accent, rest: t.TextMuted, run: on(func() { a.copyText(value) })})
 			}
 		}
 	}
@@ -341,18 +346,41 @@ func (a *app) drawRowActs(c *ui.Context, x Snippet, acts []rowAct, said *labels,
 			a.sourceAction(c, x, said, t)
 			continue
 		}
+		if r.word != "" {
+			a.wordAction(c, r.word, r.label, r.tint, r.rest, r.run)
+			continue
+		}
 		a.rowAction(c, r.icon, r.label, r.tint, r.rest, r.run)
+	}
+}
+
+// wordAction is rowAction with a word in the place of the icon.
+func (a *app) wordAction(c *ui.Context, word, label string, tint, rest ui.Color, fn func()) {
+	b := ui.Box(c).Size(wordActionWidth, 24).Radius(6).Center().KeepFocus().Label(label).Tooltip(label)
+	color := rest
+	if b.Hovered() {
+		b.Background(tint.Alpha(0.12))
+		color = tint
+	}
+	b.Children(func() { ui.Text(c, word).FontSize(10.5).Bold().TextColor(color).SingleLine() })
+	if b.Clicked() {
+		fn()
 	}
 }
 
 // actsWidth is how wide the end of a row is: the room its details take, or
 // the chosen row's buttons, whichever is more. Only the chosen row grows past
 // the others, which cuts its text a little shorter and moves nothing else.
-func actsWidth(n int) float32 {
-	if w := float32(n*24 + max(n-1, 0)*2); w > actionsWidth {
-		return w
+func actsWidth(acts []rowAct) float32 {
+	w := float32(max(len(acts)-1, 0) * 2)
+	for _, r := range acts {
+		if r.word != "" {
+			w += wordActionWidth
+		} else {
+			w += 24
+		}
 	}
-	return actionsWidth
+	return max(w, actionsWidth)
 }
 
 var (

@@ -402,7 +402,7 @@ func (a *app) view(c *ui.Context) {
 				if chosen && x.ID != a.flashID {
 					acts = a.rowActs(i, x, said, t)
 				}
-				ui.Row(c).Gap(2).Width(actsWidth(len(acts))).Shrink(0).Justify(ui.End).AlignItems(ui.Center).Children(func() {
+				ui.Row(c).Gap(2).Width(actsWidth(acts)).Shrink(0).Justify(ui.End).AlignItems(ui.Center).Children(func() {
 					// A row that was copied says so where its actions are, in
 					// place of them: the press that copied it is the last
 					// thing done to it.
