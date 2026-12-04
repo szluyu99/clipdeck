@@ -109,6 +109,20 @@ go test -bench . -run xxx                # a frame of a full panel, a search, a 
 go tool mygo generate .                  # after changing a catalog
 ```
 
+### Trying a change beside the app you use
+
+`scripts/dev-app.sh` builds the source as another app, **ClipDeck Dev**, into `dist/ClipDeck Dev.app`:
+another name, another identifier (`dev.luzhenyu.clipdeck.dev`), another store
+(`~/Library/Application Support/ClipDeck Dev`), the shortcut ⌘⇧B, an amber icon and an orange menu bar
+icon. It runs beside the installed ClipDeck rather than in its place, so a change can be tried
+without quitting the app you keep your copies in.
+
+Both are signed with the `ClipDeck Dev Signing` certificate that `macos.signingIdentity` in
+[mygo.json](mygo.json) names, not ad hoc: an ad hoc signature names the file, so every build is
+another app to macOS and the Accessibility permission the paste needs would be asked for again after
+each one. With a certificate the requirement is the identifier and the certificate, which a rebuild
+does not change — grant it once.
+
 ### Layout of the code
 
 | File | What it holds |

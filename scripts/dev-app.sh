@@ -48,9 +48,14 @@ iconset="$out/devicon.iconset"
 go run ./scripts/devicon.go -in resources/icon.png -out "$iconset"
 iconutil -c icns "$iconset" -o "$app/Contents/Resources/AppIcon.icns"
 
-# Signing replaces the whole bundle, so it is signed once it is complete, and
-# ad hoc, as `mygo build` signs the app it makes.
-codesign --force --sign - "$app" >/dev/null 2>&1
+# Signing replaces the whole bundle, so it is signed once it is complete, with
+# the certificate mygo.json names: an app signed that way keeps its identity
+# across builds, so the Accessibility permission a build is granted holds for
+# the next one, where an ad hoc signature names the file and every build is
+# another app to the system.
+signing=$(sed -n 's/.*"signingIdentity": *"\([^"]*\)".*/\1/p' "$root/mygo.json" | head -1)
+signing=${signing:--}
+codesign --force --sign "$signing" "$app" >/dev/null 2>&1
 xattr -cr "$app"
 
 echo "$app"

@@ -7,6 +7,9 @@
     "source": "zh-Hans"
   },
   "icon": "resources/icon.png",
+  "macos": {
+    "signingIdentity": "ClipDeck Dev Signing"
+  },
   "description": "Clipboard history and snippets for macOS, drawn by MyGo's native UI.",
   "publisher": "luzhenyu",
   "license": "MIT",
