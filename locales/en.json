@@ -202,5 +202,7 @@
   "actPin": "Pin",
   "actDelete": "Delete",
   "actMove": "Move Up / Down",
-  "actEdit": "Edit"
+  "actEdit": "Edit",
+  "filterFiles": "Files",
+  "openPicture": "Open (⌘O)"
 }

@@ -28,12 +28,13 @@ type app struct {
 	rows      []Snippet
 	query     string  // the search, as typed
 	tab       int     // tabHistory or tabSnippets
-	kind      int     // filterAll, filterText or filterImages
+	kind      int     // filterAll, filterText, filterImages or filterFiles
+	kinds     []int   // the kinds the filter offers: all, and those the list holds
 	selected  int     // the row the keys act on, -1 for none
 	version   int     // counts the changes to the store, for refreshRows
 	rowsMade  rowsFor // what rows were made from
 	pinned    bool    // the panel stays when the pointer clicks elsewhere
-	bothKinds bool    // the list holds text and pictures both, so the filter says something
+	bothKinds bool    // the list holds more than one kind, so the filter says something
 	found     string  // how many rows the search found, when it found any
 
 	// What a frame works out, and the next one may reuse: none of it outlives

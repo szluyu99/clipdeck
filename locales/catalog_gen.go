@@ -2887,3 +2887,33 @@ func ActEdit() string { return In(i18n.Locale()).ActEdit() }
 func (msgs Messages) ActEdit() string {
 	return Catalog.Format(msgs.locale, "actEdit", nil)
 }
+
+// FilterFiles says "文件"
+// in the language the app shows.
+//
+// The filter that shows copies of files alone.
+func FilterFiles() string { return In(i18n.Locale()).FilterFiles() }
+
+// FilterFiles says "文件"
+// in the language of msgs.
+//
+// The filter that shows copies of files alone.
+func (msgs Messages) FilterFiles() string {
+	return Catalog.Format(msgs.locale, "filterFiles", nil)
+}
+
+// OpenPicture says "打开（⌘O）"
+// in the language the app shows.
+//
+// The button on a picture's row that opens it in the app the system opens
+// pictures with.
+func OpenPicture() string { return In(i18n.Locale()).OpenPicture() }
+
+// OpenPicture says "打开（⌘O）"
+// in the language of msgs.
+//
+// The button on a picture's row that opens it in the app the system opens
+// pictures with.
+func (msgs Messages) OpenPicture() string {
+	return Catalog.Format(msgs.locale, "openPicture", nil)
+}

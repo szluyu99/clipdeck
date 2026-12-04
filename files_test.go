@@ -135,8 +135,11 @@ func TestTheTextFilterLeavesFilesOut(t *testing.T) {
 	if len(got) != 1 || got[0].ID != "t" {
 		t.Fatalf("the texts are %+v", got)
 	}
-	if hasBothKinds(xs[1:]) {
-		t.Fatal("files and a picture were taken for text and pictures")
+	if !hasBothKinds(xs[1:]) {
+		t.Fatal("files and a picture are not two kinds to filter by")
+	}
+	if got := filterByKind(xs, "", filterFiles, nil); len(got) != 1 || got[0].ID != "f" {
+		t.Fatalf("the files are %+v", got)
 	}
 	if linkOf(Snippet{Body: "https://example.com", Files: []string{"/x"}}) != "" {
 		t.Fatal("files were taken for a link")
@@ -234,4 +237,60 @@ func hasTextContaining(tt *ui.Tester, s string) bool {
 		}
 	}
 	return false
+}
+
+// TestTheFilterOffersTheKindsTheListHas covers the kinds' bar with files among
+// them: it offers each kind the list holds and no other, since a kind it does
+// not hold is an empty list, and a choice of a kind that went goes with it.
+func TestTheFilterOffersTheKindsTheListHas(t *testing.T) {
+	a := filesApp(t)
+	a.takeFiles([]string{"/tmp/x.pdf"})
+	a.refresh()
+	if !slices.Equal(a.kinds, []int{filterAll, filterText, filterFiles}) {
+		t.Fatalf("text and files offer %v", a.kinds)
+	}
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	if !tt.HasText("文件") || tt.HasText("图片") {
+		t.Fatalf("the bar says %q", tt.Texts())
+	}
+	if err := tt.Click("文件"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if a.kind != filterFiles || len(a.rows) != 1 || len(a.rows[0].Files) == 0 {
+		t.Fatalf("the files' filter shows %d rows, kind %d", len(a.rows), a.kind)
+	}
+	// The files deleted, the choice goes with the kind.
+	a.remove(a.rows[0].ID)
+	if a.kind != filterAll {
+		t.Fatalf("the filter stayed on a kind the list no longer has: %d", a.kind)
+	}
+}
+
+// TestAPictureOpens covers the picture's Open, by its button's key: the PNG
+// the history keeps goes to the app the system opens pictures with.
+func TestAPictureOpens(t *testing.T) {
+	a := filesApp(t)
+	name, w, h, ok := a.saveImage(onePixelPNG(t))
+	if !ok {
+		t.Fatal("no picture")
+	}
+	addImageHistory(&a.store, name, w, h, 100)
+	var opened []string
+	a.shell = fileShell{open: func(p string) error { opened = append(opened, p); return nil }}
+	a.pinned = true
+	a.selected = 0
+	a.refresh()
+	said := labels{}
+	if got := actKinds(a.rowActs(0, a.rows[0], &said, &ui.Theme{})); !slices.Contains(got, actOpen) {
+		t.Fatalf("a picture's row offers %q", got)
+	}
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	tt.Key(ui.Cmd, ui.KeyO)
+	tt.Frame()
+	if !slices.Equal(opened, []string{a.imagePath(name)}) {
+		t.Fatalf("⌘O on a picture opened %q", opened)
+	}
 }

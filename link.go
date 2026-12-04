@@ -36,6 +36,10 @@ func (a *app) openLink() {
 		a.openFiles() // ⌘O opens what the row is, files as a link
 		return
 	}
+	if a.rows[a.selected].Image != "" {
+		a.openPicture()
+		return
+	}
 	link := linkOf(a.rows[a.selected])
 	if link == "" {
 		return

@@ -1008,5 +1008,13 @@
   "actEdit": "编辑",
   "@actEdit": {
     "description": "A row button the settings can hide: edit a snippet."
+  },
+  "filterFiles": "文件",
+  "@filterFiles": {
+    "description": "The filter that shows copies of files alone."
+  },
+  "openPicture": "打开（⌘O）",
+  "@openPicture": {
+    "description": "The button on a picture's row that opens it in the app the system opens pictures with."
   }
 }

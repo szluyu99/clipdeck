@@ -104,6 +104,9 @@ func (a *app) rowActs(i int, x Snippet, said *labels, t *ui.Theme) []rowAct {
 		add(rowAct{kind: actReveal, icon: folderIcon, label: said.revealFiles, tint: t.Accent, rest: t.TextMuted, run: on(a.revealFiles)})
 		add(rowAct{kind: actCopyPath, icon: pathIcon, label: said.copyPaths, tint: t.Accent, rest: t.TextMuted, run: on(a.copyPaths)})
 	}
+	if x.Image != "" {
+		add(rowAct{kind: actOpen, icon: linkIcon, label: said.openPicture, tint: t.Accent, rest: t.TextMuted, run: on(a.openPicture)})
+	}
 	if linkOf(x) != "" {
 		add(rowAct{kind: actLink, icon: linkIcon, label: said.openLink, tint: t.Accent, rest: t.TextMuted, run: on(a.openLink)})
 	}

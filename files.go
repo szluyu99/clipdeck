@@ -153,6 +153,22 @@ func (a *app) openFiles() {
 	}
 }
 
+// openPicture opens the chosen picture in the app the system opens pictures
+// with, to look at it whole, zoom into it or send it on, and puts the panel
+// away. It is the copy the history keeps, a PNG beside the store.
+func (a *app) openPicture() {
+	if a.selected < 0 || a.selected >= len(a.rows) || a.rows[a.selected].Image == "" {
+		return
+	}
+	if err := a.shell.openPath(a.imagePath(a.rows[a.selected].Image)); err != nil {
+		a.say(err.Error())
+		return
+	}
+	if !a.pinned {
+		a.hide()
+	}
+}
+
 // revealFiles shows the chosen files in the Finder, the first of them chosen
 // there, and puts the panel away.
 func (a *app) revealFiles() {

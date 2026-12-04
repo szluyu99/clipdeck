@@ -1,6 +1,7 @@
 package main
 
 import (
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -42,8 +43,9 @@ func (a *app) refresh() {
 	// of kind that no longer says anything goes with the bar that offered it —
 	// otherwise a list whose pictures were all deleted stays empty, filtered to
 	// a kind it no longer holds, with nothing on screen to say why.
-	a.bothKinds = hasBothKinds(list)
-	if !a.bothKinds {
+	a.kinds = kindsIn(list)
+	a.bothKinds = len(a.kinds) > 2
+	if !a.bothKinds || !slices.Contains(a.kinds, a.kind) {
 		a.kind = filterAll
 	}
 	kept := filterByKind(list, a.query, a.kind, &a.searchKeys)

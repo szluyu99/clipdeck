@@ -6,17 +6,18 @@ import (
 	"github.com/szluyu99/clipdeck/locales"
 )
 
-// What a list shows of a copy: both kinds, the text alone, or the pictures
-// alone. A clipboard history with a few screenshots among a hundred lines of
-// text is hard to look through for the picture you want, and the other way
+// What a list shows of a copy: every kind, or the text, the pictures or the
+// files alone. A clipboard history with a few screenshots among a hundred lines
+// of text is hard to look through for the picture you want, and the other way
 // round too.
 const (
 	filterAll = iota
 	filterText
 	filterImages
+	filterFiles
 )
 
-var filterKinds = []int{filterAll, filterText, filterImages}
+var filterKinds = []int{filterAll, filterText, filterImages, filterFiles}
 
 // keepKind reports whether x is of the kind the filter asks for.
 func keepKind(x Snippet, kind int) bool {
@@ -27,6 +28,8 @@ func keepKind(x Snippet, kind int) bool {
 		return x.isText()
 	case filterImages:
 		return x.Image != ""
+	case filterFiles:
+		return len(x.Files) > 0
 	}
 	return true
 }
@@ -47,27 +50,38 @@ func filterByKind(xs []Snippet, q string, kind int, keys *searchKeys) []Snippet 
 	return kept
 }
 
-// hasBothKinds reports whether xs holds text and pictures both, which is when
-// the filter has anything to say: a list of one kind alone shows the same rows
-// whichever kind is chosen.
-func hasBothKinds(xs []Snippet) bool {
-	text, image := false, false
+// kindsIn are the kinds xs holds, in the order the filter shows them, with
+// all of them first: the filter offers a kind only when the list has some of
+// it, since one it does not have shows an empty list and says nothing.
+func kindsIn(xs []Snippet) []int {
+	var has [filterFiles + 1]bool
 	for _, x := range xs {
-		if x.Image != "" {
-			image = true
-		} else if x.isText() && x.Body != "" {
-			text = true
-		}
-		if text && image {
-			return true
+		switch {
+		case x.Image != "":
+			has[filterImages] = true
+		case len(x.Files) > 0:
+			has[filterFiles] = true
+		case x.Body != "":
+			has[filterText] = true
 		}
 	}
-	return false
+	kinds := []int{filterAll}
+	for _, k := range filterKinds[1:] {
+		if has[k] {
+			kinds = append(kinds, k)
+		}
+	}
+	return kinds
 }
+
+// hasBothKinds reports whether xs holds more than one kind of copy, which is
+// when the filter has anything to say: a list of one kind alone shows the same
+// rows whichever kind is chosen.
+func hasBothKinds(xs []Snippet) bool { return len(kindsIn(xs)) > 2 }
 
 // filterLabels names the kinds, in the language the app shows.
 func filterLabels() []string {
-	return []string{locales.FilterAll(), locales.FilterText(), locales.FilterImages()}
+	return []string{locales.FilterAll(), locales.FilterText(), locales.FilterImages(), locales.FilterFiles()}
 }
 
 // filterChoice is the index of the kind chosen, for ui.Segmented.
@@ -101,16 +115,18 @@ func (a *app) filterBar(c *ui.Context, said *labels) {
 	}
 	t := c.Theme()
 	ui.Row(c).Height(filterBarHeight).Gap(10).AlignItems(ui.Center).Children(func() {
-		labels := filterLabels()
-		if !a.bothKinds {
-			labels = nil // one kind: the bar holds the app it is narrowed to alone
+		names := filterLabels()
+		var kinds []int
+		if a.bothKinds {
+			kinds = a.kinds // one kind: the bar holds the app it is narrowed to alone
 		}
-		for i, kind := range filterKinds[:len(labels)] {
+		for _, kind := range kinds {
+			label := names[kind]
 			// A box with a label of its own, not bare text: the surface tells
 			// assistive technology which text is a target, and a text that is
 			// only draggable is one nobody can press from a reader.
 			box := ui.Box(c).Height(20).Padding(0, 6).Radius(5).
-				TabStop(false).Label(labels[i] + " " + filterRole()).
+				TabStop(false).Label(label + " " + filterRole()).
 				KeepFocus()
 			color := t.TextMuted
 			if a.kind == kind {
@@ -121,7 +137,7 @@ func (a *app) filterBar(c *ui.Context, said *labels) {
 				color = t.Text
 			}
 			box.Children(func() {
-				text := ui.Text(c, labels[i]).FontSize(12).TextColor(color)
+				text := ui.Text(c, label).FontSize(12).TextColor(color)
 				if a.kind == kind {
 					text.Bold()
 				}
