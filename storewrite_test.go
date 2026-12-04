@@ -62,3 +62,21 @@ func TestABurstOfCopiesIsOneWrite(t *testing.T) {
 		t.Errorf("the newest copy in the file is %q, not the last one made", got.History[0].ID)
 	}
 }
+
+// TestAQuitWaitsForTheLastSave covers what a quit does: the copy the user made
+// a moment before is in the file when the app is gone, not on a goroutine that
+// the exit took with it. And a writer that was never asked to save has nothing
+// to wait for, which is a quit before anything was copied.
+func TestAQuitWaitsForTheLastSave(t *testing.T) {
+	var never storeWriter
+	never.wait() // no save was ever asked for: it returns
+
+	a := &app{path: filepath.Join(t.TempDir(), "s.json")}
+	a.store = Store{PositionMode: "top", History: []Snippet{{ID: "last", Body: "the last thing copied"}}}
+	a.save()
+	a.saved() // what OnWillQuit does
+	got := loadStore(a.path)
+	if len(got.History) != 1 || got.History[0].Body != "the last thing copied" {
+		t.Errorf("the file after the quit holds %+v", got.History)
+	}
+}
