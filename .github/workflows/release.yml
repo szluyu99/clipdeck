@@ -94,7 +94,12 @@ jobs:
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
         run: |
           version="${GITHUB_REF_NAME#v}"
-          if [ "$GITHUB_REF_TYPE" != tag ]; then version="0.0.0-dev.${GITHUB_RUN_NUMBER}"; fi
+          # A run by hand builds what mygo.json says, so that its artifacts are
+          # signed like a release's and the change log has their notes; they are
+          # kept as artifacts, never published over the release.
+          if [ "$GITHUB_REF_TYPE" != tag ]; then
+            version="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' mygo.json)"
+          fi
           if [ -z "$MYGO_UPDATER_PRIVATE_KEY" ]; then
             echo "::warning::MYGO_UPDATER_PRIVATE_KEY is not set: this build cannot be updated into"
           fi

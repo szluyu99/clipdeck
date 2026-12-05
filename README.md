@@ -181,7 +181,8 @@ git tag v0.5.1 && git push origin v0.5.1
 
 [`.github/workflows/release.yml`](.github/workflows/release.yml) runs the tests, then builds all
 three platforms at once and uploads the packages to that tag's release. Run by hand, it builds
-without publishing, and the packages are in the run's artifacts.
+the version in [mygo.json](mygo.json) without publishing, and the packages are in the run's
+artifacts — to check a change to the build itself, signing included.
 
 The Mac app is signed with the certificate in the `MACOS_SIGNING_CERT` secret — the base64 of a
 `.p12` of a self-signed code signing certificate — and its password in
