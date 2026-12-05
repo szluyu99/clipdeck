@@ -45,6 +45,9 @@ func (a *app) panelHeight() int {
 	if a.merging() {
 		h += mergeBarHeight
 	}
+	if a.paused() {
+		h += pauseBarHeight
+	}
 	for i := 0; i < last; i++ {
 		h += a.rowHeight(i)
 	}

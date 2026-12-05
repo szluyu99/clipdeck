@@ -247,6 +247,7 @@ func (a *app) view(c *ui.Context) {
 		if a.welcoming() {
 			a.welcome(c, t)
 		}
+		a.pauseBar(c, t)
 		a.filterBar(c, said)
 		if a.found != "" && !a.bothKinds && !a.filtering() {
 			// The count of what the search found, beside the field that found

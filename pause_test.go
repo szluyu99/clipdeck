@@ -4,6 +4,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/egoist/mygo/ui"
 )
 
 // timers collects what the app asked to run later, to run them when the test
@@ -134,5 +136,32 @@ func TestTheMenuBarIconsDiffer(t *testing.T) {
 	idle, tick, paused := menuBarIconOf(iconIdle, false), menuBarIconOf(iconRecorded, false), menuBarIconOf(iconPaused, false)
 	if len(idle) == 0 || string(idle) == string(tick) || string(idle) == string(paused) || string(tick) == string(paused) {
 		t.Fatal("the menu bar's pictures are not three")
+	}
+}
+
+// TestThePanelSaysRecordingIsPaused covers the panel opened in a pause: a line
+// over the rows says so, and its button resumes.
+func TestThePanelSaysRecordingIsPaused(t *testing.T) {
+	a, _ := pauseApp(t)
+	a.takeCopy("one", nil)
+	a.refresh()
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	if hasTextContaining(tt, "已暂停") {
+		t.Fatal("the panel says paused while recording")
+	}
+	h := a.panelHeight()
+	a.pauseFor(time.Hour)
+	tt.Frame()
+	if !hasTextContaining(tt, "已暂停") || a.panelHeight() != h+pauseBarHeight {
+		t.Fatalf("the panel in a pause says %q", tt.Texts())
+	}
+	if err := tt.Click("恢复记录"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if a.paused() {
+		t.Fatal("the panel's button did not resume")
 	}
 }

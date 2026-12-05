@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
 
 	"github.com/szluyu99/clipdeck/locales"
 )
@@ -39,13 +40,20 @@ func (a *app) pauseFor(d time.Duration) {
 			}
 		})
 	}
-	a.syncMenuBar()
+	a.pauseChanged()
 }
 
 // resume records again.
 func (a *app) resume() {
 	a.pausedUntil = time.Time{}
+	a.pauseChanged()
+}
+
+// pauseChanged shows the pause, or its end, in the menu bar and the panel.
+func (a *app) pauseChanged() {
 	a.syncMenuBar()
+	a.resizePanel()
+	a.invalidate()
 }
 
 // skipCopy reports whether a copy made elsewhere is not to be recorded: one
@@ -62,6 +70,33 @@ func (a *app) skipCopy() bool {
 	}
 	return false
 }
+
+// pauseBarHeight is what the line saying recording is paused adds to the
+// panel.
+const pauseBarHeight = 36
+
+// pauseBar says, over the rows, that recording is paused, with the way to
+// resume: a copy just made that is not in the list is otherwise a puzzle,
+// the menu bar's icon being out of the way of the eye.
+func (a *app) pauseBar(c *ui.Context, t *ui.Theme) {
+	if !a.paused() {
+		return
+	}
+	said := locales.PausedIndefinitely()
+	if !a.pausedUntil.Equal(forever) {
+		said = locales.PausedUntil(a.pausedUntil.Local().Format("15:04"))
+	}
+	ui.Row(c).Height(pauseBarHeight-6).Padding(0, 10).Gap(8).AlignItems(ui.Center).Radius(8).
+		Background(t.Warning.Alpha(.12)).Shrink(0).Children(func() {
+		ui.Icon(c, pauseIcon).Size(14, 14).TextColor(t.Warning).Shrink(0)
+		ui.Text(c, said).FontSize(12).TextColor(t.Text).MaxLines(1).Grow(1).Shrink(1).MinWidth(0)
+		if ui.Button(c, locales.ResumeRecording()).KeepFocus().Shrink(0).Clicked() {
+			a.later(a.resume)
+		}
+	})
+}
+
+var pauseIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 9v6"/><path d="M14 9v6"/></svg>`))
 
 // after runs fn on the main thread once d has passed.
 func (a *app) after(d time.Duration, fn func()) {

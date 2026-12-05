@@ -9,7 +9,7 @@ when it comes up in an update prompt.
 - **Recording pauses from the menu bar**, for 15 minutes, an hour or until resumed — while a
   password is typed or a screen is shared — and the menu says when it resumes. "Ignore the Next
   Copy" leaves one copy out. A pause ends when the app is started again, so a forgotten one does
-  not lose a day's copies.
+  not lose a day's copies. The panel says so too, over the rows, with a button that resumes.
 - **The menu bar icon says what the app is doing**: a tick for a moment when a copy is recorded,
   and a pause in the clipboard, fainter, while recording is paused.
 - **Clear what was just copied**, from the menu bar: the last 15 minutes, the last hour, or today,
