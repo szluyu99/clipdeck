@@ -1,6 +1,6 @@
 cask "clipdeck" do
-  version "0.10.0"
-  sha256 "0df7bc599f10fcdb31eebfc157a3d23a786e8571e89e00cf17e7bbc0bd495dbd"
+  version "0.10.1"
+  sha256 "f0164907f144edc2c4f2b30c0cc5f1e9830365860be36cfa57bdd044afb4c67c"
 
   url "https://github.com/szluyu99/clipdeck/releases/download/v#{version}/clipdeck-#{version}.dmg"
   name "ClipDeck"
