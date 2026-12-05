@@ -4,7 +4,7 @@ Every release is a tag; the packages are on the
 [releases page](https://github.com/szluyu99/clipdeck/releases). This file says what a version means
 when it comes up in an update prompt.
 
-## Unreleased
+## 0.10.0
 
 - **Recording pauses from the menu bar**, for 15 minutes, an hour or until resumed — while a
   password is typed or a screen is shared — and the menu says when it resumes. "Ignore the Next
