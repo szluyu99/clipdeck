@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -50,6 +51,7 @@ type settings struct {
 	CopySound      bool                `json:"copy_sound,omitempty"`
 	PasteAfterCopy bool                `json:"paste_after_copy,omitempty"`
 	AutoSpace      bool                `json:"auto_space,omitempty"`
+	IgnoredApps    []Source            `json:"ignored_apps,omitempty"`
 	PanelW         int                 `json:"panel_width,omitempty"`
 	PanelH         int                 `json:"panel_height,omitempty"`
 	KeepDays       int                 `json:"keep_days,omitempty"`
@@ -86,6 +88,7 @@ func (s Store) settings() settings {
 		CopySound:      s.CopySound,
 		PasteAfterCopy: s.PasteAfterCopy,
 		AutoSpace:      s.AutoSpace,
+		IgnoredApps:    slices.Clone(s.IgnoredApps),
 		PanelW:         s.PanelW,
 		PanelH:         s.PanelH,
 		KeepDays:       s.KeepDays,
@@ -117,6 +120,7 @@ func (s Store) withSettings(c settings) Store {
 	s.CopySound = c.CopySound
 	s.PasteAfterCopy = c.PasteAfterCopy
 	s.AutoSpace = c.AutoSpace
+	s.IgnoredApps = slices.Clone(c.IgnoredApps)
 	s.PanelW = c.PanelW
 	s.PanelH = c.PanelH
 	s.KeepDays = c.KeepDays

@@ -18,7 +18,8 @@ native UI. One Go binary, no cgo, no Electron.
 - Recognises colours, links, JSON and file paths: a colour shows a swatch and copies as HEX, RGB
   or HSL; a link shows its page title; JSON copies formatted or compact; a path opens in the Finder.
 - Shows the app each copy came from; the filter bar narrows the list by kind or by app.
-- Skips copies that password managers mark as concealed.
+- Skips copies that password managers mark as concealed, and copies made in apps listed in the
+  settings or left out from the filter bar.
 
 **Using a copy**
 
@@ -151,6 +152,7 @@ Interface text lives in [locales/](locales/): [zh-Hans.json](locales/zh-Hans.jso
 | [merge.go](merge.go), [queue.go](queue.go) | copying several rows as one; pasting them one by one |
 | [spacing.go](spacing.go) | spacing between Chinese and English |
 | [pause.go](pause.go) | pausing, ignoring a copy, clearing recent copies |
+| [ignore.go](ignore.go) | apps whose copies are not recorded |
 | [menubar.go](menubar.go) | menu bar icon and menu |
 | [source.go](source.go), [conceal.go](conceal.go), [access.go](access.go) | source app of a copy; concealed copies; Accessibility permission |
 | [toast.go](toast.go), [copyflash.go](copyflash.go), [theme.go](theme.go), [numbers.go](numbers.go) | toasts, copied mark, appearance, row numbers |

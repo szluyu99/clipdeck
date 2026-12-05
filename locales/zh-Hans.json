@@ -1418,5 +1418,67 @@
   "queueStop": "停止依次粘贴",
   "@queueStop": {
     "description": "Stop the paste queue."
+  },
+  "rowIgnoredApps": "不记录的应用",
+  "@rowIgnoredApps": {
+    "description": "Settings, history page: the apps whose copies are left out of the history."
+  },
+  "detailIgnoredApps": "在这些应用中复制的内容不会记入历史",
+  "@detailIgnoredApps": {
+    "description": "Settings: what the apps not recorded are."
+  },
+  "ignoreAppAdd": "添加…",
+  "@ignoreAppAdd": {
+    "description": "Settings: the menu that adds an app not to record."
+  },
+  "ignoreAppOther": "其他应用…",
+  "@ignoreAppOther": {
+    "description": "Settings: the item of that menu that chooses an app in a file dialog."
+  },
+  "ignoreAppChoose": "选择不记录的应用",
+  "@ignoreAppChoose": {
+    "description": "The title of the file dialog that chooses an app not to record."
+  },
+  "ignoreAppRemove": "移除",
+  "@ignoreAppRemove": {
+    "description": "Settings: the button that records an app's copies again."
+  },
+  "ignoreAppFailed": "无法读取这个应用：{err}",
+  "@ignoreAppFailed": {
+    "description": "Settings: an app chosen in the dialog whose bundle could not be read.",
+    "placeholders": {
+      "err": {
+        "type": "String",
+        "example": "no bundle identifier"
+      }
+    }
+  },
+  "ignoreThisApp": "不记录此应用",
+  "@ignoreThisApp": {
+    "description": "The filter bar, narrowed to one app: stop recording that app's copies."
+  },
+  "recordThisApp": "恢复记录此应用",
+  "@recordThisApp": {
+    "description": "The filter bar, narrowed to an app not recorded: record its copies again."
+  },
+  "appIgnored": "不再记录 {app} 中的复制",
+  "@appIgnored": {
+    "description": "Toast: an app was added to the apps not recorded.",
+    "placeholders": {
+      "app": {
+        "type": "String",
+        "example": "Terminal"
+      }
+    }
+  },
+  "appRecorded": "恢复记录 {app} 中的复制",
+  "@appRecorded": {
+    "description": "Toast: an app was taken off the apps not recorded.",
+    "placeholders": {
+      "app": {
+        "type": "String",
+        "example": "Terminal"
+      }
+    }
   }
 }

@@ -196,6 +196,10 @@ func (a *app) show() {
 	w, h := a.panelSize()
 	a.setPanelSize(w, h)
 	p := mygo.Screen.CursorScreenPoint()
+	// The window's first frames still have the pointer where it was in the
+	// panel the last time it was up, and then where it is: only the screen
+	// says the pointer did not move. See the rows in view.go.
+	a.openedPointer, a.stillOpened = p, true
 	o := panelPlace(a.store, p, w, h, func(p mygo.Point) mygo.Rectangle {
 		return mygo.Screen.DisplayNearestPoint(p).WorkArea
 	})
@@ -369,6 +373,21 @@ func (a *app) opening() {
 		a.resetSearch()
 	}
 	a.refresh()
+	// It opens on the newest copy, the one most likely wanted: the choice
+	// left from the last time followed its row down as copies came in while
+	// the panel was away, and ⏎ would copy that old one.
+	if !a.store.KeepSearch && len(a.rows) > 0 {
+		a.selected = 0
+		a.ensureVisible = true
+	}
+	// The panel comes up under a pointer resting wherever it was: the row
+	// that lands under it was not pointed at, and choosing it would have ⏎
+	// copy something other than the newest copy. The pointer chooses again
+	// once it moves, as after the keys moved the choice.
+	a.frozen = true
+	a.kbdMoved = true
+	a.hoverStale = true
+	a.hideCard()
 }
 
 // resetSearch lets go of what narrowed the list, as the panel opens: the query,

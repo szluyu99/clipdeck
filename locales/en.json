@@ -279,5 +279,16 @@
   "queueNoKey": "Could not take ⌘V: {error}",
   "queueProgress": "{done}/{total}",
   "queueStatus": "Pasting one by one: {done} of {total} pasted, ⌘V pastes the next",
-  "queueStop": "Stop Pasting One by One"
+  "queueStop": "Stop Pasting One by One",
+  "rowIgnoredApps": "Apps Not Recorded",
+  "detailIgnoredApps": "Copies made in these apps stay out of the history",
+  "ignoreAppAdd": "Add…",
+  "ignoreAppOther": "Other App…",
+  "ignoreAppChoose": "Choose an App Not to Record",
+  "ignoreAppRemove": "Remove",
+  "ignoreAppFailed": "Couldn't read this app: {err}",
+  "ignoreThisApp": "Don't Record This App",
+  "recordThisApp": "Record This App",
+  "appIgnored": "Copies in {app} are no longer recorded",
+  "appRecorded": "Copies in {app} are recorded again"
 }

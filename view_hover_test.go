@@ -470,3 +470,64 @@ func TestAShortCopyShowsWholeWithNoCard(t *testing.T) {
 		t.Errorf("five lines a row: the panel is %d, two lines %d", got, before)
 	}
 }
+
+// TestThePanelOpensOnTheNewestUnderAStillPointer covers a panel that comes up
+// under a pointer resting where its rows land: the row under it was not
+// pointed at, and ⏎ copies the newest copy, not that one. Moving onto another
+// row chooses it, as ever.
+func TestThePanelOpensOnTheNewestUnderAStillPointer(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	second, ok := tt.Find(a.rows[1].Body)
+	if !ok {
+		t.Fatalf("second row missing: %q", tt.Texts())
+	}
+	third, ok := tt.Find(a.rows[2].Body)
+	if !ok {
+		t.Fatalf("third row missing: %q", tt.Texts())
+	}
+	// The panel was up before with the pointer elsewhere; it opens again
+	// with the pointer already resting on the second row.
+	tt.Move(5, 5)
+	tt.Frame()
+	a.opening()
+	tt.Move(second.X+second.W/2, second.Y+second.H/2)
+	tt.Frame()
+	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
+	tt.Advance(300 * time.Millisecond)
+	if a.selected != 0 {
+		t.Fatalf("the panel opened on row %d under a still pointer, want 0", a.selected)
+	}
+	if cardShown(a) {
+		t.Errorf("a card shows for a row the pointer did not move to")
+	}
+	tt.Move(third.X+third.W/2, third.Y+third.H/2)
+	tt.Frame()
+	if a.selected != 2 {
+		t.Errorf("moving onto the third row chose %d, want 2", a.selected)
+	}
+}
+
+// TestThePanelOpensOnTheNewestCopy covers copies made while the panel is
+// away: the choice left on a row follows it down as they come in, and the
+// panel opening again is on the newest, which ⏎ copies.
+func TestThePanelOpensOnTheNewestCopy(t *testing.T) {
+	a := testApp(t)
+	a.selected = 1
+	a.takeCopy("新复制的一条", nil)
+	if a.rows[a.selected].Body != "第二条" {
+		t.Fatalf("while the panel was away the choice moved to %q", a.rows[a.selected].Body)
+	}
+	a.opening()
+	if a.selected != 0 || a.rows[0].Body != "新复制的一条" {
+		t.Errorf("the panel opened on %q, want the newest copy", a.rows[a.selected].Body)
+	}
+	// Kept as it was left, when the settings say so.
+	a.store.KeepSearch = true
+	a.selected = 2
+	a.opening()
+	if a.selected != 2 {
+		t.Errorf("with the search kept the panel opened on row %d, want 2", a.selected)
+	}
+}

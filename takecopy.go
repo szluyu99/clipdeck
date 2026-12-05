@@ -35,6 +35,48 @@ func (a *app) take(text string, image []byte, files []string) {
 	if text != "" && a.store.tooLong(text) {
 		return
 	}
+	// With apps not to record, the app in front is the question that decides
+	// whether there is a copy at all, and the copy waits for its answer.
+	if len(a.store.IgnoredApps) > 0 {
+		a.takeOnceKnown(text, image, files)
+		return
+	}
+	a.record(text, image, files, nil)
+}
+
+// takeOnceKnown records a copy once the app it was made in is known, unless
+// it is an app not to record. The answer is waited for off the main thread,
+// and the copy, read already, is recorded on it.
+func (a *app) takeOnceKnown(text string, image []byte, files []string) {
+	decide := func(from Source) {
+		if a.store.ignores(from) {
+			return
+		}
+		a.record(text, image, files, &from)
+	}
+	if a.source != nil {
+		// The tests' answer is at hand, and their copies are recorded as
+		// they are made.
+		decide(a.source())
+		return
+	}
+	go func() {
+		asked := make(chan Source, 1)
+		go func() { asked <- a.frontApp() }()
+		var from Source
+		select {
+		case from = <-asked:
+		case <-time.After(copySourceWait):
+			// No answer: the copy is recorded, as one from an app unknown.
+		}
+		a.main(func() { decide(from) })
+	}()
+}
+
+// record records a copy that has passed the checks made before anything is
+// asked: from is the app it was made in when that is known already, nil when
+// it is still to be asked.
+func (a *app) record(text string, image []byte, files []string, from *Source) {
 	// Recording paused, or this copy left out, from the menu bar: after the
 	// copies that are turned away anyway, which do not use up the one left
 	// out.
@@ -51,7 +93,9 @@ func (a *app) take(text string, image []byte, files []string) {
 	// one, and the icon would be the wrong one. The asking is what is put off,
 	// not the copy.
 	asked := make(chan Source, 1)
-	go func() { asked <- a.frontApp() }()
+	if from == nil {
+		go func() { asked <- a.frontApp() }()
+	}
 
 	name, w, h := "", 0, 0
 	if text == "" && len(files) == 0 {
@@ -60,14 +104,19 @@ func (a *app) take(text string, image []byte, files []string) {
 			return
 		}
 	}
+	// An app known already is the row's from the start.
+	var src Source
+	if from != nil {
+		src = *from
+	}
 	changed := false
 	switch {
 	case len(files) > 0:
-		changed = addFilesHistoryFrom(&a.store, files, Source{}, a.store.maxHistory())
+		changed = addFilesHistoryFrom(&a.store, files, src, a.store.maxHistory())
 	case text != "":
-		changed = addHistoryFrom(&a.store, text, Source{}, a.store.maxHistory())
+		changed = addHistoryFrom(&a.store, text, src, a.store.maxHistory())
 	default:
-		changed = addImageHistoryFrom(&a.store, name, w, h, Source{}, a.store.maxHistory())
+		changed = addImageHistoryFrom(&a.store, name, w, h, src, a.store.maxHistory())
 	}
 	if !changed {
 		return
@@ -102,7 +151,11 @@ func (a *app) take(text string, image []byte, files []string) {
 		a.flashRecorded()
 	}
 	a.invalidate()
-	if id != "" {
+	if id != "" && from != nil {
+		if from.known() && time.Since(a.copiedAt) >= copyEcho {
+			a.store.countApp(*from)
+		}
+	} else if id != "" {
 		a.waitSource(id, asked)
 	}
 }

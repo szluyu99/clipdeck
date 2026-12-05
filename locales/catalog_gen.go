@@ -3979,3 +3979,159 @@ func QueueStop() string { return In(i18n.Locale()).QueueStop() }
 func (msgs Messages) QueueStop() string {
 	return Catalog.Format(msgs.locale, "queueStop", nil)
 }
+
+// RowIgnoredApps says "不记录的应用"
+// in the language the app shows.
+//
+// Settings, history page: the apps whose copies are left out of the
+// history.
+func RowIgnoredApps() string { return In(i18n.Locale()).RowIgnoredApps() }
+
+// RowIgnoredApps says "不记录的应用"
+// in the language of msgs.
+//
+// Settings, history page: the apps whose copies are left out of the
+// history.
+func (msgs Messages) RowIgnoredApps() string {
+	return Catalog.Format(msgs.locale, "rowIgnoredApps", nil)
+}
+
+// DetailIgnoredApps says "在这些应用中复制的内容不会记入历史"
+// in the language the app shows.
+//
+// Settings: what the apps not recorded are.
+func DetailIgnoredApps() string { return In(i18n.Locale()).DetailIgnoredApps() }
+
+// DetailIgnoredApps says "在这些应用中复制的内容不会记入历史"
+// in the language of msgs.
+//
+// Settings: what the apps not recorded are.
+func (msgs Messages) DetailIgnoredApps() string {
+	return Catalog.Format(msgs.locale, "detailIgnoredApps", nil)
+}
+
+// IgnoreAppAdd says "添加…"
+// in the language the app shows.
+//
+// Settings: the menu that adds an app not to record.
+func IgnoreAppAdd() string { return In(i18n.Locale()).IgnoreAppAdd() }
+
+// IgnoreAppAdd says "添加…"
+// in the language of msgs.
+//
+// Settings: the menu that adds an app not to record.
+func (msgs Messages) IgnoreAppAdd() string {
+	return Catalog.Format(msgs.locale, "ignoreAppAdd", nil)
+}
+
+// IgnoreAppOther says "其他应用…"
+// in the language the app shows.
+//
+// Settings: the item of that menu that chooses an app in a file dialog.
+func IgnoreAppOther() string { return In(i18n.Locale()).IgnoreAppOther() }
+
+// IgnoreAppOther says "其他应用…"
+// in the language of msgs.
+//
+// Settings: the item of that menu that chooses an app in a file dialog.
+func (msgs Messages) IgnoreAppOther() string {
+	return Catalog.Format(msgs.locale, "ignoreAppOther", nil)
+}
+
+// IgnoreAppChoose says "选择不记录的应用"
+// in the language the app shows.
+//
+// The title of the file dialog that chooses an app not to record.
+func IgnoreAppChoose() string { return In(i18n.Locale()).IgnoreAppChoose() }
+
+// IgnoreAppChoose says "选择不记录的应用"
+// in the language of msgs.
+//
+// The title of the file dialog that chooses an app not to record.
+func (msgs Messages) IgnoreAppChoose() string {
+	return Catalog.Format(msgs.locale, "ignoreAppChoose", nil)
+}
+
+// IgnoreAppRemove says "移除"
+// in the language the app shows.
+//
+// Settings: the button that records an app's copies again.
+func IgnoreAppRemove() string { return In(i18n.Locale()).IgnoreAppRemove() }
+
+// IgnoreAppRemove says "移除"
+// in the language of msgs.
+//
+// Settings: the button that records an app's copies again.
+func (msgs Messages) IgnoreAppRemove() string {
+	return Catalog.Format(msgs.locale, "ignoreAppRemove", nil)
+}
+
+// IgnoreAppFailed says "无法读取这个应用：{err}"
+// in the language the app shows.
+//
+// Settings: an app chosen in the dialog whose bundle could not be read.
+func IgnoreAppFailed(err string) string { return In(i18n.Locale()).IgnoreAppFailed(err) }
+
+// IgnoreAppFailed says "无法读取这个应用：{err}"
+// in the language of msgs.
+//
+// Settings: an app chosen in the dialog whose bundle could not be read.
+func (msgs Messages) IgnoreAppFailed(err string) string {
+	return Catalog.Format(msgs.locale, "ignoreAppFailed", map[string]any{"err": err})
+}
+
+// IgnoreThisApp says "不记录此应用"
+// in the language the app shows.
+//
+// The filter bar, narrowed to one app: stop recording that app's copies.
+func IgnoreThisApp() string { return In(i18n.Locale()).IgnoreThisApp() }
+
+// IgnoreThisApp says "不记录此应用"
+// in the language of msgs.
+//
+// The filter bar, narrowed to one app: stop recording that app's copies.
+func (msgs Messages) IgnoreThisApp() string {
+	return Catalog.Format(msgs.locale, "ignoreThisApp", nil)
+}
+
+// RecordThisApp says "恢复记录此应用"
+// in the language the app shows.
+//
+// The filter bar, narrowed to an app not recorded: record its copies again.
+func RecordThisApp() string { return In(i18n.Locale()).RecordThisApp() }
+
+// RecordThisApp says "恢复记录此应用"
+// in the language of msgs.
+//
+// The filter bar, narrowed to an app not recorded: record its copies again.
+func (msgs Messages) RecordThisApp() string {
+	return Catalog.Format(msgs.locale, "recordThisApp", nil)
+}
+
+// AppIgnored says "不再记录 {app} 中的复制"
+// in the language the app shows.
+//
+// Toast: an app was added to the apps not recorded.
+func AppIgnored(app string) string { return In(i18n.Locale()).AppIgnored(app) }
+
+// AppIgnored says "不再记录 {app} 中的复制"
+// in the language of msgs.
+//
+// Toast: an app was added to the apps not recorded.
+func (msgs Messages) AppIgnored(app string) string {
+	return Catalog.Format(msgs.locale, "appIgnored", map[string]any{"app": app})
+}
+
+// AppRecorded says "恢复记录 {app} 中的复制"
+// in the language the app shows.
+//
+// Toast: an app was taken off the apps not recorded.
+func AppRecorded(app string) string { return In(i18n.Locale()).AppRecorded(app) }
+
+// AppRecorded says "恢复记录 {app} 中的复制"
+// in the language of msgs.
+//
+// Toast: an app was taken off the apps not recorded.
+func (msgs Messages) AppRecorded(app string) string {
+	return Catalog.Format(msgs.locale, "appRecorded", map[string]any{"app": app})
+}

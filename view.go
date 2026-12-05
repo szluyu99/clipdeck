@@ -5,6 +5,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 
@@ -465,6 +466,20 @@ func (a *app) view(c *ui.Context) {
 			if row.Hovered() && !a.onCard() {
 				px, py, _ := row.PointerPosition()
 				wx, wy := row.LocalToWindow(px, py)
+				if a.stillOpened && a.win != nil {
+					if mygo.Screen.CursorScreenPoint() != a.openedPointer {
+						a.stillOpened = false
+					} else {
+						// Still where it was on the screen, whatever the
+						// window says of it in its first frames.
+						a.hoverX, a.hoverY, a.hoverStale = wx, wy, false
+					}
+				}
+				if a.hoverStale {
+					// Where the pointer was in the panel last time it was up
+					// says nothing of whether it has moved since this one.
+					a.hoverX, a.hoverY, a.hoverStale = wx, wy, false
+				}
 				if a.frozen && (wx != a.hoverX || wy != a.hoverY) {
 					a.frozen = false
 				}

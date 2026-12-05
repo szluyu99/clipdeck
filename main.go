@@ -82,21 +82,24 @@ type app struct {
 	hoverSince    time.Time             // when it came to rest there
 	hoverX        float32               // where the pointer is, in window DIPs, on that row
 	hoverY        float32
-	pendingRect   ui.Rect  // the row the pointer came to rest on
-	cardAnchor    ui.Rect  // the row the card shows, which places it
-	cardHovered   bool     // the pointer is on the card: it stays
-	cardRect      ui.Rect  // where the card is, in window DIPs
-	cardItem      Snippet  // what the card shows
-	rowRect       ui.Rect  // the row the pointer is on, in window DIPs
-	lastHoverID   string   // the row the pointer was last seen on
-	kbdMoved      bool     // the keys moved the choice since the pointer did
-	frozen        bool     // the rows moved under a still pointer: it chooses nothing until it moves
-	pending       []func() // row actions, run once the list is built
-	opened        bool     // the panel has taken its first frame
-	opens         int      // how many times the panel was called up, keying the frame that comes in
-	wantFocus     bool     // ⌘F asked for the search field
-	confirmClear  bool     // the clear button asks once before it clears
-	editing       Snippet  // the snippet the panel is editing
+	pendingRect   ui.Rect    // the row the pointer came to rest on
+	cardAnchor    ui.Rect    // the row the card shows, which places it
+	cardHovered   bool       // the pointer is on the card: it stays
+	cardRect      ui.Rect    // where the card is, in window DIPs
+	cardItem      Snippet    // what the card shows
+	rowRect       ui.Rect    // the row the pointer is on, in window DIPs
+	lastHoverID   string     // the row the pointer was last seen on
+	kbdMoved      bool       // the keys moved the choice since the pointer did
+	frozen        bool       // the rows moved under a still pointer: it chooses nothing until it moves
+	hoverStale    bool       // hoverX and hoverY are from before the panel last opened
+	openedPointer mygo.Point // where the pointer was on the screen as the panel opened
+	stillOpened   bool       // it has not moved on the screen since
+	pending       []func()   // row actions, run once the list is built
+	opened        bool       // the panel has taken its first frame
+	opens         int        // how many times the panel was called up, keying the frame that comes in
+	wantFocus     bool       // ⌘F asked for the search field
+	confirmClear  bool       // the clear button asks once before it clears
+	editing       Snippet    // the snippet the panel is editing
 	editTitle     string
 	editBody      string
 	editFocus     bool // the editor's body takes the keys as it opens
@@ -150,6 +153,7 @@ type app struct {
 	settingsHide   func()               // hides the settings window
 	saveAs         func(title, name string) (string, error)
 	openAs         func(title string) (string, error)
+	chooseApp      func() (string, error)   // the tests' app chosen in the dialog
 	iconOf         func(path string) []byte // an application's icon; nil is the system's
 	source         func() Source            // the app in front; nil asks macOS
 	onMain         func(func())             // runs on the main thread; nil sends it there

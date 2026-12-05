@@ -62,7 +62,9 @@ store="$home/Library/Application Support/ClipDeck Dev/snippets.json"
 mkdir -p "$(dirname "$store")" "$work/feed"
 # A store that is read, not made: no welcome, no example snippets, and the
 # panel at the top where the screenshots of a failure are easy to read.
-printf '{"snippets":[],"history":[],"position_mode":"top"}' >"$store"
+# TextEdit, where the queue pastes, is an app not to record: what is copied in
+# it stays out of the history.
+printf '{"snippets":[],"history":[],"position_mode":"top","ignored_apps":[{"source":"com.apple.TextEdit","source_name":"TextEdit"}]}' >"$store"
 
 app_pid=""
 orig_input=""
@@ -85,20 +87,20 @@ cleanup() {
 	fi
 	# The scratch TextEdit document, closed without being saved; a document
 	# the user had open is left alone.
+	if [ "$te_doc_opened" = 1 ]; then
+		osascript -e 'tell application "TextEdit" to activate' >/dev/null 2>&1
+		sleep 0.5
+	fi
 	if [ "$te_doc_opened" = 1 ] && frontmost_is com.apple.TextEdit; then
 		local name
 		name=$(osascript -e 'tell application "System Events" to tell process "TextEdit" to get name of window 1' 2>/dev/null)
 		case "$name" in
 		未命名* | Untitled*)
+			# ⌘W asks whether to keep the new document; ⌘⌫ is its Delete.
 			key 13 "command down"
-			sleep 0.5
-			osascript -e 'tell application "System Events" to tell process "TextEdit"
-				set es to buttons of sheet 1 of window 1
-				repeat with b in es
-					set n to name of b as text
-					if n starts with "不保存" or n starts with "Don'"'"'t Save" then click b
-				end repeat
-			end tell' >/dev/null 2>&1
+			sleep 0.6
+			key 51 "command down"
+			sleep 0.4
 			;;
 		esac
 	fi
@@ -366,6 +368,14 @@ if ! kill -0 "$app_pid" 2>/dev/null; then
 	exit 1
 fi
 
+# The copies the tests make are heard as made in the app in front: the Finder,
+# not TextEdit, which is an app not to record.
+front_finder() {
+	osascript -e 'tell application "Finder" to activate' >/dev/null 2>&1
+	wait_until 5 frontmost_is com.apple.finder
+}
+front_finder
+
 # ---- 1. a copy is recorded --------------------------------------------
 
 # The app watches the clipboard once it is up: a copy made in the moment it
@@ -421,6 +431,45 @@ else
 	bad "the panel did not open"
 fi
 
+# ---- 2b. the panel opens on the newest copy under a still pointer ------
+
+# Where the panel's second row will be, from where the panel is: the pointer
+# rests there before the panel opens, and ⏎ still copies the first row.
+panel_box() {
+	osascript -e 'tell application "System Events" to tell process "ClipDeck Dev"
+		set {x, y} to position of window 1
+		set {w, h} to size of window 1
+		return (x as text) & " " & (y as text) & " " & (w as text) & " " & (h as text)
+	end tell' 2>/dev/null
+}
+if [ -x "$work/ui" ] && open_panel; then
+	read -r px py pw _ <<<"$(panel_box)"
+	key 13 "command down"
+	sleep 0.4
+	front_finder
+	copy "较早的一条-$RANDOM"
+	sleep 0.6
+	newest="最新的一条-$RANDOM"
+	copy "$newest"
+	wait_until 5 q has "$newest"
+	"$work/ui" pointer $((px + pw / 2)) $((py + 114)) >/dev/null
+	sleep 0.3
+	if open_panel; then
+		sleep 0.6 # past the hover delay
+		key 36
+		sleep 0.6
+		got=$(pbpaste)
+		if [ "$got" = "$newest" ]; then
+			ok "the panel opens on the newest copy under a still pointer"
+		else
+			bad "under a still pointer ⏎ copied [$got], wanted [$newest]"
+		fi
+	else
+		bad "the panel did not open for the pointer check"
+	fi
+	"$work/ui" pointer 10 10 >/dev/null
+fi
+
 # ---- 3. ⇧↓ and ⌥⏎ paste two rows one by one ---------------------------
 
 # Put the panel away while the rows it will paste are copied.
@@ -430,6 +479,7 @@ if panel_up; then
 	sleep 0.4
 fi
 # A new row is the first, and ⇧↓ takes the one under it: 之二, then 之一.
+front_finder
 copy 队列一
 wait_until 5 q has 队列一
 sleep 0.3
@@ -473,11 +523,20 @@ if wait_until 5 frontmost_is com.apple.TextEdit; then
 	else
 		bad "the queue pasted [$got], wanted [队列二队列一] — does ClipDeck Dev have the Accessibility permission?"
 	fi
+	# The ⌘C just typed was made in TextEdit, an app not recorded.
+	sleep 1.5
+	if q has "队列二队列一"; then
+		bad "a copy made in an app not to record was recorded"
+	else
+		ok "a copy made in an app not to record is left out"
+	fi
 else
 	bad "TextEdit did not come to the front; the queue was not tried"
 fi
 
 # ---- 4. pausing from the menu bar stops recording ---------------------
+
+front_finder
 
 if ensure_status_item; then
 	out=$(menu_now pause15)

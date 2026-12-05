@@ -259,6 +259,7 @@ func (a *app) settingsView(c *ui.Context) {
 					a.settingsChanged()
 				}
 			})
+			a.ignoredAppsControls(c, item)
 			item(locales.RowKeepDays(), locales.DetailKeepDays(), func() {
 				choice := a.keepDaysChoice()
 				if ui.Segmented(c, &choice, keepDaysLabels()...).Label(locales.RowKeepDays()).Changed() {

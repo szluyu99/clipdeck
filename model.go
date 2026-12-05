@@ -110,6 +110,9 @@ type Store struct {
 	// AutoSpace copies a text with a space between Chinese and the Latin
 	// words and numbers in it, as it is set to be read.
 	AutoSpace bool `json:"auto_space,omitempty"`
+	// IgnoredApps are the apps whose copies the history leaves out: a bank's,
+	// a terminal's full of tokens. See ignore.go.
+	IgnoredApps []Source `json:"ignored_apps,omitempty"`
 	// PanelW and PanelH are the size the user gave the panel; zero, the panel
 	// takes the width it is made with and the height its rows need.
 	PanelW int `json:"panel_width,omitempty"`

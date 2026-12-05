@@ -135,6 +135,7 @@ func (a *app) filterBar(c *ui.Context, said *labels) {
 			}
 		}
 		a.fromChip(c, said, t)
+		a.ignoreFromButton(c)
 		ui.Spacer(c).Grow(1)
 		// The end of the bar says what a search found, rather than a line of
 		// its own, so typing a query does not push the rows down.
