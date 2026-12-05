@@ -34,7 +34,16 @@ macOS 上的剪贴板历史和片段工具，用 [MyGo](https://github.com/egois
 
 ## 安装
 
-从 [Releases](https://github.com/szluyu99/clipdeck/releases) 下载：
+macOS 上可以用 [Homebrew](https://brew.sh)：
+
+```bash
+brew tap szluyu99/clipdeck https://github.com/szluyu99/clipdeck
+brew install --cask clipdeck
+```
+
+这样装的第一次打开不会被系统拦，之后和下载版一样自己更新。
+
+也可以从 [Releases](https://github.com/szluyu99/clipdeck/releases) 下载：
 
 | 平台 | 文件 |
 |---|---|
@@ -42,7 +51,7 @@ macOS 上的剪贴板历史和片段工具，用 [MyGo](https://github.com/egois
 | Windows | `clipdeck-setup-<版本>-<架构>.exe` 安装版，或 `ClipDeck-portable-<架构>.exe` 免安装版 |
 | Linux | `.deb`、`.rpm`、`.tar.gz` |
 
-应用没有签名。macOS 第一次打开要右键点「打开」，或者执行
+应用用的是自己的签名证书，不是苹果开发者 ID。macOS 第一次打开要右键点「打开」，或者执行
 `xattr -cr /Applications/ClipDeck.app`。Windows 会弹 SmartScreen，点「更多信息」→「仍要运行」。
 **Windows 和 Linux 版只是交叉编译出来的，没在真机上跑过**；macOS 才是这个项目真正对着写的平台。
 

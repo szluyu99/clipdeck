@@ -41,7 +41,16 @@ Press a shortcut, search what you copied, press Enter. One Go binary, no cgo, no
 
 ## Install
 
-Download from [Releases](https://github.com/szluyu99/clipdeck/releases):
+On macOS, with [Homebrew](https://brew.sh):
+
+```bash
+brew tap szluyu99/clipdeck https://github.com/szluyu99/clipdeck
+brew install --cask clipdeck
+```
+
+It opens without the first-launch prompt below, and updates itself as a downloaded one does.
+
+Or download from [Releases](https://github.com/szluyu99/clipdeck/releases):
 
 | Platform | File |
 |---|---|
@@ -49,7 +58,7 @@ Download from [Releases](https://github.com/szluyu99/clipdeck/releases):
 | Windows | `clipdeck-setup-<version>-<arch>.exe`, or `ClipDeck-portable-<arch>.exe` |
 | Linux | `.deb`, `.rpm`, `.tar.gz` |
 
-The app is not signed. On first open macOS asks you to right-click → Open, or run
+The app is signed with a certificate of its own, not an Apple Developer ID. On first open macOS asks you to right-click → Open, or run
 `xattr -cr /Applications/ClipDeck.app`. Windows shows a SmartScreen prompt: "More info" → "Run
 anyway". **Windows and Linux builds are cross-compiled and have not been tried on real machines**;
 macOS is the platform this was written for.
@@ -151,6 +160,7 @@ does not change — grant it once.
 | [files.go](files.go) | copies of files: their rows, icons, and opening, showing and previewing them |
 | [picturefile.go](picturefile.go) | a picture copied as a PNG file |
 | [merge.go](merge.go) | copying several rows as one |
+| [Casks/clipdeck.rb](Casks/clipdeck.rb) | the Homebrew cask, moved on to each release by the release workflow |
 | [queue.go](queue.go) | pasting the rows chosen one by one, a ⌘V each |
 | [pause.go](pause.go) | the menu bar's pause of recording, the copy it leaves out, and clearing the latest copies |
 | [spacing.go](spacing.go) | a space between Chinese and the Latin words and numbers in a text copied |
