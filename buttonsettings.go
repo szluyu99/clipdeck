@@ -58,6 +58,8 @@ func actIcon(kind string) *ui.SVG {
 		return braceIcon
 	case actCompact:
 		return compactIcon
+	case actSpace:
+		return spaceIcon
 	}
 	return fileIcon
 }

@@ -83,7 +83,10 @@ func (a *app) extendMerge(d int) {
 	if to < 0 || to >= len(a.rows) {
 		return
 	}
-	if len(a.merge) == 0 {
+	// The row it leaves is taken too: the first ⇧↓ takes two, and one after
+	// a plain arrow moved away from the rows already chosen starts where the
+	// choice is, as a Finder list does.
+	if a.mergeAt(a.rows[from].ID) == 0 {
 		a.addToMerge(a.rows[from])
 	}
 	x := a.rows[to]
@@ -140,7 +143,11 @@ func (a *app) mergedText() string {
 	byID := a.mergeItems()
 	parts := make([]string, 0, len(a.merge))
 	for _, id := range a.merge {
-		if t, ok := mergeText(byID[id]); ok && t != "" {
+		x := byID[id]
+		if t, ok := mergeText(x); ok && t != "" {
+			if a.store.AutoSpace && a.spaceable(x) {
+				t = spaceCJK(t)
+			}
 			parts = append(parts, t)
 		}
 	}

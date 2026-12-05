@@ -4,6 +4,23 @@ Every release is a tag; the packages are on the
 [releases page](https://github.com/szluyu99/clipdeck/releases). This file says what a version means
 when it comes up in an update prompt.
 
+## Unreleased
+
+- **A text is copied with a space between Chinese and English.** "用Go写的3个工具" is copied as
+  "用 Go 写的 3 个工具": ⌥⏎ on a text, or its row's button, copies it spaced, and a setting spaces
+  every text copied, ⌥⏎ then copying it as written. Only a space is ever added, where Chinese
+  and a word or a number touch; punctuation, quotes and brackets are left alone, and JSON, links
+  and paths, which are data, are copied as they are. The spaced copy is the row copied again, not
+  a row of its own.
+- **The releases are signed with a certificate**, so the Accessibility permission granted holds
+  from one release to the next. This upgrade asks for it once more; the ones after it do not.
+- **Fixed: a link to a page written in GBK had a garbled title.** The page is read in the
+  encoding it names; a page in one that is not read has no title rather than a wrong one.
+- **Fixed: ⇧↓ after a plain arrow moved away from the rows chosen** took the row it came to and
+  not the one it left.
+- **Fixed: two pictures copied as files in one second** had one name, and the second was written
+  over the first. The second is numbered.
+
 ## 0.9.0
 
 - **Files copied in the Finder are in the history.** A copy of files put no text on the clipboard

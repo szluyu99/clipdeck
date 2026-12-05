@@ -125,6 +125,8 @@ type app struct {
 
 	// Said to the user.
 	copied     string // what the last copy wrote, for the tests
+	echo       echoOf // the last copy the panel changed from its row's text
+	spaced     spacedRow
 	copiedAt   time.Time
 	tabDir     int       // which way the list came in: -1 left, 1 right, 0 not at all
 	flashID    string    // the row that says it was copied, while the mark is due

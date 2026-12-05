@@ -3595,3 +3595,79 @@ func SettingsNoMatch(query string) string { return In(i18n.Locale()).SettingsNoM
 func (msgs Messages) SettingsNoMatch(query string) string {
 	return Catalog.Format(msgs.locale, "settingsNoMatch", map[string]any{"query": query})
 }
+
+// CopySpaced says "加空格后复制（⌥⏎）"
+// in the language the app shows.
+//
+// The button on a text's row that copies it with a space between Chinese
+// and Latin words and numbers.
+func CopySpaced() string { return In(i18n.Locale()).CopySpaced() }
+
+// CopySpaced says "加空格后复制（⌥⏎）"
+// in the language of msgs.
+//
+// The button on a text's row that copies it with a space between Chinese
+// and Latin words and numbers.
+func (msgs Messages) CopySpaced() string {
+	return Catalog.Format(msgs.locale, "copySpaced", nil)
+}
+
+// CopyUnspaced says "复制原文（⌥⏎）"
+// in the language the app shows.
+//
+// The same button when the copies are spaced already: it copies the text as
+// written.
+func CopyUnspaced() string { return In(i18n.Locale()).CopyUnspaced() }
+
+// CopyUnspaced says "复制原文（⌥⏎）"
+// in the language of msgs.
+//
+// The same button when the copies are spaced already: it copies the text as
+// written.
+func (msgs Messages) CopyUnspaced() string {
+	return Catalog.Format(msgs.locale, "copyUnspaced", nil)
+}
+
+// ActSpace says "中英文加空格"
+// in the language the app shows.
+//
+// A row button, as the settings list it: copy with a space between Chinese
+// and Latin.
+func ActSpace() string { return In(i18n.Locale()).ActSpace() }
+
+// ActSpace says "中英文加空格"
+// in the language of msgs.
+//
+// A row button, as the settings list it: copy with a space between Chinese
+// and Latin.
+func (msgs Messages) ActSpace() string {
+	return Catalog.Format(msgs.locale, "actSpace", nil)
+}
+
+// RowAutoSpace says "中英文自动加空格"
+// in the language the app shows.
+//
+// The row of the setting that spaces every text copied from the panel.
+func RowAutoSpace() string { return In(i18n.Locale()).RowAutoSpace() }
+
+// RowAutoSpace says "中英文自动加空格"
+// in the language of msgs.
+//
+// The row of the setting that spaces every text copied from the panel.
+func (msgs Messages) RowAutoSpace() string {
+	return Catalog.Format(msgs.locale, "rowAutoSpace", nil)
+}
+
+// DetailAutoSpace says "复制文字时在中文与英文、数字之间加空格，如“用 Go 写的 3 个工具”；⌥⏎ 复制原文"
+// in the language the app shows.
+//
+// The explanation of the setting that spaces the texts copied.
+func DetailAutoSpace() string { return In(i18n.Locale()).DetailAutoSpace() }
+
+// DetailAutoSpace says "复制文字时在中文与英文、数字之间加空格，如“用 Go 写的 3 个工具”；⌥⏎ 复制原文"
+// in the language of msgs.
+//
+// The explanation of the setting that spaces the texts copied.
+func (msgs Messages) DetailAutoSpace() string {
+	return Catalog.Format(msgs.locale, "detailAutoSpace", nil)
+}

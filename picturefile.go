@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -38,16 +39,28 @@ func (a *app) pictureFile(x Snippet) (string, error) {
 	if err := os.MkdirAll(exportDir(), 0700); err != nil {
 		return "", err
 	}
-	name := locales.PictureFileName(x.Updated.Local().Format("2006-01-02 150405")) + ".png"
-	p := filepath.Join(exportDir(), name)
-	// Copied again, the file is the one written before.
-	if have, err := os.ReadFile(p); err == nil && bytes.Equal(have, data) {
+	base := locales.PictureFileName(x.Updated.Local().Format("2006-01-02 150405"))
+	// Two pictures copied in one second have one name: the second is
+	// numbered, as the Finder numbers a copy, rather than written over the
+	// first, which may be pasted somewhere still. Copied again, a picture is
+	// the file written before.
+	for n := 1; ; n++ {
+		p := filepath.Join(exportDir(), base+".png")
+		if n > 1 {
+			p = filepath.Join(exportDir(), base+" "+strconv.Itoa(n)+".png")
+		}
+		have, err := os.ReadFile(p)
+		if err == nil && bytes.Equal(have, data) {
+			return p, nil
+		}
+		if err == nil {
+			continue
+		}
+		if err := os.WriteFile(p, data, 0600); err != nil {
+			return "", err
+		}
 		return p, nil
 	}
-	if err := os.WriteFile(p, data, 0600); err != nil {
-		return "", err
-	}
-	return p, nil
 }
 
 // copyPictureAsFile puts the chosen picture on the clipboard as a PNG file, to

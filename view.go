@@ -73,6 +73,10 @@ func (a *app) view(c *ui.Context) {
 		case c.Shortcut(ui.Alt, ui.KeyEnter):
 			a.later(a.copyPictureAsFile)
 		}
+	} else if keys && !editing && a.selected >= 0 && a.selected < len(a.rows) && !a.merging() &&
+		a.spaceable(a.rows[a.selected]) && c.Shortcut(ui.Alt, ui.KeyEnter) {
+		// ⌥⏎ on a text copies it the other way from the settings' spacing.
+		a.later(a.copyOther)
 	}
 	if keys && !editing && a.chosenFiles() {
 		switch {

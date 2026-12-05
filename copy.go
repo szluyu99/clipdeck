@@ -18,7 +18,16 @@ func (a *app) copy() {
 
 // copyWith copies the chosen row, and pastes it into the app the panel was
 // opened over when paste says so.
-func (a *app) copyWith(paste bool) {
+func (a *app) copyWith(paste bool) { a.copyAs(paste, false) }
+
+// copyOther copies the chosen text the other way from the settings: spaced
+// between Chinese and Latin when they say not to space, as written when they
+// say to. It pastes as Enter does.
+func (a *app) copyOther() { a.copyAs(a.store.PasteAfterCopy, true) }
+
+// copyAs copies the chosen row, the other way from the settings' spacing when
+// other says so, and pastes it when paste says so.
+func (a *app) copyAs(paste, other bool) {
 	if a.selected < 0 || a.selected >= len(a.rows) {
 		return
 	}
@@ -29,7 +38,7 @@ func (a *app) copyWith(paste bool) {
 	// colours that mean nothing where the text is going. The text alone is what
 	// keeps a paste into an editor the text the user copied. Pictures are the
 	// one other thing a copy can be.
-	text := x.Body
+	text := a.copiedText(x, other)
 	write := a.textWriter()
 	if len(x.Files) > 0 {
 		text = "files:" + x.Body
@@ -61,6 +70,10 @@ func (a *app) copyWith(paste bool) {
 	} else {
 		a.copied = text
 		a.copiedAt = time.Now()
+		a.echo = echoOf{}
+		if text != x.Body && len(x.Files) == 0 && x.Image == "" {
+			a.echo = echoOf{text: text, id: x.ID}
+		}
 		// The row says so, for the panel that stays open to answer the press:
 		// the copy that puts the panel away, or pastes, is answered already.
 		if !paste && (a.store.KeepOpen || a.pinned) {

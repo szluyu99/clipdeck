@@ -305,6 +305,13 @@ func (a *app) settingsView(c *ui.Context) {
 					}
 				}
 			})
+			item(locales.RowAutoSpace(), locales.DetailAutoSpace(), func() {
+				on := a.store.AutoSpace
+				if ui.Switch(c, &on).Label(locales.RowAutoSpace()).Changed() {
+					a.store.AutoSpace = on
+					a.settingsChanged()
+				}
+			})
 			item(locales.RowCopyMode(), locales.DetailCopyMode(), func() {
 				way := 0
 				if a.store.CopyOnDouble {

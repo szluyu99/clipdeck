@@ -107,6 +107,9 @@ type Store struct {
 	// PasteAfterCopy pastes into the app the panel was opened over, instead of
 	// leaving the copy on the clipboard for the user to paste.
 	PasteAfterCopy bool `json:"paste_after_copy,omitempty"`
+	// AutoSpace copies a text with a space between Chinese and the Latin
+	// words and numbers in it, as it is set to be read.
+	AutoSpace bool `json:"auto_space,omitempty"`
 	// PanelW and PanelH are the size the user gave the panel; zero, the panel
 	// takes the width it is made with and the height its rows need.
 	PanelW int `json:"panel_width,omitempty"`

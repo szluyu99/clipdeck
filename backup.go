@@ -49,6 +49,7 @@ type settings struct {
 	HideMenuBar    bool                `json:"hide_menu_bar,omitempty"`
 	CopySound      bool                `json:"copy_sound,omitempty"`
 	PasteAfterCopy bool                `json:"paste_after_copy,omitempty"`
+	AutoSpace      bool                `json:"auto_space,omitempty"`
 	PanelW         int                 `json:"panel_width,omitempty"`
 	PanelH         int                 `json:"panel_height,omitempty"`
 	KeepDays       int                 `json:"keep_days,omitempty"`
@@ -84,6 +85,7 @@ func (s Store) settings() settings {
 		HideMenuBar:    s.HideMenuBar,
 		CopySound:      s.CopySound,
 		PasteAfterCopy: s.PasteAfterCopy,
+		AutoSpace:      s.AutoSpace,
 		PanelW:         s.PanelW,
 		PanelH:         s.PanelH,
 		KeepDays:       s.KeepDays,
@@ -114,6 +116,7 @@ func (s Store) withSettings(c settings) Store {
 	s.HideMenuBar = c.HideMenuBar
 	s.CopySound = c.CopySound
 	s.PasteAfterCopy = c.PasteAfterCopy
+	s.AutoSpace = c.AutoSpace
 	s.PanelW = c.PanelW
 	s.PanelH = c.PanelH
 	s.KeepDays = c.KeepDays

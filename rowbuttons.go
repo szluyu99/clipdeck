@@ -27,6 +27,7 @@ const (
 	actCopyHSL  = "copy_hsl"
 	actPretty   = "json_pretty"
 	actCompact  = "json_compact"
+	actSpace    = "space_cjk"
 )
 
 // rowActionName is what the settings call a button.
@@ -64,6 +65,8 @@ func rowActionName(kind string) string {
 		return locales.ActJSONPretty()
 	case actCompact:
 		return locales.ActJSONCompact()
+	case actSpace:
+		return locales.ActSpace()
 	}
 	return kind
 }
@@ -84,7 +87,7 @@ var actionGroups = []string{groupText, groupLink, groupColor, groupJSON, groupPa
 // settings list them: a button that means nothing to a kind — a path for a
 // text — is not offered for it.
 var groupActions = map[string][]string{
-	groupText:    {actSource, actPin, actDelete},
+	groupText:    {actSource, actSpace, actPin, actDelete},
 	groupLink:    {actSource, actLink, actPin, actDelete},
 	groupColor:   {actSource, actCopyHex, actCopyRGB, actCopyHSL, actPin, actDelete},
 	groupJSON:    {actSource, actPretty, actCompact, actPin, actDelete},

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"html"
 	"io"
+	"mime"
 	"net"
 	"net/http"
 	"net/url"
@@ -13,6 +14,9 @@ import (
 	"sync/atomic"
 	"syscall"
 	"time"
+	"unicode/utf8"
+
+	"golang.org/x/text/encoding/simplifiedchinese"
 )
 
 // A link is told apart by the page it opens more than by its address: a row
@@ -155,7 +159,44 @@ func fetchTitle(link string) string {
 		return ""
 	}
 	b, _ := io.ReadAll(io.LimitReader(resp.Body, titleFetchMax))
-	return pageTitle(string(b))
+	return pageTitle(pageText(b, resp.Header.Get("Content-Type")))
+}
+
+// charsetTag finds the charset a page names in its head: <meta charset> or
+// the http-equiv Content-Type's.
+var charsetTag = regexp.MustCompile(`(?i)<meta[^>]+charset=["']?\s*([a-z0-9_-]+)`)
+
+// pageText is the page b as text. Many Chinese sites still write GBK, which
+// read as UTF-8 is a title of question marks; it is read as what it is. A page
+// in another encoding that is not UTF-8 has no title rather than a garbled
+// one.
+func pageText(b []byte, contentType string) string {
+	charset := ""
+	if _, params, err := mime.ParseMediaType(contentType); err == nil {
+		charset = params["charset"]
+	}
+	if charset == "" {
+		if m := charsetTag.FindSubmatch(b[:min(len(b), 4096)]); m != nil {
+			charset = string(m[1])
+		}
+	}
+	switch strings.ToLower(charset) {
+	case "gbk", "gb2312", "gb18030", "x-gbk", "cp936", "euc-cn":
+		if out, err := simplifiedchinese.GB18030.NewDecoder().Bytes(b); err == nil {
+			return string(out)
+		}
+		return ""
+	}
+	if !utf8.Valid(b) {
+		// Cut mid-letter by the limit on what is read, the page's end may
+		// be half a letter: what comes before is still read.
+		valid := strings.ToValidUTF8(string(b), "\uFFFD")
+		if strings.Count(valid, "\uFFFD") > 1 {
+			return ""
+		}
+		return valid
+	}
+	return string(b)
 }
 
 // titles keeps which links were asked about, and the workers asking.

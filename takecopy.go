@@ -35,6 +35,11 @@ func (a *app) take(text string, image []byte, files []string) {
 	if text != "" && a.store.tooLong(text) {
 		return
 	}
+	// The panel's own copy of a row, spaced, is that row copied again rather
+	// than another copy of nearly the same text.
+	if text != "" && a.heardEcho(text) {
+		return
+	}
 	// Which app is in front is asked now, while the copy is the one that was
 	// just made: by the time the panel opens, another app is in front of this
 	// one, and the icon would be the wrong one. The asking is what is put off,

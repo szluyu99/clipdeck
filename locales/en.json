@@ -252,5 +252,10 @@
   "statsEmpty": "Counting starts now; come back after a few copies.",
   "statsSince": "Counted since {date}, for 90 days",
   "settingsSearch": "Search Settings",
-  "settingsNoMatch": "No settings match “{query}”"
+  "settingsNoMatch": "No settings match “{query}”",
+  "copySpaced": "Copy Spaced (⌥⏎)",
+  "copyUnspaced": "Copy as Written (⌥⏎)",
+  "actSpace": "Space Chinese and Latin",
+  "rowAutoSpace": "Space Chinese and Latin",
+  "detailAutoSpace": "Put a space between Chinese and English words or numbers in a text copied, as in “用 Go 写的 3 个工具”; ⌥⏎ copies it as written"
 }
