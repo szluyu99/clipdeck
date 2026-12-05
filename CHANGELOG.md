@@ -11,7 +11,8 @@ when it comes up in an update prompt.
   panel. The menu bar counts them; ⌘V is given back after the last one, when the queue is stopped
   from the menu bar or the panel, or after five minutes without a paste.
 - **Install with Homebrew**: `brew tap szluyu99/clipdeck https://github.com/szluyu99/clipdeck`,
-  then `brew install --cask clipdeck`. Each release moves the cask on to itself.
+  `brew trust --cask szluyu99/clipdeck/clipdeck`, then `brew install --cask clipdeck`. Each
+  release moves the cask on to itself.
 - **The merge bar fits the panel**: Clear is a cross, so the copy's button shows whole.
 - **The list is made faster for a long history**: a copy already on one line is kept as it is,
   not split into words and joined again. With 5000 copies, making the list went from 2.1 to

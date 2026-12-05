@@ -38,10 +38,12 @@ macOS 上可以用 [Homebrew](https://brew.sh)：
 
 ```bash
 brew tap szluyu99/clipdeck https://github.com/szluyu99/clipdeck
+brew trust --cask szluyu99/clipdeck/clipdeck
 brew install --cask clipdeck
 ```
 
-这样装的第一次打开不会被系统拦，之后和下载版一样自己更新。
+Homebrew 7 只加载被信任的第三方 tap 里的 cask，所以要第二行。这样装的第一次打开不会被系统拦，
+之后和下载版一样自己更新。
 
 也可以从 [Releases](https://github.com/szluyu99/clipdeck/releases) 下载：
 

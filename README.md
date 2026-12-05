@@ -45,10 +45,13 @@ On macOS, with [Homebrew](https://brew.sh):
 
 ```bash
 brew tap szluyu99/clipdeck https://github.com/szluyu99/clipdeck
+brew trust --cask szluyu99/clipdeck/clipdeck
 brew install --cask clipdeck
 ```
 
-It opens without the first-launch prompt below, and updates itself as a downloaded one does.
+Homebrew 7 loads a cask from a tap outside its own only once it is trusted, which is the second
+line. Installed so, the app opens without the first-launch prompt below, and updates itself as a
+downloaded one does.
 
 Or download from [Releases](https://github.com/szluyu99/clipdeck/releases):
 
