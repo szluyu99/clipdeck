@@ -31,6 +31,17 @@ usability improvements.
 - [ ] New behaviour has a test, or the pull request explains why it needs a real machine.
 - [ ] Changes to drawing include benchmark results before and after.
 
+### Real-machine checks
+
+`scripts/mac-test.sh` drives ClipDeck Dev through what a headless test cannot reach: the
+system clipboard, keys sent through the window server, the menu bar item, and pasting into
+another app — ⌥⏎ spacing, a queue of ⌘V, pausing, and clearing recent copies with undo. It
+runs on a store of its own in a temporary home, so the installed app and the dev store are
+left alone, but the test copies do pass through the system clipboard. It needs the
+Accessibility permission for the terminal and for ClipDeck Dev; it moves the pointer and
+switches the input source to ABC, and puts both back. `--no-build` tests the build already in
+`dist/`; `--keep` keeps the temporary home.
+
 ## Updates and signing
 
 Update manifests are signed with `MYGO_UPDATER_PRIVATE_KEY`, kept only in the repository secrets;

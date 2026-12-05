@@ -1,0 +1,555 @@
+#!/bin/bash
+# Drives ClipDeck Dev on this Mac through the things only a real machine can
+# tell: keys the input method and the window server take part in, the clipboard
+# the system owns, the menu bar item that is only there when macOS has room for
+# it, and pasting into another app.
+#
+# Every test runs against a store of its own, in a temporary home, so the app
+# the user installed and the dev store they use are not touched — but the
+# copies the tests make do pass through the system clipboard, where the
+# installed app records them too.
+#
+#	scripts/mac-test.sh             # build ClipDeck Dev, then test
+#	scripts/mac-test.sh --no-build  # test the build already in dist/
+#	scripts/mac-test.sh --keep      # leave the temporary home for reading
+#
+# Needs the Accessibility permission for the app (to type ⌘V into another app)
+# and for the terminal (to send keys). The input source is switched to ABC and
+# the pointer moved out of the way for the run, and both put back afterwards.
+set -uo pipefail
+
+root=$(cd "$(dirname "$0")/.." && pwd)
+cd "$root"
+
+build=1
+keep=0
+for a in "$@"; do
+	case "$a" in
+	--no-build) build=0 ;;
+	--keep) keep=1 ;;
+	-h | --help)
+		sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'
+		exit 0
+		;;
+	*)
+		echo "unknown option: $a" >&2
+		exit 2
+		;;
+	esac
+done
+
+app="$root/dist/ClipDeck Dev.app"
+exe="$app/Contents/MacOS/ClipDeck Dev"
+
+# Checked before the build: the build replaces the bundle, which a running
+# app of it is reading from.
+if pgrep -f "ClipDeck Dev.app/Contents/MacOS/ClipDeck Dev" >/dev/null; then
+	echo "ClipDeck Dev is already running; quit it and run again." >&2
+	exit 1
+fi
+
+if [ "$build" = 1 ] || [ ! -x "$exe" ]; then
+	echo "building ClipDeck Dev…"
+	if ! "$root/scripts/dev-app.sh" >/dev/null; then
+		echo "build failed" >&2
+		exit 1
+	fi
+fi
+
+work=$(mktemp -d "${TMPDIR:-/tmp}/clipdeck-mac-test.XXXXXX")
+home="$work/home"
+store="$home/Library/Application Support/ClipDeck Dev/snippets.json"
+mkdir -p "$(dirname "$store")" "$work/feed"
+# A store that is read, not made: no welcome, no example snippets, and the
+# panel at the top where the screenshots of a failure are easy to read.
+printf '{"snippets":[],"history":[],"position_mode":"top"}' >"$store"
+
+app_pid=""
+orig_input=""
+orig_pointer=""
+input_switched=0
+pointer_moved=0
+revealed=0
+te_doc_opened=0
+
+cleanup() {
+	# Neither the menu bar nor the input source is the test's to keep.
+	if [ "$revealed" = 1 ]; then
+		click_hidden_items >/dev/null 2>&1
+	fi
+	if [ "$input_switched" = 1 ] && [ -n "$orig_input" ] && [ -x "$work/ui" ]; then
+		"$work/ui" input "$orig_input" >/dev/null 2>&1
+	fi
+	if [ "$pointer_moved" = 1 ] && [ -n "$orig_pointer" ] && [ -x "$work/ui" ]; then
+		"$work/ui" pointer $orig_pointer >/dev/null 2>&1
+	fi
+	# The scratch TextEdit document, closed without being saved; a document
+	# the user had open is left alone.
+	if [ "$te_doc_opened" = 1 ] && frontmost_is com.apple.TextEdit; then
+		local name
+		name=$(osascript -e 'tell application "System Events" to tell process "TextEdit" to get name of window 1' 2>/dev/null)
+		case "$name" in
+		未命名* | Untitled*)
+			key 13 "command down"
+			sleep 0.5
+			osascript -e 'tell application "System Events" to tell process "TextEdit"
+				set es to buttons of sheet 1 of window 1
+				repeat with b in es
+					set n to name of b as text
+					if n starts with "不保存" or n starts with "Don'"'"'t Save" then click b
+				end repeat
+			end tell' >/dev/null 2>&1
+			;;
+		esac
+	fi
+	if [ "$te_doc_opened" = 1 ] && [ "${textedit_was_running:-1}" = 0 ]; then
+		osascript -e 'tell application "TextEdit" to quit' >/dev/null 2>&1
+	fi
+	if [ -n "$app_pid" ]; then
+		kill "$app_pid" 2>/dev/null
+		for ((i = 0; i < 20; i++)); do
+			kill -0 "$app_pid" 2>/dev/null || break
+			sleep 0.1
+		done
+		kill -9 "$app_pid" 2>/dev/null
+		wait "$app_pid" 2>/dev/null
+	fi
+	if [ "$keep" = 1 ]; then
+		echo "kept: $work"
+	else
+		rm -rf "$work"
+	fi
+}
+trap cleanup EXIT
+
+# ---- saying what happened ------------------------------------------------
+
+passed=0
+failed=0
+ok() {
+	passed=$((passed + 1))
+	printf 'ok   %s\n' "$*"
+}
+bad() {
+	failed=$((failed + 1))
+	printf 'FAIL %s\n' "$*"
+}
+
+# ---- the clipboard and the store ----------------------------------------
+
+copy() { printf '%s' "$1" | pbcopy; }
+
+# q asks the store: has BODY, count, countbody BODY, bodies.
+q() {
+	python3 - "$store" "$@" <<'PY'
+import json
+import sys
+
+path, cmd = sys.argv[1], sys.argv[2]
+try:
+    with open(path) as f:
+        store = json.load(f)
+except Exception:
+    store = {}
+bodies = [x.get("Body", "") for x in (store.get("history") or [])]
+
+if cmd == "has":
+    sys.exit(0 if sys.argv[3] in bodies else 1)
+elif cmd == "count":
+    print(len(bodies))
+elif cmd == "countbody":
+    print(bodies.count(sys.argv[3]))
+elif cmd == "bodies":
+    print(json.dumps(bodies, ensure_ascii=False))
+else:
+    sys.exit(2)
+PY
+}
+
+# wait_until seconds cmd…: cmd until it holds, or false.
+wait_until() {
+	local seconds=$1 i
+	shift
+	for ((i = 0; i < seconds * 5; i++)); do
+		"$@" && return 0
+		sleep 0.2
+	done
+	return 1
+}
+
+test_cleared() { [ "$(q count)" = 0 ]; }
+test_restored() { [ "$(q bodies)" = "$before" ]; }
+
+# ---- keys, windows and the menu bar ------------------------------------
+
+key() { # key code [modifiers, as System Events names them]
+	local code=$1 using=""
+	if [ $# -gt 1 ]; then using=" using {$2}"; fi
+	osascript -e "tell application \"System Events\" to key code $code$using" >/dev/null 2>&1
+}
+
+frontmost_is() {
+	[ "$(osascript -e 'tell application "System Events" to get bundle identifier of first process whose frontmost is true' 2>/dev/null)" = "$1" ]
+}
+
+wins() {
+	osascript -e 'tell application "System Events" to tell process "ClipDeck Dev" to get count of windows' 2>/dev/null || echo 0
+}
+
+panel_up() { [ "$(wins)" -ge 1 ]; }
+
+activate_app() {
+	osascript -e 'tell application id "dev.luzhenyu.clipdeck.dev" to activate' >/dev/null 2>&1
+	sleep 0.3
+}
+
+# open_panel calls the panel up — the keys that go to it next are the app's,
+# which needs it in front, not only on screen.
+open_panel() {
+	activate_app
+	if ! panel_up; then
+		key 11 "command down, shift down"
+	fi
+	wait_until 5 panel_up || return 1
+	# Activation is asynchronous: a key sent before it arrives goes to the app
+	# that was in front, and the panel never sees it.
+	wait_until 5 frontmost_is dev.luzhenyu.clipdeck.dev
+}
+
+# select_first puts the choice on the first row, whatever the pointer rested
+# on: an arrow at the top stays at the top, and the keyboard taking over
+# stops the hover from choosing a row again.
+select_first() {
+	osascript -e 'tell application "System Events"
+		repeat 15 times
+			key code 126
+		end repeat
+	end tell' >/dev/null 2>&1
+	sleep 0.2
+}
+
+# The menu bar item is hidden when the bar is full, and macOS puts the hidden
+# ones behind a button of MenuBarAgent until it is clicked.
+menu_bars() {
+	osascript -e 'tell application "System Events" to tell process "ClipDeck Dev" to get count of menu bars' 2>/dev/null || echo 0
+}
+
+status_item_up() { [ "$(menu_bars)" -ge 2 ]; }
+
+click_hidden_items() {
+	osascript -e 'tell application "System Events" to tell process "MenuBarAgent"
+		set es to UI elements of menu bar 1
+		repeat with e in es
+			if (role of e as text) is "AXButton" then
+				perform action "AXPress" of e
+				exit repeat
+			end if
+		end repeat
+	end tell'
+}
+
+ensure_status_item() {
+	if status_item_up; then return 0; fi
+	click_hidden_items >/dev/null 2>&1
+	revealed=1
+	wait_until 5 status_item_up
+}
+
+# The menu's own actions, by the names of their items in either language.
+cat >"$work/menu.applescript" <<'APPLESCRIPT'
+on run argv
+	set act to item 1 of argv
+	tell application "System Events" to tell process "ClipDeck Dev"
+		if (count of menu bars) < 2 then return "no menu bar item"
+		click menu bar item 1 of menu bar 2
+		delay 0.6
+		set m to menu 1 of menu bar item 1 of menu bar 2
+		if act is "pause15" then
+			set hit to my findItem(m, {"暂停记录", "Pause Recording"})
+			if hit = missing value then return "no pause item"
+			click hit
+			delay 0.5
+			set good to my clickNamed(menu 1 of hit, {"15 分钟", "For 15"})
+			if good is false then return "no 15 minute item"
+		else if act is "resume" then
+			set good to my clickNamed(m, {"恢复记录", "Resume Recording"})
+			if good is false then return "no resume item"
+		else if act is "clearToday" then
+			set hit to my findItem(m, {"清除最近的记录", "Clear Recent Copies"})
+			if hit = missing value then return "no clear item"
+			click hit
+			delay 0.5
+			set good to my clickNamed(menu 1 of hit, {"今天", "Today"})
+			if good is false then return "no today item"
+		else if act is "undo" then
+			set good to my clickNamed(m, {"撤销清除", "Undo Clear"})
+			if good is false then return "no undo item"
+		else
+			return "unknown action"
+		end if
+	end tell
+	return "ok"
+end run
+
+on findItem(theMenu, candidates)
+	tell application "System Events" to set es to menu items of theMenu
+	repeat with e in es
+		set n to ""
+		try
+			set n to name of e as text
+		end try
+		repeat with cand in candidates
+			if n starts with (cand as text) then return e
+		end repeat
+	end repeat
+	return missing value
+end findItem
+
+on clickNamed(theMenu, candidates)
+	set hit to my findItem(theMenu, candidates)
+	if hit = missing value then return false
+	tell application "System Events" to click hit
+	return true
+end clickNamed
+APPLESCRIPT
+
+menu_now() { osascript "$work/menu.applescript" "$1" 2>&1; }
+
+# The item's tooltip says when recording is paused; a click on the menu is
+# answered a moment after the AppleScript returns, so the tooltip is what says
+# the pause is in effect before a copy is made.
+tooltip() {
+	osascript -e 'tell application "System Events" to tell process "ClipDeck Dev" to get value of attribute "AXHelp" of menu bar item 1 of menu bar 2' 2>/dev/null
+}
+paused_tip() {
+	case "$(tooltip)" in
+	*已暂停记录* | *"recording paused"*) return 0 ;;
+	esac
+	return 1
+}
+recording_tip() {
+	case "$(tooltip)" in
+	*已暂停记录* | *"recording paused"*) return 1 ;;
+	esac
+	return 0
+}
+
+# ---- a Latin input source, pointer out of the way ----------------------
+
+# The pointer resting on a row chooses it (the hover card does), which would
+# change what the next key copies: it is put in a corner for the run, and put
+# back after. The input source likewise.
+if command -v swiftc >/dev/null 2>&1 &&
+	swiftc -O -o "$work/ui" "$root/scripts/macos-test-helpers.swift" 2>"$work/swiftc.log"; then
+	orig_input=$("$work/ui" input)
+	if [ "$orig_input" != "com.apple.keylayout.ABC" ] &&
+		"$work/ui" input com.apple.keylayout.ABC >/dev/null 2>&1; then
+		input_switched=1
+	fi
+	orig_pointer=$("$work/ui" pointer)
+	if [ -n "$orig_pointer" ] && "$work/ui" pointer 10 10 >/dev/null 2>&1; then
+		pointer_moved=1
+	fi
+fi
+
+# ---- the app, on a store of its own ------------------------------------
+
+# An empty update feed: a development build is older than every release, and
+# the update window it would offer takes the keys from the panel.
+HOME="$home" CLIPDECK_UPDATE_FEED="$work/feed" "$exe" >"$work/app.log" 2>&1 &
+app_pid=$!
+
+sleep 1
+if ! kill -0 "$app_pid" 2>/dev/null; then
+	echo "ClipDeck Dev exited at launch:" >&2
+	cat "$work/app.log" >&2
+	exit 1
+fi
+
+# ---- 1. a copy is recorded --------------------------------------------
+
+# The app watches the clipboard once it is up: a copy made in the moment it
+# starts is a change it may not have seen, so the first copies are a warm-up.
+warm_up() {
+	local i probe
+	for ((i = 0; i < 10; i++)); do
+		probe="启动就绪-$i-$RANDOM"
+		copy "$probe"
+		if wait_until 2 q has "$probe"; then return 0; fi
+		sleep 0.3
+	done
+	return 1
+}
+if ! warm_up; then
+	bad "the app never started recording copies"
+fi
+
+text1="测试记录-$RANDOM"
+copy "$text1"
+if ! wait_until 5 q has "$text1"; then
+	# One change may be missed on a busy machine; the next one should not be.
+	copy "$text1"
+fi
+if wait_until 5 q has "$text1"; then
+	ok "a copied text is recorded"
+else
+	bad "a copied text is not recorded"
+fi
+
+# ---- 2. ⌥⏎ copies a text spaced ---------------------------------------
+
+cn='用Go写的3个工具'
+spaced='用 Go 写的 3 个工具'
+copy "$cn"
+wait_until 5 q has "$cn"
+if open_panel; then
+	select_first
+	key 36 "option down"
+	sleep 0.7
+	got=$(pbpaste)
+	if [ "$got" = "$spaced" ]; then
+		ok "⌥⏎ copies [$cn] as [$spaced]"
+	else
+		bad "⌥⏎ copied [$got], wanted [$spaced]"
+	fi
+	if [ "$(q countbody "$spaced")" = 0 ]; then
+		ok "the spaced copy is not recorded as a new one"
+	else
+		bad "the spaced copy was recorded as a new one"
+	fi
+else
+	bad "the panel did not open"
+fi
+
+# ---- 3. ⇧↓ and ⌥⏎ paste two rows one by one ---------------------------
+
+# Put the panel away while the rows it will paste are copied.
+activate_app
+if panel_up; then
+	key 13 "command down"
+	sleep 0.4
+fi
+# A new row is the first, and ⇧↓ takes the one under it: 之二, then 之一.
+copy 队列一
+wait_until 5 q has 队列一
+sleep 0.3
+copy 队列二
+wait_until 5 q has 队列二
+if open_panel; then
+	select_first
+	key 125 "shift down"
+	sleep 0.4
+	key 36 "option down"
+	sleep 0.9
+	if ! panel_up; then
+		ok "starting a queue puts the panel away"
+	else
+		bad "the panel stayed up when a queue started"
+	fi
+else
+	bad "the panel did not open for the queue"
+fi
+
+textedit_was_running=0
+pgrep -x TextEdit >/dev/null && textedit_was_running=1
+open -a TextEdit
+sleep 1
+osascript -e 'tell application "TextEdit" to activate' >/dev/null 2>&1
+if wait_until 5 frontmost_is com.apple.TextEdit; then
+	key 45 "command down" # ⌘N, a document of its own
+	sleep 0.8
+	te_doc_opened=1
+	key 9 "command down" # the queue's first ⌘V
+	sleep 1
+	key 9 "command down" # and its second
+	sleep 1
+	key 0 "command down" # ⌘A
+	sleep 0.3
+	key 8 "command down" # ⌘C
+	sleep 0.5
+	got=$(pbpaste)
+	if [ "$got" = "队列二队列一" ]; then
+		ok "⌘V pastes the rows one by one, in the order they were chosen"
+	else
+		bad "the queue pasted [$got], wanted [队列二队列一] — does ClipDeck Dev have the Accessibility permission?"
+	fi
+else
+	bad "TextEdit did not come to the front; the queue was not tried"
+fi
+
+# ---- 4. pausing from the menu bar stops recording ---------------------
+
+if ensure_status_item; then
+	out=$(menu_now pause15)
+	if [ "$out" = ok ] && wait_until 5 paused_tip; then
+		ok "the menu pauses recording"
+	else
+		bad "the menu did not pause recording: $out"
+	fi
+	marker="暂停标记-$RANDOM"
+	copy "$marker"
+	sleep 2
+	if q has "$marker"; then
+		bad "a copy made while paused was recorded"
+	else
+		ok "a copy made while paused is not recorded"
+	fi
+	out=$(menu_now resume)
+	if [ "$out" = ok ] && wait_until 5 recording_tip; then
+		ok "the menu resumes recording"
+	else
+		bad "the menu did not resume recording: $out"
+	fi
+	marker2="恢复标记-$RANDOM"
+	copy "$marker2"
+	if wait_until 5 q has "$marker2"; then
+		ok "recording resumes after the pause"
+	else
+		bad "a copy after resuming was not recorded"
+	fi
+else
+	bad "the menu bar item is not reachable (is the menu bar full?)"
+fi
+
+# ---- 5. clearing recent copies, and putting them back -----------------
+
+if ensure_status_item; then
+	before=$(q bodies)
+	out=$(menu_now clearToday)
+	if [ "$out" = ok ]; then
+		if wait_until 5 test_cleared; then
+			ok "the menu clears today's copies"
+		else
+			bad "today's copies are still there after clearing: $(q bodies)"
+		fi
+	else
+		bad "the menu did not clear today's copies: $out"
+	fi
+	out=$(menu_now undo)
+	if [ "$out" = ok ]; then
+		if wait_until 5 test_restored; then
+			ok "undo puts the cleared copies back"
+		else
+			bad "undo did not put the copies back: $(q bodies)"
+		fi
+	else
+		bad "the menu did not offer undo: $out"
+	fi
+else
+	bad "the menu bar item is not reachable for clearing"
+fi
+
+# ---- what the run came to ---------------------------------------------
+
+echo
+if [ "$failed" = 0 ]; then
+	echo "$passed passed"
+	exit 0
+fi
+echo "$passed passed, $failed failed"
+if [ "$keep" = 0 ] && [ -s "$work/app.log" ]; then
+	echo
+	echo "app log:"
+	sed 's/^/  /' "$work/app.log"
+fi
+exit 1

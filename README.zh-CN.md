@@ -112,6 +112,7 @@ go run .                         # 从源码运行
 go tool mygo build               # 打包本机平台，输出到 dist/
 go tool mygo generate .          # 修改文案后重新生成 locales/catalog_gen.go
 go test -bench . -run xxx        # 基准测试，含 5000 条历史的场景（bench_big_test.go）
+./scripts/mac-test.sh            # macOS 真机检查：剪贴板、按键、菜单栏、粘贴
 ```
 
 `scripts/dev-app.sh` 构建 **ClipDeck Dev**（`dist/ClipDeck Dev.app`），与已安装版本并存，使用

@@ -116,6 +116,7 @@ go run .                         # run from source
 go tool mygo build               # package for this platform, into dist/
 go tool mygo generate .          # regenerate locales/catalog_gen.go after editing a catalog
 go test -bench . -run xxx        # benchmarks, including a 5000-copy history (bench_big_test.go)
+./scripts/mac-test.sh            # real-machine checks: clipboard, keys, menu bar, pasting
 ```
 
 `scripts/dev-app.sh` builds **ClipDeck Dev** (`dist/ClipDeck Dev.app`), which runs beside the
