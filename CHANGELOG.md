@@ -4,7 +4,7 @@ Every release is a tag; the packages are on the
 [releases page](https://github.com/szluyu99/clipdeck/releases). This file says what a version means
 when it comes up in an update prompt.
 
-## Unreleased
+## 0.10.2
 
 - **Fixed: the panel's paste while pasting one by one** pasted the queue's next row instead of the
   copy chosen. The panel's ⌘V is now the app's paste, and the queue takes ⌘V back after it.
