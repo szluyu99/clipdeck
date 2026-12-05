@@ -257,5 +257,20 @@
   "copyUnspaced": "Copy as Written (⌥⏎)",
   "actSpace": "Space Chinese and Latin",
   "rowAutoSpace": "Space Chinese and Latin",
-  "detailAutoSpace": "Put a space between Chinese and English words or numbers in a text copied, as in “用 Go 写的 3 个工具”; ⌥⏎ copies it as written"
+  "detailAutoSpace": "Put a space between Chinese and English words or numbers in a text copied, as in “用 Go 写的 3 个工具”; ⌥⏎ copies it as written",
+  "resumeRecording": "Resume Recording",
+  "pausedIndefinitely": "Paused until resumed",
+  "pausedUntil": "Paused, resumes at {time}",
+  "pauseRecording": "Pause Recording",
+  "for15Minutes": "For 15 Minutes",
+  "for1Hour": "For 1 Hour",
+  "untilResumed": "Until Resumed",
+  "ignoreNextCopy": "Ignore the Next Copy",
+  "clearRecent": "Clear Recent Copies",
+  "last15Minutes": "Last 15 Minutes",
+  "lastHour": "Last Hour",
+  "today": "Today",
+  "undoClear": "Undo Clear ({count})",
+  "recordingPaused": "recording paused",
+  "menuPasteAfterCopy": "Paste After Copying with Enter"
 }

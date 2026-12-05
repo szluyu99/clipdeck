@@ -151,6 +151,7 @@ does not change — grant it once.
 | [files.go](files.go) | copies of files: their rows, icons, and opening, showing and previewing them |
 | [picturefile.go](picturefile.go) | a picture copied as a PNG file |
 | [merge.go](merge.go) | copying several rows as one |
+| [pause.go](pause.go) | the menu bar's pause of recording, the copy it leaves out, and clearing the latest copies |
 | [spacing.go](spacing.go) | a space between Chinese and the Latin words and numbers in a text copied |
 | [rowactions.go](rowactions.go) | the chosen row's buttons, as they are drawn |
 | [rowbuttons.go](rowbuttons.go) | which buttons each kind of row has, their order and their hiding |

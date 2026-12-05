@@ -1292,5 +1292,77 @@
   "detailAutoSpace": "复制文字时在中文与英文、数字之间加空格，如“用 Go 写的 3 个工具”；⌥⏎ 复制原文",
   "@detailAutoSpace": {
     "description": "The explanation of the setting that spaces the texts copied."
+  },
+  "resumeRecording": "恢复记录",
+  "@resumeRecording": {
+    "description": "Menu bar: start recording copies again."
+  },
+  "pausedIndefinitely": "已暂停，直到手动恢复",
+  "@pausedIndefinitely": {
+    "description": "Under Resume: the pause has no end."
+  },
+  "pausedUntil": "已暂停，{time} 自动恢复",
+  "@pausedUntil": {
+    "description": "Under Resume: when the pause ends.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "15:30"
+      }
+    }
+  },
+  "pauseRecording": "暂停记录",
+  "@pauseRecording": {
+    "description": "Menu bar: stop recording copies for a while."
+  },
+  "for15Minutes": "15 分钟",
+  "@for15Minutes": {
+    "description": "A pause of 15 minutes."
+  },
+  "for1Hour": "1 小时",
+  "@for1Hour": {
+    "description": "A pause of an hour."
+  },
+  "untilResumed": "直到手动恢复",
+  "@untilResumed": {
+    "description": "A pause until resumed."
+  },
+  "ignoreNextCopy": "忽略下一次复制",
+  "@ignoreNextCopy": {
+    "description": "Menu bar: the next copy made elsewhere is not recorded."
+  },
+  "clearRecent": "清除最近的记录",
+  "@clearRecent": {
+    "description": "Menu bar: take the latest copies out of the history."
+  },
+  "last15Minutes": "最近 15 分钟",
+  "@last15Minutes": {
+    "description": "Clear the copies of the last 15 minutes."
+  },
+  "lastHour": "最近 1 小时",
+  "@lastHour": {
+    "description": "Clear the copies of the last hour."
+  },
+  "today": "今天",
+  "@today": {
+    "description": "Clear today's copies."
+  },
+  "undoClear": "撤销清除（{count} 条）",
+  "@undoClear": {
+    "description": "Menu bar: put back the copies the last clearing took.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "recordingPaused": "已暂停记录",
+  "@recordingPaused": {
+    "description": "The menu bar tooltip's note that recording is paused."
+  },
+  "menuPasteAfterCopy": "回车复制并粘贴",
+  "@menuPasteAfterCopy": {
+    "description": "Menu bar switch: Enter pastes after copying."
   }
 }

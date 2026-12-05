@@ -120,6 +120,10 @@ func (a *app) copiedText(x Snippet, other bool) string {
 	return x.Body
 }
 
+// echoWait is how long after the panel's changed copy a copy of the same text
+// is still taken for it.
+const echoWait = 3 * time.Second
+
 // echoOf is a copy the panel wrote that is not a row's text as it is: heard
 // back from the clipboard, it is the row used again, not a new copy.
 type echoOf struct {
@@ -129,11 +133,13 @@ type echoOf struct {
 // heardEcho reports whether text is the panel's own changed copy of a row,
 // heard back, and takes it for that row copied again.
 func (a *app) heardEcho(text string) bool {
+	// The next copy heard is the one to compare, whenever it comes: the
+	// clipboard is watched by polling, which can hear it later than copyEcho.
 	e := a.echo
-	if e.text == "" || text != e.text || time.Since(a.copiedAt) >= copyEcho {
+	a.echo = echoOf{}
+	if e.text == "" || text != e.text || time.Since(a.copiedAt) >= echoWait {
 		return false
 	}
-	a.echo = echoOf{}
 	if bumpHistory(&a.store, func(x Snippet) bool { return x.ID == e.id }, Source{}, time.Now()) {
 		a.save()
 		a.refresh()

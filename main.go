@@ -110,7 +110,13 @@ type app struct {
 	win               *mygo.Window
 	settingsWin       *mygo.Window
 	tray              *mygo.Tray
-	winWidth          int // the size the panel was last given by the app
+	trayIcon          trayIcon // the picture the menu bar shows now
+	flashes           int      // the ticks shown, so that a tick's end is its own
+	pausedUntil       time.Time
+	ignoreNext        bool                        // the next copy made elsewhere is not recorded
+	cleared           *cleared                    // what the menu's last clearing took, to put back
+	afterFn           func(time.Duration, func()) // the tests' timer; nil waits
+	winWidth          int                         // the size the panel was last given by the app
 	winHeight         int
 	panelWasUp        bool      // the panel was up before the settings took the screen
 	recording         bool      // the settings wait for a new hotkey

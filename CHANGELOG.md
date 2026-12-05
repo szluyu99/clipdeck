@@ -6,6 +6,16 @@ when it comes up in an update prompt.
 
 ## Unreleased
 
+- **Recording pauses from the menu bar**, for 15 minutes, an hour or until resumed — while a
+  password is typed or a screen is shared — and the menu says when it resumes. "Ignore the Next
+  Copy" leaves one copy out. A pause ends when the app is started again, so a forgotten one does
+  not lose a day's copies.
+- **The menu bar icon says what the app is doing**: a tick for a moment when a copy is recorded,
+  and a pause in the clipboard, fainter, while recording is paused.
+- **Clear what was just copied**, from the menu bar: the last 15 minutes, the last hour, or today,
+  pinned copies kept. It can be undone from the same menu for ten minutes.
+- **The switches changed for a while**, the spacing, paste after copy and the sound, are in the
+  menu bar's menu too.
 - **A text is copied with a space between Chinese and English.** "用Go写的3个工具" is copied as
   "用 Go 写的 3 个工具": ⌥⏎ on a text, or its row's button, copies it spaced, and a setting spaces
   every text copied, ⌥⏎ then copying it as written. Only a space is ever added, where Chinese

@@ -3671,3 +3671,213 @@ func DetailAutoSpace() string { return In(i18n.Locale()).DetailAutoSpace() }
 func (msgs Messages) DetailAutoSpace() string {
 	return Catalog.Format(msgs.locale, "detailAutoSpace", nil)
 }
+
+// ResumeRecording says "恢复记录"
+// in the language the app shows.
+//
+// Menu bar: start recording copies again.
+func ResumeRecording() string { return In(i18n.Locale()).ResumeRecording() }
+
+// ResumeRecording says "恢复记录"
+// in the language of msgs.
+//
+// Menu bar: start recording copies again.
+func (msgs Messages) ResumeRecording() string {
+	return Catalog.Format(msgs.locale, "resumeRecording", nil)
+}
+
+// PausedIndefinitely says "已暂停，直到手动恢复"
+// in the language the app shows.
+//
+// Under Resume: the pause has no end.
+func PausedIndefinitely() string { return In(i18n.Locale()).PausedIndefinitely() }
+
+// PausedIndefinitely says "已暂停，直到手动恢复"
+// in the language of msgs.
+//
+// Under Resume: the pause has no end.
+func (msgs Messages) PausedIndefinitely() string {
+	return Catalog.Format(msgs.locale, "pausedIndefinitely", nil)
+}
+
+// PausedUntil says "已暂停，{time} 自动恢复"
+// in the language the app shows.
+//
+// Under Resume: when the pause ends.
+func PausedUntil(time_ string) string { return In(i18n.Locale()).PausedUntil(time_) }
+
+// PausedUntil says "已暂停，{time} 自动恢复"
+// in the language of msgs.
+//
+// Under Resume: when the pause ends.
+func (msgs Messages) PausedUntil(time_ string) string {
+	return Catalog.Format(msgs.locale, "pausedUntil", map[string]any{"time": time_})
+}
+
+// PauseRecording says "暂停记录"
+// in the language the app shows.
+//
+// Menu bar: stop recording copies for a while.
+func PauseRecording() string { return In(i18n.Locale()).PauseRecording() }
+
+// PauseRecording says "暂停记录"
+// in the language of msgs.
+//
+// Menu bar: stop recording copies for a while.
+func (msgs Messages) PauseRecording() string {
+	return Catalog.Format(msgs.locale, "pauseRecording", nil)
+}
+
+// For15Minutes says "15 分钟"
+// in the language the app shows.
+//
+// A pause of 15 minutes.
+func For15Minutes() string { return In(i18n.Locale()).For15Minutes() }
+
+// For15Minutes says "15 分钟"
+// in the language of msgs.
+//
+// A pause of 15 minutes.
+func (msgs Messages) For15Minutes() string {
+	return Catalog.Format(msgs.locale, "for15Minutes", nil)
+}
+
+// For1Hour says "1 小时"
+// in the language the app shows.
+//
+// A pause of an hour.
+func For1Hour() string { return In(i18n.Locale()).For1Hour() }
+
+// For1Hour says "1 小时"
+// in the language of msgs.
+//
+// A pause of an hour.
+func (msgs Messages) For1Hour() string {
+	return Catalog.Format(msgs.locale, "for1Hour", nil)
+}
+
+// UntilResumed says "直到手动恢复"
+// in the language the app shows.
+//
+// A pause until resumed.
+func UntilResumed() string { return In(i18n.Locale()).UntilResumed() }
+
+// UntilResumed says "直到手动恢复"
+// in the language of msgs.
+//
+// A pause until resumed.
+func (msgs Messages) UntilResumed() string {
+	return Catalog.Format(msgs.locale, "untilResumed", nil)
+}
+
+// IgnoreNextCopy says "忽略下一次复制"
+// in the language the app shows.
+//
+// Menu bar: the next copy made elsewhere is not recorded.
+func IgnoreNextCopy() string { return In(i18n.Locale()).IgnoreNextCopy() }
+
+// IgnoreNextCopy says "忽略下一次复制"
+// in the language of msgs.
+//
+// Menu bar: the next copy made elsewhere is not recorded.
+func (msgs Messages) IgnoreNextCopy() string {
+	return Catalog.Format(msgs.locale, "ignoreNextCopy", nil)
+}
+
+// ClearRecent says "清除最近的记录"
+// in the language the app shows.
+//
+// Menu bar: take the latest copies out of the history.
+func ClearRecent() string { return In(i18n.Locale()).ClearRecent() }
+
+// ClearRecent says "清除最近的记录"
+// in the language of msgs.
+//
+// Menu bar: take the latest copies out of the history.
+func (msgs Messages) ClearRecent() string {
+	return Catalog.Format(msgs.locale, "clearRecent", nil)
+}
+
+// Last15Minutes says "最近 15 分钟"
+// in the language the app shows.
+//
+// Clear the copies of the last 15 minutes.
+func Last15Minutes() string { return In(i18n.Locale()).Last15Minutes() }
+
+// Last15Minutes says "最近 15 分钟"
+// in the language of msgs.
+//
+// Clear the copies of the last 15 minutes.
+func (msgs Messages) Last15Minutes() string {
+	return Catalog.Format(msgs.locale, "last15Minutes", nil)
+}
+
+// LastHour says "最近 1 小时"
+// in the language the app shows.
+//
+// Clear the copies of the last hour.
+func LastHour() string { return In(i18n.Locale()).LastHour() }
+
+// LastHour says "最近 1 小时"
+// in the language of msgs.
+//
+// Clear the copies of the last hour.
+func (msgs Messages) LastHour() string {
+	return Catalog.Format(msgs.locale, "lastHour", nil)
+}
+
+// Today says "今天"
+// in the language the app shows.
+//
+// Clear today's copies.
+func Today() string { return In(i18n.Locale()).Today() }
+
+// Today says "今天"
+// in the language of msgs.
+//
+// Clear today's copies.
+func (msgs Messages) Today() string {
+	return Catalog.Format(msgs.locale, "today", nil)
+}
+
+// UndoClear says "撤销清除（{count} 条）"
+// in the language the app shows.
+//
+// Menu bar: put back the copies the last clearing took.
+func UndoClear(count int) string { return In(i18n.Locale()).UndoClear(count) }
+
+// UndoClear says "撤销清除（{count} 条）"
+// in the language of msgs.
+//
+// Menu bar: put back the copies the last clearing took.
+func (msgs Messages) UndoClear(count int) string {
+	return Catalog.Format(msgs.locale, "undoClear", map[string]any{"count": count})
+}
+
+// RecordingPaused says "已暂停记录"
+// in the language the app shows.
+//
+// The menu bar tooltip's note that recording is paused.
+func RecordingPaused() string { return In(i18n.Locale()).RecordingPaused() }
+
+// RecordingPaused says "已暂停记录"
+// in the language of msgs.
+//
+// The menu bar tooltip's note that recording is paused.
+func (msgs Messages) RecordingPaused() string {
+	return Catalog.Format(msgs.locale, "recordingPaused", nil)
+}
+
+// MenuPasteAfterCopy says "回车复制并粘贴"
+// in the language the app shows.
+//
+// Menu bar switch: Enter pastes after copying.
+func MenuPasteAfterCopy() string { return In(i18n.Locale()).MenuPasteAfterCopy() }
+
+// MenuPasteAfterCopy says "回车复制并粘贴"
+// in the language of msgs.
+//
+// Menu bar switch: Enter pastes after copying.
+func (msgs Messages) MenuPasteAfterCopy() string {
+	return Catalog.Format(msgs.locale, "menuPasteAfterCopy", nil)
+}

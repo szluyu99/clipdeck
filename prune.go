@@ -33,6 +33,14 @@ func (a *app) pruneImages() {
 	if a.undo != nil && a.undo.x.Image != "" {
 		used[a.undo.x.Image] = true
 	}
+	// So can the copies the menu's clearing took, while it can be undone.
+	if a.cleared != nil {
+		for _, x := range a.cleared.rows {
+			if x.Image != "" {
+				used[x.Image] = true
+			}
+		}
+	}
 	if a.inlineThumbs {
 		// The tests' way: the folder is as the test left it when it looks.
 		pruneImagesAt(filepath.Join(filepath.Dir(a.path), "images"), used)

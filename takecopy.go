@@ -25,6 +25,10 @@ func (a *app) take(text string, image []byte, files []string) {
 	if text == "" && len(image) == 0 && len(files) == 0 {
 		return
 	}
+	// Recording paused, or this copy left out, from the menu bar.
+	if a.skipCopy() {
+		return
+	}
 	// A picture this app put on the clipboard as a file is the picture's row
 	// already, not a copy of files to record again.
 	if len(files) > 0 && allExported(files) {
@@ -92,6 +96,9 @@ func (a *app) take(text string, image []byte, files []string) {
 		a.selectID(chosen)
 	}
 	a.recorded()
+	if time.Since(a.copiedAt) >= copyEcho {
+		a.flashRecorded()
+	}
 	a.invalidate()
 	if id != "" {
 		a.waitSource(id, asked)
