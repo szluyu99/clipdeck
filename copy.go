@@ -163,6 +163,7 @@ func (a *app) paste() error {
 		}
 	}
 	a.hide()
+	a.lendPasteKey()
 	if a.pasteTo != nil {
 		return a.pasteTo()
 	}

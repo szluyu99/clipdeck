@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 )
 
 // Pruning the pictures is a listing of the images folder and a stat of every
@@ -23,6 +24,7 @@ type imagePruner struct {
 	asked  bool // a prune was asked for while one was on its way
 	used   map[string]bool
 	dir    string
+	at     time.Time      // when used was taken: a picture saved after is not in it
 	onDone func([]string) // forgets what the frame had decoded of what went
 }
 
@@ -48,7 +50,7 @@ func (a *app) pruneImages() {
 		return
 	}
 	a.pruner.mu.Lock()
-	a.pruner.used, a.pruner.dir = used, filepath.Join(filepath.Dir(a.path), "images")
+	a.pruner.used, a.pruner.dir, a.pruner.at = used, filepath.Join(filepath.Dir(a.path), "images"), time.Now()
 	a.pruner.onDone = a.forgetGoneAfterPrune
 	if a.pruner.busy {
 		a.pruner.asked = true
@@ -65,11 +67,11 @@ func (a *app) pruneImages() {
 func (a *app) pruneAside() {
 	for {
 		a.pruner.mu.Lock()
-		used, dir, onDone := a.pruner.used, a.pruner.dir, a.pruner.onDone
+		used, dir, at, onDone := a.pruner.used, a.pruner.dir, a.pruner.at, a.pruner.onDone
 		a.pruner.asked = false
 		a.pruner.mu.Unlock()
 
-		gone := pruneImagesAt(dir, used)
+		gone := pruneImagesBefore(dir, used, at)
 
 		a.pruner.mu.Lock()
 		a.pruner.busy = false
@@ -112,6 +114,14 @@ func (a *app) forgetGoneAfterPrune(gone []string) {
 // It is free of the app, so that it can run on a goroutine of its own: it reads
 // the folder and what it was told is used, and nothing else.
 func pruneImagesAt(dir string, used map[string]bool) []string {
+	return pruneImagesBefore(dir, used, time.Time{})
+}
+
+// pruneImagesBefore is pruneImagesAt for a used set taken at the time at: a
+// file written since — a picture copied while the prune was on its way, or
+// its small copy — is newer than what used knows, and is left. The zero time
+// leaves nothing for its age.
+func pruneImagesBefore(dir string, used map[string]bool, at time.Time) []string {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil
@@ -121,6 +131,11 @@ func pruneImagesAt(dir string, used map[string]bool) []string {
 		name := strings.TrimSuffix(e.Name(), smallSuffix)
 		if used[name] {
 			continue
+		}
+		if !at.IsZero() {
+			if info, err := e.Info(); err != nil || !info.ModTime().Before(at) {
+				continue
+			}
 		}
 		if os.Remove(filepath.Join(dir, e.Name())) == nil {
 			// A picture and its small copy are both read here, and both are

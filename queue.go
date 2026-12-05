@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -57,8 +58,11 @@ func (a *app) startQueue() {
 	byID := a.mergeItems()
 	var rows []Snippet
 	for _, id := range a.merge {
+		// A row with nothing to paste would be a ⌘V that pastes nothing.
 		if x, ok := byID[id]; ok {
-			rows = append(rows, x)
+			if t, _ := mergeText(x); strings.TrimSpace(t) != "" || len(x.Files) > 0 {
+				rows = append(rows, x)
+			}
 		}
 	}
 	if len(rows) == 0 {
@@ -86,7 +90,7 @@ func (a *app) pasteNext() {
 	a.givePasteKey()
 	if a.panelFocused() {
 		a.typePaste()
-		a.after(queueRearm, a.retakePasteKey)
+		a.rearm(q)
 		return
 	}
 	x := q.rows[q.done]
@@ -95,7 +99,13 @@ func (a *app) pasteNext() {
 		a.say(locales.CopyFailed(err.Error()))
 		return
 	}
-	a.typePaste()
+	if err := a.typePaste(); err != nil {
+		// Without the permission the ⌘V is not typed: the row stays the
+		// next one, and the queue says why it stops.
+		a.stopQueue()
+		a.say(locales.CopiedNotPasted(err.Error()))
+		return
+	}
 	q.done++
 	q.last = time.Now()
 	if q.done == len(q.rows) {
@@ -104,7 +114,7 @@ func (a *app) pasteNext() {
 		a.queueChanged()
 		return
 	}
-	a.after(queueRearm, a.retakePasteKey)
+	a.rearm(q)
 	a.queueChanged()
 }
 
@@ -122,6 +132,10 @@ func (a *app) writeRow(x Snippet) error {
 			text = spaceCJK(text)
 		}
 		err = a.textWriter()(text)
+		if err == nil && text != x.Body {
+			// Spaced, the copy heard back is this row, not a new one.
+			a.echo = echoOf{text: text, id: x.ID}
+		}
 	}
 	if err == nil {
 		// Heard back from the clipboard, the row is a copy of the panel's,
@@ -132,12 +146,31 @@ func (a *app) writeRow(x Snippet) error {
 }
 
 // typePaste types ⌘V into the app in front.
-func (a *app) typePaste() {
+func (a *app) typePaste() error {
 	if a.pasteTo != nil {
-		a.pasteTo()
-		return
+		return a.pasteTo()
 	}
-	pasteCommandV()
+	return pasteCommandV()
+}
+
+// rearm takes ⌘V again for the queue q once the ⌘V just typed is on its
+// way, unless q has ended since: a queue stopped and another started in
+// that time has the key already.
+func (a *app) rearm(q *pasteQueue) {
+	a.after(queueRearm, func() {
+		if a.queue == q {
+			a.retakePasteKey()
+		}
+	})
+}
+
+// lendPasteKey lets the panel's own paste have ⌘V while a queue runs, so
+// that the ⌘V it types is the app's paste and not the queue's next row.
+func (a *app) lendPasteKey() {
+	if q := a.queue; q != nil {
+		a.givePasteKey()
+		a.rearm(q)
+	}
 }
 
 // stopQueue stops the queue, the rows left not pasted, and gives ⌘V back.
@@ -153,20 +186,20 @@ func (a *app) stopQueue() {
 // watchQueueIdle stops the queue once it has waited queueIdle for a paste.
 func (a *app) watchQueueIdle() {
 	q := a.queue
-	a.after(queueIdle, func() {
-		if a.queue != q {
-			return
-		}
-		if wait := queueIdle - time.Since(q.last); wait > 0 {
-			a.after(wait, func() {
-				if a.queue == q {
-					a.watchQueueIdle()
-				}
-			})
-			return
-		}
-		a.stopQueue()
-	})
+	a.after(queueIdle, func() { a.checkQueueIdle(q) })
+}
+
+// checkQueueIdle stops q if its last paste is queueIdle ago, and looks again
+// when that will be otherwise.
+func (a *app) checkQueueIdle(q *pasteQueue) {
+	if a.queue != q {
+		return
+	}
+	if wait := queueIdle - time.Since(q.last); wait > 0 {
+		a.after(wait, func() { a.checkQueueIdle(q) })
+		return
+	}
+	a.stopQueue()
 }
 
 // takePasteKey makes ⌘V the queue's.

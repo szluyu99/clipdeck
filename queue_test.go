@@ -106,3 +106,60 @@ func TestAQueueStops(t *testing.T) {
 		t.Fatal("a queue left alone kept ⌘V")
 	}
 }
+
+// TestAQueueStopsFiveMinutesAfterItsLastPaste covers the idle limit counted
+// from the last paste, not from the last look at it: a paste at minute four
+// stops the queue at nine, not fourteen.
+func TestAQueueStopsFiveMinutesAfterItsLastPaste(t *testing.T) {
+	q := newQueueApp(t)
+	q.merge = []string{q.rows[0].ID, q.rows[1].ID}
+	q.startQueue()
+	q.queue.last = time.Now().Add(-time.Minute) // the last paste, a minute ago
+	q.timers.fire()                             // the first look, at five minutes
+	if !q.queueing() {
+		t.Fatal("the queue stopped four minutes after its last paste")
+	}
+	q.queue.last = time.Now().Add(-queueIdle) // the remainder waited
+	q.timers.fire()
+	if q.queueing() {
+		t.Fatal("the queue outlived its idle limit")
+	}
+}
+
+// TestAQueueOfSpacedRowsAddsNoRows covers the spacing in a queue: the spaced
+// copy heard back is the row pasted, not a new row.
+func TestAQueueOfSpacedRowsAddsNoRows(t *testing.T) {
+	q := newQueueApp(t)
+	q.store.AutoSpace = true
+	q.takeCopy("用Go写", nil)
+	q.refresh()
+	n := len(q.store.History)
+	q.merge = []string{q.rows[0].ID, q.rows[1].ID}
+	q.startQueue()
+	q.press(t)
+	q.takeCopy(q.clipped, nil) // the clipboard heard back
+	if q.clipped != "用 Go 写" || len(q.store.History) != n {
+		t.Fatalf("pasted %q; the history went from %d rows to %d", q.clipped, n, len(q.store.History))
+	}
+}
+
+// TestThePanelsPasteIsNotTheQueues covers a paste from the panel while a
+// queue runs: the ⌘V the panel types is lent to the app, so it pastes the
+// copy chosen, and the queue takes the key back after.
+func TestThePanelsPasteIsNotTheQueues(t *testing.T) {
+	q := newQueueApp(t)
+	q.merge = []string{q.rows[1].ID, q.rows[2].ID}
+	q.startQueue()
+	q.selected = 0
+	q.copyWith(true)
+	if _, held := q.held[pasteKey]; held {
+		t.Fatal("the queue held ⌘V through the panel's paste")
+	}
+	if q.queue.done != 0 || q.clipped != "a" {
+		t.Fatalf("the panel's paste was the queue's: %d done, %q on the clipboard", q.queue.done, q.clipped)
+	}
+	q.timers.fire()
+	if _, held := q.held[pasteKey]; !held {
+		t.Fatal("the queue did not take ⌘V back")
+	}
+}

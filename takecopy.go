@@ -25,10 +25,6 @@ func (a *app) take(text string, image []byte, files []string) {
 	if text == "" && len(image) == 0 && len(files) == 0 {
 		return
 	}
-	// Recording paused, or this copy left out, from the menu bar.
-	if a.skipCopy() {
-		return
-	}
 	// A picture this app put on the clipboard as a file is the picture's row
 	// already, not a copy of files to record again.
 	if len(files) > 0 && allExported(files) {
@@ -37,6 +33,12 @@ func (a *app) take(text string, image []byte, files []string) {
 	// A text past the limit is left out whole: half a log is not what was
 	// copied. It is turned away here, before anything is asked or written.
 	if text != "" && a.store.tooLong(text) {
+		return
+	}
+	// Recording paused, or this copy left out, from the menu bar: after the
+	// copies that are turned away anyway, which do not use up the one left
+	// out.
+	if a.skipCopy() {
 		return
 	}
 	// The panel's own copy of a row, spaced, is that row copied again rather

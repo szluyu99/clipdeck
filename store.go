@@ -6,12 +6,6 @@ import (
 	"log"
 )
 
-// setHotkey asks the system for the keys of acc in place of the ones in
-// place. The new ones are asked for first, so that a refusal leaves the old
-// ones working, and keys the app already holds under another name are not
-// asked for twice, which the system refuses.
-func (a *app) setHotkey(acc string) error { return a.setSlotHotkey(slotPanel, acc) }
-
 // setSlotHotkey has the system give acc to a hotkey of the app, the one it had
 // before let go; acc empty lets the hotkey go and takes none. The one in place
 // stays when the system does not let the app have acc.
@@ -24,6 +18,11 @@ func (a *app) setSlotHotkey(s hotkeySlot, acc string) error {
 			// its own: take everything away and ask once more, then put the
 			// other slot's keys, and this one's old ones on a refusal, back.
 			mygo.GlobalShortcut.UnregisterAll()
+			// ⌘V of a queue running goes with everything else: it is taken
+			// back, or the queue stops rather than say it runs without it.
+			if a.queueing() {
+				a.retakePasteKey()
+			}
 			again := mygo.GlobalShortcut.Register(acc, run)
 			other := hotkeySlot(1 - int(s))
 			if o := other.get(a.store); o != "" {

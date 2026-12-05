@@ -2,6 +2,7 @@ package main
 
 import (
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -163,5 +164,38 @@ func TestThePanelSaysRecordingIsPaused(t *testing.T) {
 	tt.Frame()
 	if a.paused() {
 		t.Fatal("the panel's button did not resume")
+	}
+}
+
+// TestUndoDoesNotPutACopyBackTwice covers a copy cleared, then made again,
+// then the clearing undone: the copy made again is that copy, and is not
+// joined by the cleared one.
+func TestUndoDoesNotPutACopyBackTwice(t *testing.T) {
+	a, _ := pauseApp(t)
+	a.takeCopy("foo", nil)
+	a.clearRecent(15 * time.Minute)
+	a.takeCopy("foo", nil)
+	a.undoClear()
+	n := 0
+	for _, x := range a.store.History {
+		if x.Body == "foo" {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Fatalf("undo left %d rows of the same copy", n)
+	}
+}
+
+// TestACopyTurnedAwayDoesNotUseUpTheOneToIgnore covers a copy too long to
+// record, made while the next copy is to be ignored: it is turned away for
+// its length, and the one after it is the one ignored.
+func TestACopyTurnedAwayDoesNotUseUpTheOneToIgnore(t *testing.T) {
+	a, _ := pauseApp(t)
+	a.store.MaxText = 10
+	a.ignoreNext = true
+	a.takeCopy(strings.Repeat("x", 100), nil)
+	if !a.ignoreNext {
+		t.Fatal("a copy too long to record used up the copy to ignore")
 	}
 }

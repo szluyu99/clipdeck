@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -106,5 +107,29 @@ func TestAPruningWhileOneIsOnItsWayIsNotQueued(t *testing.T) {
 	// asked for while it ran — not one per copy.
 	if n := len(done); n > 2 {
 		t.Errorf("twenty copies asked for %d prunings", n)
+	}
+}
+
+// TestAPruneLeavesAPictureSavedSinceItsSnapshot covers a picture copied while
+// a prune is on its way: the prune's set of used pictures was taken before,
+// and does not name it, but its file is newer than the set and is left.
+func TestAPruneLeavesAPictureSavedSinceItsSnapshot(t *testing.T) {
+	dir := t.TempDir()
+	old, fresh := filepath.Join(dir, "old.png"), filepath.Join(dir, "fresh.png")
+	for _, p := range []string{old, fresh} {
+		if err := os.WriteFile(p, []byte("x"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	at := time.Now()
+	if err := os.Chtimes(old, at.Add(-time.Hour), at.Add(-time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(fresh, at.Add(time.Second), at.Add(time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	gone := pruneImagesBefore(dir, map[string]bool{}, at)
+	if _, err := os.Stat(fresh); err != nil || len(gone) != 1 || gone[0] != "old.png" {
+		t.Fatalf("the prune took %q and left the new picture: %v", gone, err == nil)
 	}
 }

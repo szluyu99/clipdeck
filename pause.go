@@ -63,7 +63,7 @@ func (a *app) skipCopy() bool {
 	if a.paused() {
 		return true
 	}
-	if a.ignoreNext && time.Since(a.copiedAt) >= copyEcho {
+	if a.ignoreNext && time.Since(a.copiedAt) >= echoWait {
 		a.ignoreNext = false
 		a.syncMenuBar()
 		return true
@@ -163,17 +163,32 @@ func (a *app) undoClear() {
 		return
 	}
 	for _, x := range a.cleared.rows {
-		if !slices.ContainsFunc(a.store.History, func(y Snippet) bool { return y.ID == x.ID }) {
+		// A copy made again since the clearing is a row already, under
+		// another ID: it is not put back twice.
+		if !slices.ContainsFunc(a.store.History, func(y Snippet) bool { return y.ID == x.ID || sameCopy(x, y) }) {
 			a.store.History = append(a.store.History, x)
 		}
 	}
 	slices.SortStableFunc(a.store.History, func(x, y Snippet) int { return y.Updated.Compare(x.Updated) })
+	trimHistory(&a.store, a.store.maxHistory())
 	a.cleared = nil
 	a.save()
 	a.refresh()
 	a.resizePanel()
 	a.syncMenuBar()
 	a.invalidate()
+}
+
+// sameCopy reports whether x and y hold the same copy: one text, the same
+// files, or one picture.
+func sameCopy(x, y Snippet) bool {
+	switch {
+	case x.Image != "" || y.Image != "":
+		return x.Image == y.Image
+	case len(x.Files) > 0 || len(y.Files) > 0:
+		return slices.Equal(x.Files, y.Files)
+	}
+	return x.Body == y.Body
 }
 
 // flashRecorded shows the tick in the menu bar for a moment: a copy was
