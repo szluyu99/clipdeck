@@ -468,7 +468,30 @@ func (k *searchKeys) done() {
 // either end: what a row shows of a text of several lines, and what a search
 // compares against.
 func oneSpace(s string) string {
+	// Most copies are on one line with single spaces already: they are
+	// returned as they are, without the words split and joined again, which
+	// for every row of a long history was most of what making the list cost.
+	if oneSpaced(s) {
+		return s
+	}
 	return strings.Join(strings.Fields(s), " ")
+}
+
+// oneSpaced reports whether s is as oneSpace makes it: no space at either
+// end, and none between its words but one plain space.
+func oneSpaced(s string) bool {
+	space := true // a space at the start is one too many
+	for _, r := range s {
+		if !unicode.IsSpace(r) {
+			space = false
+			continue
+		}
+		if r != ' ' || space {
+			return false
+		}
+		space = true
+	}
+	return !space || s == ""
 }
 
 // saveSnippet keeps text among the snippets, at the end, unless one already

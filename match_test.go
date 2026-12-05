@@ -114,3 +114,23 @@ func TestAMatchFarIntoADeepLineHasOneEllipsis(t *testing.T) {
 		t.Errorf("the row shows %q", shape.text)
 	}
 }
+
+// TestOneSpace covers the line a copy is searched and drawn as: its words
+// with one plain space between them, the text already so returned as it is.
+func TestOneSpace(t *testing.T) {
+	for _, c := range []struct{ in, want string }{
+		{"", ""},
+		{"a b c", "a b c"},
+		{" a b", "a b"},
+		{"a b ", "a b"},
+		{"a  b", "a b"},
+		{"a\tb\nc", "a b c"},
+		{"中文　全角", "中文 全角"},
+		{"a b", "a b"},
+		{"   ", ""},
+	} {
+		if got := oneSpace(c.in); got != c.want {
+			t.Errorf("oneSpace(%q) = %q, want %q", c.in, got, c.want)
+		}
+	}
+}
