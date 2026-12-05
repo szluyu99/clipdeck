@@ -4,7 +4,7 @@ Every release is a tag; the packages are on the
 [releases page](https://github.com/szluyu99/clipdeck/releases). This file says what a version means
 when it comes up in an update prompt.
 
-## Unreleased
+## 0.10.1
 
 - **Paste one by one.** Choose rows with ⇧, press ⌥⏎ or "One by One", and each ⌘V in any app
   pastes the next, in the order chosen: a form filled in field by field without going back to the
