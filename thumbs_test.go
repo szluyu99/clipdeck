@@ -98,15 +98,6 @@ func TestTheThumbsAreNotMadeTwice(t *testing.T) {
 	}
 }
 
-func (a *app) thumbDrawn(name string) bool {
-	for _, x := range a.thumbOrder {
-		if x == name {
-			return true
-		}
-	}
-	return false
-}
-
 // waitFor waits for cond, failing the test if it never holds. It is the
 // condition that is waited for, not a time: the small copies are made beside
 // the frame, and how long a decode takes is the machine's business.

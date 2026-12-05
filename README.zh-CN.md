@@ -28,6 +28,7 @@ macOS 剪贴板历史与片段工具，基于 [MyGo](https://github.com/egoist/m
 - 中英文加空格：⌥⏎ 把 `用Go写的3个工具` 复制为 `用 Go 写的 3 个工具`，也可在设置中对所有文字
   复制生效。JSON、链接、路径不做修改。
 - 文件：⌘O 打开，⌘R 在访达中显示，⌘L 快速查看，⌥⌘C 复制路径；可直接拖到其他应用。
+- 图片：⌘O 打开，⌘L 快速查看，⌥⏎ 复制为 PNG 文件，可粘贴到访达。
 
 **片段**
 
@@ -78,19 +79,21 @@ macOS 版使用自签名证书，而非苹果开发者 ID。下载版首次打�
 | 操作 | 按键 |
 |---|---|
 | 打开 / 关闭面板 | ⌘⇧Space（可修改） |
+| 直接打开片段 | 默认无（可设置） |
 | 复制 / 复制并粘贴 | ⏎ / ⌘⏎（顺序由设置决定） |
-| 加空格或按原文复制；多选时依次粘贴 | ⌥⏎ |
+| 文字：加空格或按原文复制 · 图片：复制为 PNG 文件 · 多选：依次粘贴 | ⌥⏎ |
 | 多选 | ⇧↑ ⇧↓、⇧ 点击 |
 | 选中第 N 行，再按一次复制 | ⌘1 – ⌘9 |
-| 切换历史 / 片段 | Tab |
+| 切换历史 / 片段 | Tab、⇧Tab |
 | 搜索 | ⌘F |
-| 存为片段 / 新建片段 / 编辑片段 | ⌘S / ⌘N / ⌘E |
+| 存为片段 / 新建片段 / 编辑片段 | ⌘S / ⌘N / ⌘E（⌘R） |
 | 置顶 / 删除 | ⌘P / ⌘D |
 | 打开（链接、文件、图片） | ⌘O |
-| 在访达中显示 / 快速查看 / 复制路径 | ⌘R / ⌘L / ⌥⌘C |
+| 在访达中显示 / 快速查看 / 复制路径 | ⌘R / ⌘L / ⌥⌘C（文件；⌘L 也适用于图片） |
 | 移动片段 | ⌘[ / ⌘] |
 | 缩放 | ⌘+ / ⌘- / ⌘0 |
-| 关闭面板 | Esc、⌘W |
+| 依次清除搜索、多选或筛选，最后关闭面板 | Esc |
+| 关闭面板 | ⌘W |
 | 设置 | ⌘, |
 
 ## 数据
@@ -113,8 +116,9 @@ go test -bench . -run xxx        # 基准测试，含 5000 条历史的场景（
 
 `scripts/dev-app.sh` 构建 **ClipDeck Dev**（`dist/ClipDeck Dev.app`），与已安装版本并存，使用
 独立的标识、数据目录、快捷键（⌘⇧B）和橙色图标。它使用 [mygo.json](mygo.json) 中的
-`ClipDeck Dev Signing` 证书签名，重新构建后辅助功能权限仍然有效。设置 `CLIPDECK_DEV=1` 运行
-`go tool mygo dev` 可构建同一应用，并在源码变化时自动重建。
+`ClipDeck Dev Signing` 证书签名，重新构建后辅助功能权限仍然有效。`CLIPDECK_DEV=1 go tool mygo dev`
+以 Dev 的名称、数据目录、快捷键和菜单栏图标运行源码，并在变化时自动重建；Dev 的包标识和应用图标
+（由 `scripts/devicon.go` 生成）只来自 `dev-app.sh`。
 
 界面文字位于 [locales/](locales/)：[zh-Hans.json](locales/zh-Hans.json) 为源语言，
 [en.json](locales/en.json) 为译文。生成的访问器一并提交。
@@ -138,8 +142,8 @@ go test -bench . -run xxx        # 基准测试，含 5000 条历史的场景（
 | `MACOS_SIGNING_CERT`、`MACOS_SIGNING_CERT_PASSWORD` | 自签名代码签名证书的 base64 `.p12` 及其密码 |
 
 固定的证书使辅助功能权限在更新后保持有效；缺少时构建为 ad hoc 签名，每次更新都需重新授权。
-更换证书时，创建 Key Usage 与 Extended Key Usage 均为 critical「Code Signing」的证书，导出为
-`.p12`，并替换上述两个 secret。
+发布流程只使用名为 `ClipDeck Release Signing` 的签名身份。更换证书时，创建同名、Key Usage 与
+Extended Key Usage 均为 critical「Code Signing」的证书，导出为 `.p12`，并替换上述两个 secret。
 
 ## 许可
 

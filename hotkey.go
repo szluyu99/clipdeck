@@ -186,9 +186,6 @@ func storedHotkey(acc string) string {
 	return acc
 }
 
-// registered reports whether the system has the app's shortcut now.
-func (a *app) registered() bool { return a.slotRegistered(slotPanel) }
-
 // slotRegistered reports whether the system has the slot's keys now; a slot
 // with no keys has nothing to have.
 func (a *app) slotRegistered(s hotkeySlot) bool {
@@ -306,10 +303,6 @@ func (a *app) cancelRecording() {
 	a.recording, a.recordingSnippets = false, false
 	a.invalidate()
 }
-
-// applyHotkey takes acc as the hotkey, if the system lets ClipDeck have it.
-// The one in place stays as it is when it does not.
-func (a *app) applyHotkey(acc string) { a.applySlotHotkey(slotPanel, acc) }
 
 func (a *app) applySlotHotkey(s hotkeySlot, acc string) {
 	errp := a.errOf(s)

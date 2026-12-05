@@ -4,8 +4,9 @@ ClipDeck aims to feel like part of macOS and to stay small enough to read in an 
 For a large change, open a [discussion](https://github.com/szluyu99/clipdeck/discussions) or an
 issue first.
 
-Welcome: bugs reproducible on a real Mac (steps, result, expectation), translations (a new
-catalog in `locales/` plus a row in the language setting), and small usability improvements.
+Welcome: bugs reproducible on a real Mac (steps, result, expectation); translations (a new catalog
+in `locales/`, then `go tool mygo generate .`; the language list follows the catalogs); and small
+usability improvements.
 
 ## Conventions
 

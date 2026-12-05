@@ -29,6 +29,7 @@ native UI. One Go binary, no cgo, no Electron.
   applies it to every text copy. JSON, links and paths are left unchanged.
 - Files: ⌘O opens, ⌘R reveals in the Finder, ⌘L previews in Quick Look, ⌥⌘C copies their paths;
   rows can be dragged into other apps.
+- Pictures: ⌘O opens, ⌘L previews, ⌥⏎ copies as a PNG file for the Finder.
 
 **Snippets**
 
@@ -37,7 +38,7 @@ native UI. One Go binary, no cgo, no Electron.
 **Menu bar**
 
 - Pause recording for 15 minutes, an hour or until resumed; ignore the next copy.
-- Clear the last 15 minutes, hour or day of history, with undo for ten minutes.
+- Clear the history of the last 15 minutes, the last hour or today, with undo for ten minutes.
 - Quick switches for spacing, paste after copy and the copy sound.
 - The icon shows a tick when a copy is recorded and a pause mark while paused.
 
@@ -81,19 +82,21 @@ Accessibility permission, which the app requests when first needed.
 | Action | Keys |
 |---|---|
 | Open or close the panel | ⌘⇧Space (configurable) |
+| Open on the snippets | none by default (configurable) |
 | Copy / copy and paste | ⏎ / ⌘⏎ (order set in settings) |
-| Copy spaced or as written; on a merge, paste one by one | ⌥⏎ |
+| Text: copy spaced or as written · picture: copy as PNG file · several rows: paste one by one | ⌥⏎ |
 | Choose several rows | ⇧↑ ⇧↓, ⇧-click |
 | Choose row N; again to copy | ⌘1 – ⌘9 |
-| History / snippets | Tab |
+| History / snippets | Tab, ⇧Tab |
 | Search | ⌘F |
-| Keep as snippet / new snippet / edit snippet | ⌘S / ⌘N / ⌘E |
+| Keep as snippet / new snippet / edit snippet | ⌘S / ⌘N / ⌘E (⌘R) |
 | Pin / delete | ⌘P / ⌘D |
 | Open (link, file, picture) | ⌘O |
-| Reveal in Finder / Quick Look / copy paths | ⌘R / ⌘L / ⌥⌘C |
+| Reveal in Finder / Quick Look / copy paths | ⌘R / ⌘L / ⌥⌘C (files; ⌘L also pictures) |
 | Move a snippet | ⌘[ / ⌘] |
 | Zoom | ⌘+ / ⌘- / ⌘0 |
-| Close the panel | Esc, ⌘W |
+| Clear the search, selection or filter, then close the panel | Esc |
+| Close the panel | ⌘W |
 | Settings | ⌘, |
 
 ## Data
@@ -118,8 +121,9 @@ go test -bench . -run xxx        # benchmarks, including a 5000-copy history (be
 `scripts/dev-app.sh` builds **ClipDeck Dev** (`dist/ClipDeck Dev.app`), which runs beside the
 installed app with its own identifier, store, shortcut (⌘⇧B) and an orange icon. It is signed with
 the `ClipDeck Dev Signing` certificate named in [mygo.json](mygo.json), so the Accessibility
-permission survives rebuilds. `go tool mygo dev` with `CLIPDECK_DEV=1` builds the same app and
-rebuilds it on change.
+permission survives rebuilds. `CLIPDECK_DEV=1 go tool mygo dev` runs the source under the Dev name,
+store, shortcut and menu bar icon, and rebuilds on change; the Dev bundle identifier and app icon
+(made by `scripts/devicon.go`) come only from `dev-app.sh`.
 
 Interface text lives in [locales/](locales/): [zh-Hans.json](locales/zh-Hans.json) is the source,
 [en.json](locales/en.json) the translation. The generated accessors are committed.
@@ -137,8 +141,8 @@ Interface text lives in [locales/](locales/): [zh-Hans.json](locales/zh-Hans.jso
 | [card.go](card.go) | hover preview |
 | [copy.go](copy.go) | copy, paste, sound |
 | [takecopy.go](takecopy.go) | recording copies from the clipboard |
-| [store.go](store.go), [storewrite.go](storewrite.go) | reading and writing the store |
-| [model.go](model.go) | the store's types and history operations |
+| [model.go](model.go) | the store's types, loading and saving, history operations |
+| [store.go](store.go), [storewrite.go](storewrite.go) | hotkey registration, history limit and clearing; saving beside the main thread |
 | [kinds.go](kinds.go), [link.go](link.go) | colours, links, JSON and paths |
 | [linktitle.go](linktitle.go) | fetching link titles (never on the local network) |
 | [files.go](files.go), [picturefile.go](picturefile.go) | copied files; pictures copied as files |
@@ -156,7 +160,7 @@ Interface text lives in [locales/](locales/): [zh-Hans.json](locales/zh-Hans.jso
 | [backup.go](backup.go) | export and import |
 | [updates.go](updates.go) | self-update |
 | [hotkey.go](hotkey.go), [labels.go](labels.go), [language.go](language.go), [welcome.go](welcome.go), [quit.go](quit.go) | shortcuts, cached labels, language, first launch, quitting |
-| `*_darwin.go`, `*_other.go` | platform code: sound, paste, files, source app |
+| `*_darwin.go`, `*_other.go` | platform code: sound, paste, files, app and file icons |
 | [Casks/clipdeck.rb](Casks/clipdeck.rb) | Homebrew cask |
 
 ## Releasing
@@ -177,7 +181,8 @@ Repository secrets:
 | `MACOS_SIGNING_CERT`, `MACOS_SIGNING_CERT_PASSWORD` | base64 `.p12` of the self-signed code-signing certificate, and its password |
 
 A stable certificate keeps the Accessibility permission across updates; without it the build is
-signed ad hoc and each update asks again. To renew it, create a certificate with critical Key Usage
+signed ad hoc and each update asks again. The workflow signs only with an identity named
+`ClipDeck Release Signing`. To renew it, create a certificate of that name with critical Key Usage
 and Extended Key Usage "Code Signing", export it as `.p12`, and replace both secrets.
 
 ## Licence

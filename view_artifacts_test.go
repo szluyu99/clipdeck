@@ -8,8 +8,6 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
-
-	"github.com/egoist/mygo/ui"
 )
 
 const longBody = "第一行很长的内容 alpha beta gamma\n第二行 delta epsilon\n第三行 zeta eta theta 结尾标记XYZ"
@@ -45,19 +43,6 @@ func testApp(t *testing.T) *app {
 // by the words drawn: the rows draw two lines of a copy of several lines now,
 // so a second line in the panel is no longer the card's alone.
 func cardShown(a *app) bool { return a.cardItem.ID != "" }
-
-func hover(t *testing.T, tt *ui.Tester, title string) {
-	t.Helper()
-	r, ok := tt.Find(title)
-	if !ok {
-		t.Fatalf("row %q missing: %q", title, tt.Texts())
-	}
-	tt.Move(r.X+r.W/2, r.Y+r.H/2)
-	tt.Frame()
-	tt.Advance(defaultHoverDelay + 50*time.Millisecond)
-	tt.Advance(300 * time.Millisecond)
-	tt.Frame()
-}
 
 // onePixelPNG is a PNG of a single black pixel, for a test that needs a real
 // picture where an icon goes.

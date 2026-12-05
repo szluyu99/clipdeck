@@ -4,6 +4,17 @@ Every release is a tag; the packages are on the
 [releases page](https://github.com/szluyu99/clipdeck/releases). This file says what a version means
 when it comes up in an update prompt.
 
+## Unreleased
+
+- **Fixed: the panel's paste while pasting one by one** pasted the queue's next row instead of the
+  copy chosen. The panel's ⌘V is now the app's paste, and the queue takes ⌘V back after it.
+- **Fixed: pasting spaced rows one by one** added a row to the history for each.
+- **Fixed: a queue left alone** could keep ⌘V for up to ten minutes rather than five after its
+  last paste, and a change of shortcut in the settings could take ⌘V from a running queue.
+- **Fixed: undoing a clearing** could put back a copy made again since, as a second row.
+- **Fixed: a copy turned away for its length** used up "Ignore the Next Copy".
+- **Fixed: a picture copied while old pictures were being cleaned up** could lose its file.
+
 ## 0.10.1
 
 - **Paste one by one.** Choose rows with ⇧, press ⌥⏎ or "One by One", and each ⌘V in any app
