@@ -272,5 +272,12 @@
   "today": "Today",
   "undoClear": "Undo Clear ({count})",
   "recordingPaused": "recording paused",
-  "menuPasteAfterCopy": "Paste After Copying with Enter"
+  "menuPasteAfterCopy": "Paste After Copying with Enter",
+  "queueStart": "One by One",
+  "queueStartHint": "⌥⏎: each ⌘V then pastes the next, in the order chosen",
+  "queueNeedsAccess": "Pasting one by one needs the Accessibility permission",
+  "queueNoKey": "Could not take ⌘V: {error}",
+  "queueProgress": "{done}/{total}",
+  "queueStatus": "Pasting one by one: {done} of {total} pasted, ⌘V pastes the next",
+  "queueStop": "Stop Pasting One by One"
 }

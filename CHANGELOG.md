@@ -4,6 +4,17 @@ Every release is a tag; the packages are on the
 [releases page](https://github.com/szluyu99/clipdeck/releases). This file says what a version means
 when it comes up in an update prompt.
 
+## Unreleased
+
+- **Paste one by one.** Choose rows with ⇧, press ⌥⏎ or "One by One", and each ⌘V in any app
+  pastes the next, in the order chosen: a form filled in field by field without going back to the
+  panel. The menu bar counts them; ⌘V is given back after the last one, when the queue is stopped
+  from the menu bar or the panel, or after five minutes without a paste.
+- **The merge bar fits the panel**: Clear is a cross, so the copy's button shows whole.
+- **The list is made faster for a long history**: a copy already on one line is kept as it is,
+  not split into words and joined again. With 5000 copies, making the list went from 2.1 to
+  1.7 ms and from 8154 allocations to 737.
+
 ## 0.10.0
 
 - **Recording pauses from the menu bar**, for 15 minutes, an hour or until resumed — while a

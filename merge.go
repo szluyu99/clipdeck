@@ -187,22 +187,26 @@ func (a *app) mergeBar(c *ui.Context, t *ui.Theme) {
 	}
 	ui.Row(c).Height(mergeBarHeight-6).Padding(0, 10).Gap(10).AlignItems(ui.Center).Radius(8).
 		Background(t.Accent.Alpha(.1)).Border(1, t.Accent.Alpha(.3)).Shrink(0).Children(func() {
-		ui.Text(c, locales.MergeCount(len(a.merge))).FontSize(12).Bold().TextColor(t.Accent)
+		ui.Text(c, locales.MergeCount(len(a.merge))).FontSize(12).Bold().TextColor(t.Accent).SingleLine().Shrink(0)
 		ui.Spacer(c).Grow(1)
-		ui.Text(c, locales.MergeJoin()).FontSize(11).TextColor(t.TextMuted)
 		join := a.store.MergeJoin
 		if ui.Segmented(c, &join, mergeJoinLabels()...).Label(locales.MergeJoin()).KeepFocus().Changed() {
 			a.store.MergeJoin = join
 			a.save()
 		}
-		if ui.Button(c, locales.MergeClear()).KeepFocus().Shrink(0).Clicked() {
-			a.later(a.clearMerge)
+		// Let go by a cross, its words in its tooltip: the bar has the room
+		// of the panel's width, and the copy's button is what must show whole.
+		a.rowAction(c, crossIcon, locales.MergeClear(), t.Danger, t.TextMuted, func() { a.later(a.clearMerge) })
+		if ui.Button(c, locales.QueueStart()).KeepFocus().Shrink(0).Tooltip(locales.QueueStartHint()).Clicked() {
+			a.later(a.startQueue)
 		}
 		if ui.PrimaryButton(c, locales.MergeCopy()).KeepFocus().Shrink(0).Clicked() {
 			a.later(func() { a.copyMerge(false) })
 		}
 	})
 }
+
+var crossIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`))
 
 // mergeMark draws the place of a chosen row in the merge, where its number is.
 func (a *app) mergeMark(c *ui.Context, at int, t *ui.Theme) {

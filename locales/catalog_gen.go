@@ -3881,3 +3881,101 @@ func MenuPasteAfterCopy() string { return In(i18n.Locale()).MenuPasteAfterCopy()
 func (msgs Messages) MenuPasteAfterCopy() string {
 	return Catalog.Format(msgs.locale, "menuPasteAfterCopy", nil)
 }
+
+// QueueStart says "依次粘贴"
+// in the language the app shows.
+//
+// Merge bar button: paste the chosen rows one per ⌘V.
+func QueueStart() string { return In(i18n.Locale()).QueueStart() }
+
+// QueueStart says "依次粘贴"
+// in the language of msgs.
+//
+// Merge bar button: paste the chosen rows one per ⌘V.
+func (msgs Messages) QueueStart() string {
+	return Catalog.Format(msgs.locale, "queueStart", nil)
+}
+
+// QueueStartHint says "⌥⏎：之后每按一次 ⌘V，按选择顺序粘贴下一条"
+// in the language the app shows.
+//
+// Tooltip of the queue button.
+func QueueStartHint() string { return In(i18n.Locale()).QueueStartHint() }
+
+// QueueStartHint says "⌥⏎：之后每按一次 ⌘V，按选择顺序粘贴下一条"
+// in the language of msgs.
+//
+// Tooltip of the queue button.
+func (msgs Messages) QueueStartHint() string {
+	return Catalog.Format(msgs.locale, "queueStartHint", nil)
+}
+
+// QueueNeedsAccess says "依次粘贴需要辅助功能权限"
+// in the language the app shows.
+//
+// A queue cannot type ⌘V without the permission.
+func QueueNeedsAccess() string { return In(i18n.Locale()).QueueNeedsAccess() }
+
+// QueueNeedsAccess says "依次粘贴需要辅助功能权限"
+// in the language of msgs.
+//
+// A queue cannot type ⌘V without the permission.
+func (msgs Messages) QueueNeedsAccess() string {
+	return Catalog.Format(msgs.locale, "queueNeedsAccess", nil)
+}
+
+// QueueNoKey says "无法接管 ⌘V：{error}"
+// in the language the app shows.
+//
+// The queue could not take ⌘V.
+func QueueNoKey(error string) string { return In(i18n.Locale()).QueueNoKey(error) }
+
+// QueueNoKey says "无法接管 ⌘V：{error}"
+// in the language of msgs.
+//
+// The queue could not take ⌘V.
+func (msgs Messages) QueueNoKey(error string) string {
+	return Catalog.Format(msgs.locale, "queueNoKey", map[string]any{"error": error})
+}
+
+// QueueProgress says "{done}/{total}"
+// in the language the app shows.
+//
+// Menu bar title while a queue runs.
+func QueueProgress(done int, total int) string { return In(i18n.Locale()).QueueProgress(done, total) }
+
+// QueueProgress says "{done}/{total}"
+// in the language of msgs.
+//
+// Menu bar title while a queue runs.
+func (msgs Messages) QueueProgress(done int, total int) string {
+	return Catalog.Format(msgs.locale, "queueProgress", map[string]any{"done": done, "total": total})
+}
+
+// QueueStatus says "依次粘贴中：已粘贴 {done}/{total}，⌘V 粘贴下一条"
+// in the language the app shows.
+//
+// What a running queue says.
+func QueueStatus(done int, total int) string { return In(i18n.Locale()).QueueStatus(done, total) }
+
+// QueueStatus says "依次粘贴中：已粘贴 {done}/{total}，⌘V 粘贴下一条"
+// in the language of msgs.
+//
+// What a running queue says.
+func (msgs Messages) QueueStatus(done int, total int) string {
+	return Catalog.Format(msgs.locale, "queueStatus", map[string]any{"done": done, "total": total})
+}
+
+// QueueStop says "停止依次粘贴"
+// in the language the app shows.
+//
+// Stop the paste queue.
+func QueueStop() string { return In(i18n.Locale()).QueueStop() }
+
+// QueueStop says "停止依次粘贴"
+// in the language of msgs.
+//
+// Stop the paste queue.
+func (msgs Messages) QueueStop() string {
+	return Catalog.Format(msgs.locale, "queueStop", nil)
+}

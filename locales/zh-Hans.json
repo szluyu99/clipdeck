@@ -1364,5 +1364,59 @@
   "menuPasteAfterCopy": "回车复制并粘贴",
   "@menuPasteAfterCopy": {
     "description": "Menu bar switch: Enter pastes after copying."
+  },
+  "queueStart": "依次粘贴",
+  "@queueStart": {
+    "description": "Merge bar button: paste the chosen rows one per ⌘V."
+  },
+  "queueStartHint": "⌥⏎：之后每按一次 ⌘V，按选择顺序粘贴下一条",
+  "@queueStartHint": {
+    "description": "Tooltip of the queue button."
+  },
+  "queueNeedsAccess": "依次粘贴需要辅助功能权限",
+  "@queueNeedsAccess": {
+    "description": "A queue cannot type ⌘V without the permission."
+  },
+  "queueNoKey": "无法接管 ⌘V：{error}",
+  "@queueNoKey": {
+    "description": "The queue could not take ⌘V.",
+    "placeholders": {
+      "error": {
+        "type": "String",
+        "example": "taken"
+      }
+    }
+  },
+  "queueProgress": "{done}/{total}",
+  "@queueProgress": {
+    "description": "Menu bar title while a queue runs.",
+    "placeholders": {
+      "done": {
+        "type": "int",
+        "example": "2"
+      },
+      "total": {
+        "type": "int",
+        "example": "5"
+      }
+    }
+  },
+  "queueStatus": "依次粘贴中：已粘贴 {done}/{total}，⌘V 粘贴下一条",
+  "@queueStatus": {
+    "description": "What a running queue says.",
+    "placeholders": {
+      "done": {
+        "type": "int",
+        "example": "2"
+      },
+      "total": {
+        "type": "int",
+        "example": "5"
+      }
+    }
+  },
+  "queueStop": "停止依次粘贴",
+  "@queueStop": {
+    "description": "Stop the paste queue."
   }
 }

@@ -103,6 +103,7 @@ func (a *app) syncMenuBar() {
 	if a.tray != nil {
 		a.tray.SetMenu(a.menuBarMenu())
 		a.tray.SetToolTip(a.menuBarToolTip())
+		a.tray.SetTitle(a.queueTitle())
 		a.setTrayIcon(a.trayState())
 		return
 	}
@@ -137,6 +138,7 @@ func (a *app) menuBarMenu() *mygo.Menu {
 		{Label: locales.ShowPanel(hotkeyText(a.store.hotkey())), Click: func(*mygo.MenuItem, *mygo.Window) { a.show() }},
 		mygo.Separator(),
 	}
+	items = append(items, a.queueMenu()...)
 	items = append(items, a.pauseMenu()...)
 	items = append(items, mygo.Separator())
 	items = append(items, a.switchesMenu()...)

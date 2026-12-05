@@ -116,7 +116,9 @@ type app struct {
 	ignoreNext        bool                        // the next copy made elsewhere is not recorded
 	cleared           *cleared                    // what the menu's last clearing took, to put back
 	afterFn           func(time.Duration, func()) // the tests' timer; nil waits
-	winWidth          int                         // the size the panel was last given by the app
+	queue             *pasteQueue                 // the rows a ⌘V pastes one by one, while it runs
+	keys              shortcutHooks
+	winWidth          int // the size the panel was last given by the app
 	winHeight         int
 	panelWasUp        bool      // the panel was up before the settings took the screen
 	recording         bool      // the settings wait for a new hotkey

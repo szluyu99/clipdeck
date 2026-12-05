@@ -48,6 +48,9 @@ func (a *app) panelHeight() int {
 	if a.paused() {
 		h += pauseBarHeight
 	}
+	if a.queueing() {
+		h += queueBarHeight
+	}
 	for i := 0; i < last; i++ {
 		h += a.rowHeight(i)
 	}

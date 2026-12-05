@@ -66,7 +66,10 @@ func (a *app) view(c *ui.Context) {
 	// On a row of files, ⌘R shows them in the Finder, ⌘L looks at them in
 	// Quick Look, and ⌥⌘C copies where they are, as the Finder's Copy as
 	// Pathname: ⌘⇧C is the search field's, which takes it for ⌘C.
-	if keys && !editing && a.selected >= 0 && a.selected < len(a.rows) && a.rows[a.selected].Image != "" {
+	if keys && !editing && a.merging() && c.Shortcut(ui.Alt, ui.KeyEnter) {
+		// ⌥⏎ on a merge pastes its rows one by one, a ⌘V each.
+		a.later(a.startQueue)
+	} else if keys && !editing && a.selected >= 0 && a.selected < len(a.rows) && a.rows[a.selected].Image != "" {
 		switch {
 		case c.Shortcut(ui.Cmd, ui.KeyL):
 			a.later(a.previewPicture)
@@ -248,6 +251,7 @@ func (a *app) view(c *ui.Context) {
 			a.welcome(c, t)
 		}
 		a.pauseBar(c, t)
+		a.queueBar(c, t)
 		a.filterBar(c, said)
 		if a.found != "" && !a.bothKinds && !a.filtering() {
 			// The count of what the search found, beside the field that found
