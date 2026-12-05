@@ -60,6 +60,33 @@ jobs:
       - name: Install NSIS, for the Windows installers
         if: matrix.name == 'Windows'
         run: sudo apt-get update && sudo apt-get install -y nsis
+      # The app is signed with the release certificate when its secret is
+      # there, so that the Accessibility permission a user grants holds from
+      # one release to the next: an ad hoc signature is the file's hash, and
+      # every release is another app to the system. Without the secret — a
+      # fork's pull request, which secrets never reach — the build is ad hoc.
+      - name: Import the release certificate
+        if: matrix.name == 'macOS'
+        env:
+          CERT: ${{ secrets.MACOS_SIGNING_CERT }}
+          CERT_PASSWORD: ${{ secrets.MACOS_SIGNING_CERT_PASSWORD }}
+        run: |
+          if [ -z "$CERT" ]; then
+            echo "::warning::MACOS_SIGNING_CERT is not set: signing ad hoc, and an upgrade will ask for the Accessibility permission again"
+            exit 0
+          fi
+          echo "$CERT" | openssl base64 -d -A > "$RUNNER_TEMP/cert.p12"
+          keychain="$HOME/Library/Keychains/build.keychain-db"
+          password="$(openssl rand -hex 16)"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          # codesign may use the key without asking, which a runner cannot answer.
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain"
+          rm -f "$RUNNER_TEMP/cert.p12"
+          security find-identity -p codesigning | grep -q "ClipDeck Release Signing"
       - name: Build
         env:
           # Signs the update manifests that installed apps check. Without it
@@ -71,12 +98,14 @@ jobs:
           if [ -z "$MYGO_UPDATER_PRIVATE_KEY" ]; then
             echo "::warning::MYGO_UPDATER_PRIVATE_KEY is not set: this build cannot be updated into"
           fi
-          # Ad hoc, though mygo.json names a certificate: the runners have no
-          # keychain with ClipDeck Dev Signing in it, and codesign would fail
-          # rather than sign with an identity it cannot find. The certificate
-          # is the build machine's, which makes the Accessibility permission a
-          # rebuild of the source needs hold from one build to the next.
-          go tool mygo build -platform "${{ matrix.platform }}" -version "$version" -sign - -o build .
+          # The release certificate when it was imported, else ad hoc. Not
+          # mygo.json's, which is the build machine's.
+          sign="-"
+          if security find-identity -p codesigning 2>/dev/null | grep -q "ClipDeck Release Signing"; then
+            sign="ClipDeck Release Signing"
+          fi
+          go tool mygo build -platform "${{ matrix.platform }}" -version "$version" -sign "$sign" -o build .
+          if [ "$sign" = "-" ]; then echo "signed ad hoc"; else echo "signed with $sign"; fi
           ls -la build/*/
       - name: Collect the installers
         run: |

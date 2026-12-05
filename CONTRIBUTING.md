@@ -63,7 +63,8 @@ Some habits this code has, which a pull request should follow:
 ## Releases and the update key
 
 Builds sign their update manifests with `MYGO_UPDATER_PRIVATE_KEY`, which lives in the repository's
-secrets and nowhere else. Without it a build still makes installers, but nothing can update into
+secrets and nowhere else; the Mac app is signed with the certificate in `MACOS_SIGNING_CERT` (see
+the README's Releasing). Without it a build still makes installers, but nothing can update into
 it, so a release made without it reaches only people who download by hand.
 
 ```sh

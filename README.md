@@ -183,6 +183,16 @@ git tag v0.5.1 && git push origin v0.5.1
 three platforms at once and uploads the packages to that tag's release. Run by hand, it builds
 without publishing, and the packages are in the run's artifacts.
 
+The Mac app is signed with the certificate in the `MACOS_SIGNING_CERT` secret — the base64 of a
+`.p12` of a self-signed code signing certificate — and its password in
+`MACOS_SIGNING_CERT_PASSWORD`. A certificate rather than an ad hoc signature is what keeps the
+Accessibility permission a user grants from one release to the next: an ad hoc signature is the
+file's hash, so the system takes every release for another app. Without the secret the build is
+ad hoc, and each upgrade asks for the permission again. Being self-signed, it does not stand
+in for a Developer ID: a first download still needs Finder's Open With. To renew it, make another
+certificate with Key Usage "Code Signing" and Extended Key Usage "Code Signing" critical, export it
+as a `.p12`, and set both secrets.
+
 ## Licence
 
 MIT. [MyGo](https://github.com/egoist/mygo) is MIT too.
