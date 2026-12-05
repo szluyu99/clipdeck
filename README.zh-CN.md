@@ -4,37 +4,52 @@
 [![Go](https://img.shields.io/badge/Go-1.27+-00ADD8?logo=go)](https://go.dev)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-macOS 上的剪贴板历史和片段工具，用 [MyGo](https://github.com/egoist/mygo) 的原生 UI 画出来。
-按快捷键唤出面板，搜一下刚复制的东西，回车复制。纯 Go 单文件，没有 cgo，也不是 Electron。
+macOS 剪贴板历史与片段工具，基于 [MyGo](https://github.com/egoist/mygo) 原生 UI。单个 Go
+可执行文件，不依赖 cgo 和 Electron。
 
 **[English](README.md)**
 
-## 它做什么
+## 功能
 
-- **剪贴板历史**：复制过的文本和图片自动记录，上限自己定（默认 100 条）。条目可以置顶，
-  置顶的既不会被自动淘汰，也不会被「清空历史」删掉。
-- **片段**：长期反复用的内容。按 ⌘E（或行尾的笔）面板就地变成编辑器，标题和正文一起改，
-  ⌘S 保存、Esc 取消。可以拖动排序，也可以用 ⌘[ 和 ⌘] 挪。
-- **搜索**：标题和正文都能搜；⌘F 把光标放回搜索框。
-- **只看文字或只看图片**：列表里两种都有时，上面会出现一行分类——全部 / 文字 / 图片。一百行文字里夹着几张截图，想找那张图的时候很难翻。
-- **悬浮预览**：只在条目显示不全时出现——多行文本、被截断的一行、图片。卡片开在条目旁边，
-  可以滚动查看；等待时间在设置里调。
-- **出现位置**：屏幕上方、中间、下方，跟随鼠标，或上次的位置。拖面板的任意空白处可以移动，
-  拖边缘可以改大小。
-- **面板会告诉你回车要做什么**：底栏一直写着「⏎ 复制 · ⌘⏎ 复制并粘贴」，跟着设置变；
-  ⌘⏎ 永远做另外那件事。
-- **粘贴到刚才的应用**（可选）：回车除了复制，还直接粘进唤起面板之前那个应用，省一次 ⌘V。
-  需要系统「辅助功能」权限；粘不进去时面板会说原因。
-- **复制音效**：让「复制成功」听得见，尤其面板复制完就收起的时候。
-- **菜单栏图标**：点开能显示面板、进设置、退出。快捷键被别的应用占住时，这是进来的路。
-- **中英双语**：跟随系统，或在设置里选。
-- **自动更新**：每天在后台查一次，从本仓库的 release 下载签过名的更新，装好后提示重启；菜单栏「检查更新…」可以立刻查。
-- **备份**：片段和设置可以导成一个 JSON 文件，换台 Mac 或者误操作之后导回来。历史不在备份里——那是你复制过的东西，不是你攒下来的东西。
-- **只跑一个**：再次启动会把这次启动交给已经在跑的那一份并显示它的面板，而不是并排再开一个。
+**历史**
+
+- 记录复制的文本、图片和访达中复制的文件；默认保留 2000 条，可另设保留天数。置顶的条目不会被
+  淘汰或清空。
+- 识别颜色、链接、JSON 和文件路径：颜色显示色块，可复制为 HEX、RGB、HSL；链接显示网页标题；
+  JSON 可复制为格式化或压缩形式；路径可在访达中打开。
+- 显示每条复制的来源应用；分类栏可按类型或来源应用筛选。
+- 跳过密码管理器标记为隐藏的内容。
+
+**使用**
+
+- ⏎ 复制，或复制后粘贴到之前的应用（由设置决定）；⌘⏎ 执行另一种。
+- 合并复制：用 ⇧ 多选，按换行、空行、空格或逗号连接。
+- 依次粘贴：多选后，在任意应用中每按一次 ⌘V 按选择顺序粘贴下一条。
+- 中英文加空格：⌥⏎ 把 `用Go写的3个工具` 复制为 `用 Go 写的 3 个工具`，也可在设置中对所有文字
+  复制生效。JSON、链接、路径不做修改。
+- 文件：⌘O 打开，⌘R 在访达中显示，⌘L 快速查看，⌥⌘C 复制路径；可直接拖到其他应用。
+
+**片段**
+
+- 保存常用的文字和文件，⌘E 就地编辑，拖动或 ⌘[ / ⌘] 排序。
+
+**菜单栏**
+
+- 暂停记录 15 分钟、1 小时或直到手动恢复；忽略下一次复制。
+- 清除最近 15 分钟、1 小时或今天的记录，10 分钟内可撤销。
+- 快速切换中英文加空格、回车粘贴、操作音效。
+- 记录到复制时图标显示对勾，暂停时显示暂停标记。
+
+**其他**
+
+- 分页设置，支持搜索；按类型配置行内按钮的显示与顺序；统计每日复制数、来源应用和重复最多的
+  内容。
+- 中英文界面，跟随系统或在设置中选择。
+- 从本仓库 Release 签名自动更新；片段和设置的备份与恢复。
 
 ## 安装
 
-macOS 上可以用 [Homebrew](https://brew.sh)：
+使用 [Homebrew](https://brew.sh)：
 
 ```bash
 brew tap szluyu99/clipdeck https://github.com/szluyu99/clipdeck
@@ -42,115 +57,90 @@ brew trust --cask szluyu99/clipdeck/clipdeck
 brew install --cask clipdeck
 ```
 
-Homebrew 7 只加载被信任的第三方 tap 里的 cask，所以要第二行。这样装的第一次打开不会被系统拦，
-之后和下载版一样自己更新。
+Homebrew 7 只加载已信任的第三方 tap 中的 cask（第二行）。
 
-也可以从 [Releases](https://github.com/szluyu99/clipdeck/releases) 下载：
+或从 [Releases](https://github.com/szluyu99/clipdeck/releases) 下载：
 
 | 平台 | 文件 |
 |---|---|
-| macOS（Intel 和 Apple 芯片通用） | `clipdeck-<版本>.dmg` |
-| Windows | `clipdeck-setup-<版本>-<架构>.exe` 安装版，或 `ClipDeck-portable-<架构>.exe` 免安装版 |
+| macOS（通用） | `clipdeck-<版本>.dmg` |
+| Windows | `clipdeck-setup-<版本>-<架构>.exe`、`ClipDeck-portable-<架构>.exe` |
 | Linux | `.deb`、`.rpm`、`.tar.gz` |
 
-应用用的是自己的签名证书，不是苹果开发者 ID。macOS 第一次打开要右键点「打开」，或者执行
-`xattr -cr /Applications/ClipDeck.app`。Windows 会弹 SmartScreen，点「更多信息」→「仍要运行」。
-**Windows 和 Linux 版只是交叉编译出来的，没在真机上跑过**；macOS 才是这个项目真正对着写的平台。
+macOS 版使用自签名证书，而非苹果开发者 ID。下载版首次打开需在「系统设置 → 隐私与安全性」中
+允许，或执行 `xattr -dr com.apple.quarantine /Applications/ClipDeck.app`；Homebrew 安装无需
+此步骤。Windows 和 Linux 版为交叉编译，未经真机测试。
 
-装好之后：启动一次，然后按快捷键（没改过的话是 ⌘⇧Space）。应用留在菜单栏，从那时起你复制的
-东西都会被记下来。
+首次启动后按 ⌘⇧Space 打开面板。粘贴到其他应用需要「辅助功能」权限，首次使用时会请求。
 
 ## 快捷键
 
-第一行以外，每一个都能用鼠标完成；只有第一行是进来的路。
-
-| 操作 | 快捷键 |
+| 操作 | 按键 |
 |---|---|
-| 唤出 / 收起面板 | ⌘⇧Space（设置里可改） |
-| 复制，或复制并粘贴 | ⏎（按设置选其一） |
-| 上面那两件事的另一件 | ⌘⏎ |
-| 在面板里编辑片段 | ⌘E 或 ⌘R |
-| 收起面板 | Esc 或 ⌘W |
-| 移动选中项 | ↑ / ↓ |
-| 选中第 N 行；已选中时再按一次即复制 | ⌘1 – ⌘9 |
+| 打开 / 关闭面板 | ⌘⇧Space（可修改） |
+| 复制 / 复制并粘贴 | ⏎ / ⌘⏎（顺序由设置决定） |
+| 加空格或按原文复制；多选时依次粘贴 | ⌥⏎ |
+| 多选 | ⇧↑ ⇧↓、⇧ 点击 |
+| 选中第 N 行，再按一次复制 | ⌘1 – ⌘9 |
 | 切换历史 / 片段 | Tab |
-| 回到搜索框 | ⌘F |
-| 把一条历史存成片段 | ⌘S |
-| 新建片段 | ⌘N |
-| 用浏览器打开链接 | ⌘O |
-| 置顶 / 取消置顶（历史） | ⌘P |
-| 删除 | ⌘D |
-| 片段上移 / 下移 | ⌘[ / ⌘] |
+| 搜索 | ⌘F |
+| 存为片段 / 新建片段 / 编辑片段 | ⌘S / ⌘N / ⌘E |
+| 置顶 / 删除 | ⌘P / ⌘D |
+| 打开（链接、文件、图片） | ⌘O |
+| 在访达中显示 / 快速查看 / 复制路径 | ⌘R / ⌘L / ⌥⌘C |
+| 移动片段 | ⌘[ / ⌘] |
+| 缩放 | ⌘+ / ⌘- / ⌘0 |
+| 关闭面板 | Esc、⌘W |
 | 设置 | ⌘, |
 
-## 数据在哪
+## 数据
 
-全部只在本机：`~/Library/Application Support/ClipDeck/snippets.json`，图片在同目录的
-`images/` 下。设置里可以直接打开这个文件夹。
+所有数据保存在本机 `~/Library/Application Support/ClipDeck/`：`snippets.json` 存放历史、片段、
+设置和统计；`images/` 存放图片，每张附带一份 128 像素缩略图。写入时先写临时文件再改名，崩溃不会
+留下不完整的文件。
 
-每张图片旁边存一份 128 像素的小图（`<名字>.png.small`），列表行画的是这份小图，所以画一行
-不需要把整张截图解码一遍。配置文件是先写到旁边的临时文件再改名过去的，复制到一半崩掉也不会
-留下一个读不出来的半个文件（那会被当成「没有历史」，然后被示例数据盖掉）。
+## 开发
 
-## 怎么构建
-
-需要 Go 1.27 以上。
+需要 Go 1.27 及以上。MyGo 命令行工具已在 `go.mod` 中作为 Go tool 锁定。
 
 ```bash
-go test ./...          # 单元测试，无头：面板由 ui.NewTester 构建
-go run .               # 从源码跑
+go test ./...                    # 无头测试，界面由 ui.NewTester 构建
+go run .                         # 从源码运行
+go tool mygo build               # 打包本机平台，输出到 dist/
+go tool mygo generate .          # 修改文案后重新生成 locales/catalog_gen.go
+go test -bench . -run xxx        # 基准测试，含 5000 条历史的场景（bench_big_test.go）
 ```
 
-打包用的 MyGo 命令行工具已在 `go.mod` 里锁成 Go tool，不用另外装：
+`scripts/dev-app.sh` 构建 **ClipDeck Dev**（`dist/ClipDeck Dev.app`），与已安装版本并存，使用
+独立的标识、数据目录、快捷键（⌘⇧B）和橙色图标。它使用 [mygo.json](mygo.json) 中的
+`ClipDeck Dev Signing` 证书签名，重新构建后辅助功能权限仍然有效。设置 `CLIPDECK_DEV=1` 运行
+`go tool mygo dev` 可构建同一应用，并在源码变化时自动重建。
 
-```bash
-go tool mygo build                       # 本机平台，产物在 dist/
-go tool mygo build -platform darwin/universal,windows/amd64,linux/amd64
-go test -bench . -run xxx                # 满 100 条历史时的一帧、一次搜索、记录一次复制
-go tool mygo generate .                  # 改过文案之后
-```
+界面文字位于 [locales/](locales/)：[zh-Hans.json](locales/zh-Hans.json) 为源语言，
+[en.json](locales/en.json) 为译文。生成的访问器一并提交。
 
-### 代码结构
-
-| 文件 | 内容 |
-|---|---|
-| [main.go](main.go) | 程序入口、`app` 的字段、启动流程 |
-| [panel.go](panel.go) | 面板的窗口、出现位置、尺寸、显示与收起 |
-| [view.go](view.go) | 面板画什么：标签页、列表行、底栏 |
-| [rows.go](rows.go) | 列表：过滤、刷新、每行折叠成的一行、相对时间 |
-| [card.go](card.go) | 悬浮预览卡片 |
-| [copy.go](copy.go) | 复制、粘贴、音效 |
-| [store.go](store.go) | 读写配置、清空历史、快捷键注册 |
-| [settings.go](settings.go) | 设置窗口 |
-| [editor.go](editor.go) | 面板内的片段编辑器 |
-| [images.go](images.go) | 图片、缩略图、清理 |
-| [hotkey.go](hotkey.go) | 快捷键的组合与显示 |
-| [menubar.go](menubar.go) | 菜单栏图标 |
-| [language.go](language.go) | 语言选择 |
-| [labels.go](labels.go) | 面板上的固定文案，按语言说一次 |
-| `sound_*.go` `paste_*.go` | 按平台分开：系统提示音、向别的应用粘贴 |
-
-### 多语言
-
-界面文字都在 [locales/](locales/) 下，每种语言一个 ARB 风格的 JSON：
-[zh-Hans.json](locales/zh-Hans.json)（源语言）和 [en.json](locales/en.json)。改文案只改这两个
-文件，然后 `go tool mygo generate .` 生成 `locales/catalog_gen.go`；生成出来的访问器一起提交，
-这样 `go build` 和 `go test` 都不需要这个工具。
-
-没参数的文案会被 catalog 缓存；带参数的每次都要格式化，所以面板上的固定文案是按语言说一次，
-而不是每行说一次（见 [labels.go](labels.go)）。
+代码结构见 [README.md](README.md#code-layout)。
 
 ## 发版
 
-改 [mygo.json](mygo.json) 里的 `version`，提交，然后推一个同名 tag：
+1. 修改 [mygo.json](mygo.json) 的 `version`，并在 [CHANGELOG.md](CHANGELOG.md) 中添加
+   `## x.y.z` 小节（更新提示显示该小节）。
+2. 提交后推送 tag：`git tag vX.Y.Z && git push origin vX.Y.Z`。
 
-```bash
-git tag v0.5.1 && git push origin v0.5.1
-```
+[release.yml](.github/workflows/release.yml) 会运行测试、构建所有平台、发布 Release，并更新
+`main` 上的 Homebrew cask。手动运行时只构建 `mygo.json` 中的版本，产物保存在 artifacts，不发布。
 
-[`.github/workflows/release.yml`](.github/workflows/release.yml) 先跑测试，再同时打包三个平台，
-把产物传到这个 tag 的 Release 并发布。手动运行时只打包不发布，产物在运行记录的 artifacts 里。
+仓库 secrets：
+
+| Secret | 用途 |
+|---|---|
+| `MYGO_UPDATER_PRIVATE_KEY` | 为更新清单签名；已安装的应用只接受用它签名的更新 |
+| `MACOS_SIGNING_CERT`、`MACOS_SIGNING_CERT_PASSWORD` | 自签名代码签名证书的 base64 `.p12` 及其密码 |
+
+固定的证书使辅助功能权限在更新后保持有效；缺少时构建为 ad hoc 签名，每次更新都需重新授权。
+更换证书时，创建 Key Usage 与 Extended Key Usage 均为 critical「Code Signing」的证书，导出为
+`.p12`，并替换上述两个 secret。
 
 ## 许可
 
-MIT。[MyGo](https://github.com/egoist/mygo) 也是 MIT。
+MIT。[MyGo](https://github.com/egoist/mygo) 同为 MIT。
