@@ -169,6 +169,9 @@ func (a *app) thumbUse(name string) {
 	a.thumbOrder = append(a.thumbOrder, name)
 }
 
+// thumbSlots is how many small copies are made at once.
+var thumbSlots = make(chan struct{}, 2)
+
 // makeThumbAside has a picture's small copy made on a goroutine of its own,
 // once, however many frames ask for it meanwhile. The frame after it is made
 // draws the picture.
@@ -188,6 +191,11 @@ func (a *app) makeThumbAside(name string) {
 	made := a.thumbPath(name)
 	inline := a.inlineThumbs
 	make := func() {
+		// A few at a time: each is a whole picture decoded, tens of
+		// megabytes, and a list of old pictures scrolled through fast asks
+		// for every one of them at once.
+		thumbSlots <- struct{}{}
+		defer func() { <-thumbSlots }()
 		data, err := os.ReadFile(path)
 		if err != nil || !writeThumb(made, data) {
 			// A picture that cannot be read, or a small copy that cannot be
