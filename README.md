@@ -18,6 +18,8 @@ native UI. One Go binary, no cgo, no Electron.
 - Recognises colours, links, JSON and file paths: a colour shows a swatch and copies as HEX, RGB
   or HSL; a link shows its page title; JSON copies formatted or compact; a path opens in the Finder.
 - Shows the app each copy came from; the filter bar narrows the list by kind or by app.
+- Finds pictures by the text in them: each picture is read on the Mac with Vision, in Chinese and
+  English, and a search shows the line it was found by.
 - Skips copies that password managers mark as concealed, and copies made in apps listed in the
   settings or left out from the filter bar.
 
@@ -160,6 +162,7 @@ Interface text lives in [locales/](locales/): [zh-Hans.json](locales/zh-Hans.jso
 | [linktitle.go](linktitle.go) | fetching link titles (never on the local network) |
 | [files.go](files.go), [picturefile.go](picturefile.go), [pictureformats.go](pictureformats.go) | copied files; pictures copied as files, Markdown, data URLs and JPEG |
 | [images.go](images.go), [prune.go](prune.go) | pictures, thumbnails, cleanup |
+| [ocr.go](ocr.go), [ocr_darwin.go](ocr_darwin.go) | reading the text in pictures, for search |
 | [merge.go](merge.go), [queue.go](queue.go) | copying several rows as one; pasting them one by one |
 | [spacing.go](spacing.go) | spacing between Chinese and English |
 | [pause.go](pause.go) | pausing, ignoring a copy, clearing recent copies |

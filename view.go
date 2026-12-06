@@ -349,6 +349,10 @@ func (a *app) view(c *ui.Context) {
 							if b := a.thumb(x.Image); b != nil {
 								ui.Image(c, b).Size(48, thumbHeight).Fit(ui.Contain).Radius(4).Shrink(0)
 							}
+							if shape := a.rowShape(i); shape.inPicture {
+								markedText(c, shape, ui.Color{}, t.Accent.Alpha(.25)).Grow(1).Shrink(1).MinWidth(0).Truncated()
+								return
+							}
 							title := imageLabel(x)
 							if a.tab == tabSnippets && x.Title != "" {
 								title = x.Title

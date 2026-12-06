@@ -499,6 +499,9 @@ type rowShape struct {
 	total int
 	// marks are where a search's query is in text, while there is one.
 	marks [][2]int
+	// inPicture says text is the line of a picture's text a search found it
+	// by, which the row shows in the place of the picture's name.
+	inPicture bool
 }
 
 // shapeMax is as much of a copy of several lines as a row draws: the two lines

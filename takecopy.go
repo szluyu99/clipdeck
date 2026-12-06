@@ -150,6 +150,9 @@ func (a *app) record(text string, image []byte, files []string, rich richText, f
 	// The copy may have pushed the oldest one out of the history, and its
 	// picture with it.
 	a.pruneImages()
+	if name != "" {
+		a.readPictures()
+	}
 	a.refresh()
 	if chosen != "" {
 		a.selectID(chosen)

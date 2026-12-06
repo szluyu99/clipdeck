@@ -204,7 +204,7 @@ func sameSnippet(a, b Snippet) bool {
 	return a.ID == b.ID && a.Title == b.Title && a.Body == b.Body && a.Updated.Equal(b.Updated) &&
 		a.Pinned == b.Pinned && a.Image == b.Image && a.W == b.W && a.H == b.H &&
 		slices.Equal(a.Files, b.Files) && a.LinkTitle == b.LinkTitle && a.Count == b.Count && a.Source == b.Source &&
-		a.HTML == b.HTML && a.RTF == b.RTF
+		a.HTML == b.HTML && a.RTF == b.RTF && a.ImageText == b.ImageText && a.ImageRead == b.ImageRead
 }
 
 // readStoreDB reads the store kept in the log at path without opening it for

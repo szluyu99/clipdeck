@@ -45,6 +45,13 @@ func shapeFor(x Snippet, q string, title bool, n int) rowShape {
 		}
 		return rowShape{text: filesName(x), lines: 2, total: total}
 	}
+	if x.Image != "" && q != "" && !containsFold(oneSpace(imageLabel(x)), q) {
+		// Found by the text in it, a picture shows the line it was found by.
+		if line, _, ok := matchedLine(x.ImageText, q); ok {
+			text := window(line, q)
+			return rowShape{text: text, lines: 1, total: 1, marks: marks(text, q), inPicture: true}
+		}
+	}
 	if q == "" || x.Image != "" {
 		return shape
 	}

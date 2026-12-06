@@ -46,6 +46,10 @@ type Snippet struct {
 	// pastes into a document as it was. See richcopy.go.
 	HTML string `json:"html,omitempty"`
 	RTF  string `json:"rtf,omitempty"`
+	// ImageText is the text read in a picture, which a search finds it by;
+	// ImageRead says it was read, which a picture of no text is too. See ocr.go.
+	ImageText string `json:"image_text,omitempty"`
+	ImageRead bool   `json:"image_read,omitempty"`
 }
 type Store struct {
 	Snippets     []Snippet `json:"snippets"`
@@ -410,7 +414,8 @@ func matchingWith(xs []Snippet, q string, keys *searchKeys) []Snippet {
 		if strings.Contains(f.title, q) ||
 			x.LinkTitle != "" && containsFold(x.LinkTitle, q) ||
 			strings.Contains(f.key, q) ||
-			containsFold(oneSpace(imageLabel(x)), q) {
+			containsFold(oneSpace(imageLabel(x)), q) ||
+			x.ImageText != "" && containsFold(oneSpace(x.ImageText), q) {
 			out = append(out, x)
 		}
 	}
