@@ -83,10 +83,10 @@ func (a *app) setZoomChoice(choice int) {
 		return
 	}
 	a.store.Zoom = zoomChoices[choice]
-	// The panel's own size is in the points it asks for, which the zoom then
-	// scales: asking for the same points again keeps the panel the size the
-	// user dragged it to, at the new scale.
+	// The windows grow and shrink with what they draw, unless the user gave
+	// them a size of their own: see panelSize.
 	a.resizePanel()
+	a.resizeSettings()
 	a.settingsChanged()
 }
 

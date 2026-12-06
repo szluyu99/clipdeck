@@ -197,11 +197,11 @@ func (a *app) view(c *ui.Context) {
 			// says which app this is, and the room is worth more to the search
 			// field beside it.
 			if !a.store.HideTitle {
-				ui.Text(c, "ClipDeck").FontSize(13).Bold().TextColor(t.TextMuted)
+				ui.Text(c, "ClipDeck").FontSize(13).Bold().TextColor(t.TextMuted).SingleLine().Shrink(0)
 			}
 			// These are click targets, not a focusable segmented control: arrow
 			// keys must remain list navigation keys.
-			ui.Text(c, a.header[tabHistory]).
+			ui.Text(c, a.header[tabHistory]).SingleLine().Shrink(0).
 				TextColor(func() ui.Color {
 					if a.tab == tabHistory {
 						return t.Accent
@@ -209,7 +209,7 @@ func (a *app) view(c *ui.Context) {
 					return t.TextMuted
 				}()).
 				OnClick(func() { a.switchTab(tabHistory) })
-			ui.Text(c, a.header[tabSnippets]).
+			ui.Text(c, a.header[tabSnippets]).SingleLine().Shrink(0).
 				TextColor(func() ui.Color {
 					if a.tab == tabSnippets {
 						return t.Accent

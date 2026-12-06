@@ -197,3 +197,23 @@ func TestCmdPlusAndMinusZoom(t *testing.T) {
 		t.Errorf("⌘- twice from 100%% gives %v, want the smallest", z)
 	}
 }
+
+// TestThePanelGrowsWithTheZoom covers the panel's size on the screen: what it
+// draws is larger at a larger zoom, and so is the window, or a panel at 130%
+// has the room of one at 77%. A size the user dragged it to stays.
+func TestThePanelGrowsWithTheZoom(t *testing.T) {
+	a := testApp(t)
+	w1, h1 := a.panelSize()
+	a.store.Zoom = 1.3
+	w2, h2 := a.panelSize()
+	if w2 != zoomed(panelWidth, 1.3) || w1 != panelWidth {
+		t.Errorf("the panel is %d wide at 100%% and %d at 130%%", w1, w2)
+	}
+	if h2 != zoomed(a.panelHeight(), 1.3) || h1 != a.panelHeight() {
+		t.Errorf("the panel is %d tall at 100%% and %d at 130%%", h1, h2)
+	}
+	a.store.PanelW, a.store.PanelH = 900, 700
+	if w, h := a.panelSize(); w != 900 || h != 700 {
+		t.Errorf("a panel dragged to 900×700 is %d×%d at 130%%", w, h)
+	}
+}

@@ -439,17 +439,57 @@ func (a *app) openSettings() {
 	a.settingsWin.Focus()
 }
 
+// The settings window's size, in the points it draws in: wide enough that
+// every row fits its label, its explanation and its control, as a control cut
+// short shows "…" where its words should be.
+const (
+	settingsWidth     = 800
+	settingsHeight    = 620
+	settingsMinWidth  = 700
+	settingsMinHeight = 420
+)
+
+// settingsSize is the settings window's size on the screen at the zoom
+// chosen, as much of it as the screen has room for.
+func (a *app) settingsSize() (int, int) {
+	z := a.store.zoom()
+	w, h := zoomed(settingsWidth, z), zoomed(settingsHeight, z)
+	if a.win != nil {
+		wa := mygo.Screen.DisplayNearestPoint(mygo.Screen.CursorScreenPoint()).WorkArea
+		w, h = min(w, wa.Width), min(h, wa.Height)
+	}
+	return w, h
+}
+
+// resizeSettings gives the settings window the size of the zoom, unless the
+// user has given it one of their own since it was last given one.
+func (a *app) resizeSettings() {
+	if a.settingsWin == nil || a.settingsWin.IsDestroyed() {
+		return
+	}
+	if w, h := a.settingsWin.Size(); w != a.settingsSized[0] || h != a.settingsSized[1] {
+		return
+	}
+	w, h := a.settingsSize()
+	z := a.store.zoom()
+	a.settingsWin.SetMinimumSize(zoomed(settingsMinWidth, z), zoomed(settingsMinHeight, z))
+	a.settingsWin.SetSize(w, h)
+	// As the window reports it, which is what the next look compares.
+	a.settingsSized[0], a.settingsSized[1] = a.settingsWin.Size()
+}
+
 func (a *app) newSettingsWindow() {
 	if a.win == nil {
 		return // under go test there are no windows
 	}
+	sw, sh := a.settingsSize()
+	z := a.store.zoom()
 	w := mygo.NewWindow(mygo.WindowOptions{
 		Title: locales.SettingsTitle(),
-		// Wide enough that every row fits its label, its explanation and its
-		// control: a control cut short shows "…" where its words should be.
-		Width: 800, Height: 620, MinWidth: 700, MinHeight: 420,
+		Width: sw, Height: sh, MinWidth: zoomed(settingsMinWidth, z), MinHeight: zoomed(settingsMinHeight, z),
 		Hidden: true, Content: ui.View(a.settingsView),
 	})
+	a.settingsSized[0], a.settingsSized[1] = w.Size()
 	// Closing the window hides it, so that the settings open again. Not as
 	// the app quits: quitting closes every window, and a window that will not
 	// close keeps the app from quitting, which made ⌘Q and the menu's Quit

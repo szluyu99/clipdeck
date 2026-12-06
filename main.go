@@ -164,6 +164,7 @@ type app struct {
 	undo           *undoable                // the row the last delete took, while it can come back
 	toasts         []toastMsg               // what the panel's next frame says, beneath the rows
 	settingsSaid   []toastMsg               // what the settings' next frame says
+	settingsSized  [2]int                   // the size the app last gave the settings window
 	inlineThumbs   bool                     // make the small copies of pictures as they are copied
 	offClipboard   func()                   // stops hearing the clipboard
 	unregisterKeys func()                   // lets the global shortcuts go; nil is mygo's

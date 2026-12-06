@@ -185,10 +185,12 @@ func (a *app) mergeBar(c *ui.Context, t *ui.Theme) {
 	if !a.merging() {
 		return
 	}
+	// How many are chosen is said by the rows, numbered in their order, and
+	// to a reader by the bar's label: in English its words and the buttons'
+	// are more than the panel's width.
 	ui.Row(c).Height(mergeBarHeight-6).Padding(0, 10).Gap(10).AlignItems(ui.Center).Radius(8).
-		Background(t.Accent.Alpha(.1)).Border(1, t.Accent.Alpha(.3)).Shrink(0).Children(func() {
-		ui.Text(c, locales.MergeCount(len(a.merge))).FontSize(12).Bold().TextColor(t.Accent).SingleLine().Shrink(0)
-		ui.Spacer(c).Grow(1)
+		Background(t.Accent.Alpha(.1)).Border(1, t.Accent.Alpha(.3)).Shrink(0).
+		Label(locales.MergeCount(len(a.merge))).Children(func() {
 		join := a.store.MergeJoin
 		if ui.Segmented(c, &join, mergeJoinLabels()...).Label(locales.MergeJoin()).KeepFocus().Changed() {
 			a.store.MergeJoin = join
@@ -197,6 +199,7 @@ func (a *app) mergeBar(c *ui.Context, t *ui.Theme) {
 		// Let go by a cross, its words in its tooltip: the bar has the room
 		// of the panel's width, and the copy's button is what must show whole.
 		a.rowAction(c, crossIcon, locales.MergeClear(), t.Danger, t.TextMuted, func() { a.later(a.clearMerge) })
+		ui.Spacer(c).Grow(1)
 		if ui.Button(c, locales.QueueStart()).KeepFocus().Shrink(0).Tooltip(locales.QueueStartHint()).Clicked() {
 			a.later(a.startQueue)
 		}

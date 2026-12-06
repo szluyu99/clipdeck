@@ -7,7 +7,8 @@
 //	ui input                    # prints the current input source
 //	ui input com.apple.keylayout.ABC   # selects one
 //	ui pointer                  # prints where the pointer is, "x y"
-//	ui pointer 10 20            # moves it there
+//	ui pointer 10 20            # moves it there, as no hand would: the app hears no move
+//	ui hover 10 20              # moves it there as a mouse does
 import Carbon
 import CoreGraphics
 import Foundation
@@ -48,7 +49,23 @@ case "pointer":
     CGWarpMouseCursorPosition(CGPoint(x: x, y: y))
     exit(0)
 
+case "hover":
+    // A move the window server reports to the app under the pointer, as a
+    // hand on the mouse makes: warping the pointer moves it without one.
+    guard args.count >= 4, let x = Double(args[2]), let y = Double(args[3]) else {
+        FileHandle.standardError.write("hover takes x y\n".data(using: .utf8)!)
+        exit(1)
+    }
+    let from = CGEvent(source: nil)?.location ?? CGPoint(x: x, y: y)
+    for i in 1...8 {
+        let t = Double(i) / 8
+        let p = CGPoint(x: from.x + (x - from.x) * t, y: from.y + (y - from.y) * t)
+        CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap)
+        usleep(15000)
+    }
+    exit(0)
+
 default:
-    FileHandle.standardError.write("ui input [id] | ui pointer [x y]\n".data(using: .utf8)!)
+    FileHandle.standardError.write("ui input [id] | ui pointer [x y] | ui hover x y\n".data(using: .utf8)!)
     exit(2)
 }

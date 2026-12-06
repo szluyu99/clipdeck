@@ -112,20 +112,21 @@ func (a *app) rowActionsSettings(c *ui.Context, t *ui.Theme) {
 	g := actionGroups[a.buttonsGroup]
 	layout := a.store.buttonLayout(g)
 	ui.Column(c).Padding(12, 14).Gap(12).Children(func() {
-		ui.Text(c, locales.DetailRowActions()).FontSize(11).TextColor(t.TextMuted)
+		// The words, and the reset, on a line of their own: the kinds take the
+		// whole width of the next, which eight of them in English need.
 		ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-			names := make([]string, len(actionGroups))
-			for i, g := range actionGroups {
-				names[i] = groupName(g)
-			}
-			ui.Segmented(c, &a.buttonsGroup, names...).Label(locales.SectionRowActions())
-			ui.Spacer(c).Grow(1)
+			ui.Text(c, locales.DetailRowActions()).FontSize(11).TextColor(t.TextMuted).Grow(1).Shrink(1).MinWidth(0)
 			_, custom := a.store.RowButtons[g]
 			if ui.Button(c, locales.ButtonsReset()).Shrink(0).Disabled(!custom).Clicked() {
 				a.store.setButtonLayout(g, nil) // no layout is the one they were made with
 				a.settingsChanged()
 			}
 		})
+		names := make([]string, len(actionGroups))
+		for i, g := range actionGroups {
+			names[i] = groupName(g)
+		}
+		ui.Segmented(c, &a.buttonsGroup, names...).Label(locales.SectionRowActions())
 		// What the chosen row of this kind shows, as it shows it.
 		ui.Row(c).Gap(10).AlignItems(ui.Center).Padding(6, 10).Radius(8).Background(t.Accent.Alpha(.08)).Children(func() {
 			ui.Text(c, locales.ButtonsPreview()).FontSize(11).TextColor(t.TextMuted)

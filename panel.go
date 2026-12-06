@@ -107,15 +107,23 @@ const (
 // panelSize is the size the panel takes: the one the user dragged it to, or
 // the width it is made with and the height its rows need.
 func (a *app) panelSize() (int, int) {
+	// The rows are measured in the points the panel draws in, which the zoom
+	// makes larger on the screen: the window, in the screen's points, is that
+	// much larger too, or a panel at 130% has the room of one at 77%. A size
+	// the user dragged it to is the screen's already, and kept as it is.
+	z := a.store.zoom()
 	w, h := a.store.PanelW, a.store.PanelH
 	if w <= 0 {
-		w = panelWidth
+		w = zoomed(panelWidth, z)
 	}
 	if h <= 0 {
-		h = a.panelHeight()
+		h = zoomed(a.panelHeight(), z)
 	}
-	return max(w, minPanelWidth), h
+	return max(w, zoomed(minPanelWidth, z)), h
 }
+
+// zoomed is n points of the panel's drawing, at zoom z, in the screen's.
+func zoomed(n int, z float32) int { return int(float32(n)*z + .5) }
 
 // resizePanel gives the panel the size its rows need, while the user has not
 // dragged it to one of their own.
