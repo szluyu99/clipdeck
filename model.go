@@ -44,7 +44,7 @@ type Snippet struct {
 type Store struct {
 	Snippets     []Snippet `json:"snippets"`
 	History      []Snippet `json:"history,omitempty"`
-	PositionMode string    `json:"position_mode,omitempty"` // top, center, bottom, mouse or last
+	PositionMode string    `json:"position_mode,omitempty"` // top, center, bottom, mouse, caret or last
 	// LastX and LastY are where the panel was when it last hid, for the
 	// "last" position; HasLast says they were kept.
 	LastX   int  `json:"last_x,omitempty"`
@@ -772,10 +772,10 @@ func addHistoryFrom(s *Store, text string, from Source, max int) bool {
 
 // The places the panel can open at, as the settings name them.
 var (
-	positionModes = []string{"top", "center", "bottom", "mouse", "last"}
+	positionModes = []string{"top", "center", "bottom", "mouse", "caret", "last"}
 
 	positionLabels = func() []string {
-		return []string{locales.PlaceTop(), locales.PlaceCenter(), locales.PlaceBottom(), locales.PlaceMouse(), locales.PlaceLast()}
+		return []string{locales.PlaceTop(), locales.PlaceCenter(), locales.PlaceBottom(), locales.PlaceMouse(), locales.PlaceCaret(), locales.PlaceLast()}
 	}
 )
 

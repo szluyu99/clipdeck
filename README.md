@@ -48,6 +48,8 @@ native UI. One Go binary, no cgo, no Electron.
 
 **Other**
 
+- The panel can open at the text caret of the app in front (a setting), where the app says where its
+  caret is, and by the pointer where it does not.
 - Settings in pages with search; per-kind choice and order of the row buttons; statistics of
   copies per day, per app, and the most repeated copies.
 - Chinese and English interface, following the system or chosen in the settings.
@@ -158,6 +160,7 @@ Interface text lives in [locales/](locales/): [zh-Hans.json](locales/zh-Hans.jso
 | [pause.go](pause.go) | pausing, ignoring a copy, clearing recent copies |
 | [ignore.go](ignore.go) | apps whose copies are not recorded |
 | [menubar.go](menubar.go) | menu bar icon and menu |
+| [caret_darwin.go](caret_darwin.go) | where the text caret of the app in front is |
 | [source.go](source.go), [conceal.go](conceal.go), [access.go](access.go) | source app of a copy; concealed copies; Accessibility permission |
 | [toast.go](toast.go), [copyflash.go](copyflash.go), [theme.go](theme.go), [numbers.go](numbers.go) | toasts, copied mark, appearance, row numbers |
 | [rowbuttons.go](rowbuttons.go), [rowactions.go](rowactions.go) | row buttons: model and drawing |

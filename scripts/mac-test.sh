@@ -781,6 +781,50 @@ else
 	bad "the menu bar item is not reachable for clearing"
 fi
 
+# ---- 6. the panel opens under the text caret ---------------------------
+
+# The place is read as the app starts: it starts again, with the caret's.
+if [ -x "$work/ui" ] && [ "$te_doc_opened" = 1 ]; then
+	kill "$app_pid" 2>/dev/null
+	wait "$app_pid" 2>/dev/null
+	python3 - "$store" <<'PY'
+import json, sys
+p = sys.argv[1]
+s = json.load(open(p))
+s["position_mode"] = "caret"
+json.dump(s, open(p, "w"))
+PY
+	HOME="$home" CLIPDECK_UPDATE_FEED="$work/feed" "$exe" >>"$work/app.log" 2>&1 &
+	app_pid=$!
+	sleep 1.5
+	osascript -e 'tell application "TextEdit" to activate' >/dev/null 2>&1
+	if wait_until 5 frontmost_is com.apple.TextEdit; then
+		key 36 # a new line, the caret on it
+		sleep 0.3
+		caret=$("$work/ui" caret)
+		key 11 "command down, shift down"
+		if [ -n "$caret" ] && wait_until 5 panel_up; then
+			sleep 0.4
+			read -r cx cy ch <<<"$caret"
+			read -r px py _ _ <<<"$(panel_box)"
+			# Under the line, its left edge at the caret; or above it, near
+			# the bottom of the screen.
+			if [ $((px - cx)) -ge -2 ] && [ $((px - cx)) -le 2 ] &&
+				{ [ $((py - cy - ch)) -ge 0 ] && [ $((py - cy - ch)) -le 8 ] || [ "$py" -lt "$cy" ]; }; then
+				ok "the panel opens under the text caret"
+			else
+				bad "the panel opened at $px,$py; the caret is at $cx,$cy, $ch high"
+			fi
+			key 53 # Escape
+			sleep 0.4
+		else
+			bad "no caret in TextEdit [$caret], or the panel did not open"
+		fi
+	else
+		bad "TextEdit did not come to the front for the caret"
+	fi
+fi
+
 # ---- what the run came to ---------------------------------------------
 
 echo

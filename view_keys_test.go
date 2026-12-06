@@ -142,7 +142,8 @@ func TestPanelPlaces(t *testing.T) {
 		"center": {X: 440, Y: 25 + (875-400)/2},
 		"bottom": {X: 440, Y: 25 + 875 - 400 - 80},
 		"mouse":  {X: 306, Y: 306},
-		"last":   {X: 440, Y: 97}, // none kept yet: the top
+		"caret":  {X: 306, Y: 306}, // no caret said: by the pointer
+		"last":   {X: 440, Y: 97},  // none kept yet: the top
 	}
 	for m, want := range cases {
 		if got := panelPlace(Store{PositionMode: m}, p, 560, 400, area); got != want {
@@ -153,8 +154,33 @@ func TestPanelPlaces(t *testing.T) {
 	if got := panelPlace(s, p, 560, 400, area); got != (mygo.Point{X: 880, Y: 50}) {
 		t.Errorf("last off screen: %v", got)
 	}
-	if !validPosition("bottom") || validPosition("fixed") {
+	if !validPosition("bottom") || !validPosition("caret") || validPosition("fixed") {
 		t.Error("validPosition")
+	}
+}
+
+// TestThePanelOpensUnderTheCaret covers the caret's place: under the line
+// typed on, its left edge at the caret, above the line where the screen ends
+// below, and inside the screen at its right edge.
+func TestThePanelOpensUnderTheCaret(t *testing.T) {
+	wa := mygo.Rectangle{X: 0, Y: 25, Width: 1440, Height: 875}
+	caret := mygo.Rectangle{X: 200, Y: 300, Height: 18}
+	if got := caretOrigin(caret, 560, 400, wa); got != (mygo.Point{X: 200, Y: 322}) {
+		t.Errorf("under the caret: %v", got)
+	}
+	low := mygo.Rectangle{X: 200, Y: 700, Height: 18}
+	if got := caretOrigin(low, 560, 400, wa); got != (mygo.Point{X: 200, Y: 296}) {
+		t.Errorf("a caret low on the screen: %v", got)
+	}
+	right := mygo.Rectangle{X: 1300, Y: 300, Height: 18}
+	if got := caretOrigin(right, 560, 400, wa); got.X != 1440-560 {
+		t.Errorf("a caret at the right edge: %v", got)
+	}
+	// The app's caret is asked, and the pointer is the place without one.
+	a := testApp(t)
+	a.caretOf = func() (mygo.Rectangle, bool) { return caret, true }
+	if r, ok := a.caret(); !ok || r != caret {
+		t.Errorf("the app's caret is %v %v", r, ok)
 	}
 }
 

@@ -360,6 +360,10 @@
   "@placeLast": {
     "description": "The panel opens where it was last dragged."
   },
+  "placeCaret": "输入光标处",
+  "@placeCaret": {
+    "description": "The panel opens under the text caret of the app in front, or by the pointer where the app does not say where its caret is."
+  },
   "rowPreview": "悬浮预览",
   "@rowPreview": {
     "description": "The row of the hover preview."

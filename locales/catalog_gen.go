@@ -1028,6 +1028,22 @@ func (msgs Messages) PlaceLast() string {
 	return Catalog.Format(msgs.locale, "placeLast", nil)
 }
 
+// PlaceCaret says "输入光标处"
+// in the language the app shows.
+//
+// The panel opens under the text caret of the app in front, or by the
+// pointer where the app does not say where its caret is.
+func PlaceCaret() string { return In(i18n.Locale()).PlaceCaret() }
+
+// PlaceCaret says "输入光标处"
+// in the language of msgs.
+//
+// The panel opens under the text caret of the app in front, or by the
+// pointer where the app does not say where its caret is.
+func (msgs Messages) PlaceCaret() string {
+	return Catalog.Format(msgs.locale, "placeCaret", nil)
+}
+
 // RowPreview says "悬浮预览"
 // in the language the app shows.
 //

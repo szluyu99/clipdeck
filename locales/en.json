@@ -71,6 +71,7 @@
   "placeBottom": "Bottom of the screen",
   "placeMouse": "Follow the pointer",
   "placeLast": "Where it was",
+  "placeCaret": "At the text caret",
   "rowPreview": "Preview on hover",
   "detailPreview": "Shown only when a row is cut short",
   "delayOff": "Off",

@@ -9,6 +9,9 @@
 //	ui pointer                  # prints where the pointer is, "x y"
 //	ui pointer 10 20            # moves it there, as no hand would: the app hears no move
 //	ui hover 10 20              # moves it there as a mouse does
+//	ui caret                    # prints the caret of the app in front, "x y h"
+import AppKit
+import ApplicationServices
 import Carbon
 import CoreGraphics
 import Foundation
@@ -65,7 +68,27 @@ case "hover":
     }
     exit(0)
 
+case "caret":
+    // The caret's place as ClipDeck asks for it: the app in front's focused
+    // text, the bounds of its selection, of nothing at a caret.
+    guard let front = NSWorkspace.shared.frontmostApplication else { exit(1) }
+    let app = AXUIElementCreateApplication(front.processIdentifier)
+    var el: CFTypeRef?
+    var sel: CFTypeRef?
+    var bounds: CFTypeRef?
+    var range = CFRange()
+    var rect = CGRect.zero
+    guard AXUIElementCopyAttributeValue(app, kAXFocusedUIElementAttribute as CFString, &el) == .success,
+          AXUIElementCopyAttributeValue(el as! AXUIElement, kAXSelectedTextRangeAttribute as CFString, &sel) == .success,
+          AXValueGetValue(sel as! AXValue, .cfRange, &range),
+          AXUIElementCopyParameterizedAttributeValue(el as! AXUIElement, kAXBoundsForRangeParameterizedAttribute as CFString, sel!, &bounds) == .success,
+          AXValueGetValue(bounds as! AXValue, .cgRect, &rect), rect.height > 0 else {
+        exit(1)
+    }
+    print("\(Int(rect.origin.x)) \(Int(rect.origin.y)) \(Int(rect.height))")
+    exit(0)
+
 default:
-    FileHandle.standardError.write("ui input [id] | ui pointer [x y] | ui hover x y\n".data(using: .utf8)!)
+    FileHandle.standardError.write("ui input [id] | ui pointer [x y] | ui hover x y | ui caret\n".data(using: .utf8)!)
     exit(2)
 }

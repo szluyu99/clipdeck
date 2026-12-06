@@ -208,9 +208,13 @@ func (a *app) show() {
 	// panel the last time it was up, and then where it is: only the screen
 	// says the pointer did not move. See the rows in view.go.
 	a.openedPointer, a.stillOpened = p, true
-	o := panelPlace(a.store, p, w, h, func(p mygo.Point) mygo.Rectangle {
-		return mygo.Screen.DisplayNearestPoint(p).WorkArea
-	})
+	workArea := func(p mygo.Point) mygo.Rectangle { return mygo.Screen.DisplayNearestPoint(p).WorkArea }
+	o := panelPlace(a.store, p, w, h, workArea)
+	if a.store.PositionMode == "caret" {
+		if r, ok := a.caret(); ok {
+			o = caretOrigin(r, w, h, workArea(mygo.Point{X: r.X, Y: r.Y}))
+		}
+	}
 	a.win.SetPosition(o.X, o.Y)
 	a.win.Show()
 }
@@ -223,7 +227,9 @@ func panelPlace(s Store, p mygo.Point, w, h int, workArea func(mygo.Point) mygo.
 	wa := workArea(p)
 	mid := wa.X + (wa.Width-w)/2
 	switch s.PositionMode {
-	case "mouse":
+	case "mouse", "caret":
+		// The caret's place is asked of the app in front, by show: where it
+		// does not say, the pointer is the place nearest the hand.
 		return panelOrigin(p, w, h, wa)
 	case "center":
 		return mygo.Point{X: mid, Y: wa.Y + (wa.Height-h)/2}
@@ -239,6 +245,26 @@ func panelPlace(s Store, p mygo.Point, w, h int, workArea func(mygo.Point) mygo.
 		}
 	}
 	return mygo.Point{X: mid, Y: wa.Y + 72}
+}
+
+// caretOrigin places a w×h panel under the caret r, its left edge at the
+// caret, as a completion list opens: above it where the work area wa ends
+// below, and kept inside wa. The line typed on stays in sight.
+func caretOrigin(r mygo.Rectangle, w, h int, wa mygo.Rectangle) mygo.Point {
+	const gap = 4
+	x, y := r.X, r.Y+r.Height+gap
+	if y+h > wa.Y+wa.Height {
+		y = r.Y - gap - h
+	}
+	return mygo.Point{X: clampInt(x, wa.X, wa.X+wa.Width-w), Y: clampInt(y, wa.Y, wa.Y+wa.Height-h)}
+}
+
+// caret is the caret of the app in front: the tests', or the system's.
+func (a *app) caret() (mygo.Rectangle, bool) {
+	if a.caretOf != nil {
+		return a.caretOf()
+	}
+	return caretRect()
 }
 
 // hide puts the panel away, keeping where it was for the "last" position.
