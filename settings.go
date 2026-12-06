@@ -428,6 +428,8 @@ func (a *app) settingsView(c *ui.Context) {
 // openSettings shows the settings window, making it anew if it was closed
 // for good.
 func (a *app) openSettings() {
+	// A backup holds the history only when asked for that one time.
+	a.backupHistory = false
 	if a.settingsWin == nil || a.settingsWin.IsDestroyed() {
 		a.newSettingsWindow()
 	}
