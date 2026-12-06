@@ -1548,6 +1548,68 @@ func (msgs Messages) DetailExport() string {
 	return Catalog.Format(msgs.locale, "detailExport", nil)
 }
 
+// RowBackupHistory says "包含剪贴板历史"
+// in the language the app shows.
+//
+// Settings switch: the next backup holds the clipboard history and its
+// pictures too.
+func RowBackupHistory() string { return In(i18n.Locale()).RowBackupHistory() }
+
+// RowBackupHistory says "包含剪贴板历史"
+// in the language of msgs.
+//
+// Settings switch: the next backup holds the clipboard history and its
+// pictures too.
+func (msgs Messages) RowBackupHistory() string {
+	return Catalog.Format(msgs.locale, "rowBackupHistory", nil)
+}
+
+// DetailBackupHistory says "连同图片一起导出，用于换机；历史里可能有密码等敏感内容，请妥善保管文件"
+// in the language the app shows.
+//
+// The switch's explanation.
+func DetailBackupHistory() string { return In(i18n.Locale()).DetailBackupHistory() }
+
+// DetailBackupHistory says "连同图片一起导出，用于换机；历史里可能有密码等敏感内容，请妥善保管文件"
+// in the language of msgs.
+//
+// The switch's explanation.
+func (msgs Messages) DetailBackupHistory() string {
+	return Catalog.Format(msgs.locale, "detailBackupHistory", nil)
+}
+
+// ExportedHistory says "已导出 {snippets} 个片段、{copies} 条历史到 {file}"
+// in the language the app shows.
+//
+// Toast after a backup with the history.
+func ExportedHistory(snippets int, copies int, file string) string {
+	return In(i18n.Locale()).ExportedHistory(snippets, copies, file)
+}
+
+// ExportedHistory says "已导出 {snippets} 个片段、{copies} 条历史到 {file}"
+// in the language of msgs.
+//
+// Toast after a backup with the history.
+func (msgs Messages) ExportedHistory(snippets int, copies int, file string) string {
+	return Catalog.Format(msgs.locale, "exportedHistory", map[string]any{"snippets": snippets, "copies": copies, "file": file})
+}
+
+// ImportedHistory says "已导入 {snippets} 个片段、{copies} 条历史"
+// in the language the app shows.
+//
+// Toast after importing a backup with history.
+func ImportedHistory(snippets int, copies int) string {
+	return In(i18n.Locale()).ImportedHistory(snippets, copies)
+}
+
+// ImportedHistory says "已导入 {snippets} 个片段、{copies} 条历史"
+// in the language of msgs.
+//
+// Toast after importing a backup with history.
+func (msgs Messages) ImportedHistory(snippets int, copies int) string {
+	return Catalog.Format(msgs.locale, "importedHistory", map[string]any{"snippets": snippets, "copies": copies})
+}
+
 // ExportButton says "导出"
 // in the language the app shows.
 //

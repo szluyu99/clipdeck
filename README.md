@@ -62,7 +62,8 @@ native UI. One Go binary, no cgo, no Electron.
 - Settings in pages with search; per-kind choice and order of the row buttons; statistics of
   copies per day, per app, and the most repeated copies.
 - Chinese and English interface, following the system or chosen in the settings.
-- Signed self-updates from this repository's releases; backup and restore of snippets and settings.
+- Signed self-updates from this repository's releases; backup and restore of snippets and settings,
+  and of the history with its pictures when asked, to move to another Mac.
 
 ## Install
 

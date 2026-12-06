@@ -548,6 +548,46 @@
   "@detailExport": {
     "description": "The explanation of a backup."
   },
+  "rowBackupHistory": "包含剪贴板历史",
+  "@rowBackupHistory": {
+    "description": "Settings switch: the next backup holds the clipboard history and its pictures too."
+  },
+  "detailBackupHistory": "连同图片一起导出，用于换机；历史里可能有密码等敏感内容，请妥善保管文件",
+  "@detailBackupHistory": {
+    "description": "The switch's explanation."
+  },
+  "exportedHistory": "已导出 {snippets} 个片段、{copies} 条历史到 {file}",
+  "@exportedHistory": {
+    "description": "Toast after a backup with the history.",
+    "placeholders": {
+      "snippets": {
+        "example": "3",
+        "type": "int"
+      },
+      "copies": {
+        "example": "1200",
+        "type": "int"
+      },
+      "file": {
+        "example": "ClipDeck-2026-12-06.json",
+        "type": "String"
+      }
+    }
+  },
+  "importedHistory": "已导入 {snippets} 个片段、{copies} 条历史",
+  "@importedHistory": {
+    "description": "Toast after importing a backup with history.",
+    "placeholders": {
+      "snippets": {
+        "example": "3",
+        "type": "int"
+      },
+      "copies": {
+        "example": "1200",
+        "type": "int"
+      }
+    }
+  },
   "exportButton": "导出",
   "@exportButton": {
     "description": "The button that writes a backup."

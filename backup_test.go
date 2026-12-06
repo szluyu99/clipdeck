@@ -332,3 +332,54 @@ func TestABackupCarriesEverySetting(t *testing.T) {
 		t.Errorf("the settings came back as %+v", out)
 	}
 }
+
+// TestABackupCanCarryTheHistory covers the history in a backup, asked for:
+// it is left out by default, carried with its pictures when asked, and merged
+// into another history by date, the copies it holds already skipped.
+func TestABackupCanCarryTheHistory(t *testing.T) {
+	src := filesApp(t)
+	name, w, h, ok := src.saveImage(picturePNG(t, 20, 10))
+	if !ok {
+		t.Fatal("no picture")
+	}
+	addImageHistory(&src.store, name, w, h, 100)
+	read := func(n string) ([]byte, error) { return os.ReadFile(src.imagePath(n)) }
+	if b := makeBackup(src.store, time.Now(), read); len(b.History) != 0 {
+		t.Fatalf("a backup holds %d copies unasked", len(b.History))
+	}
+	b := makeBackupWith(src.store, time.Now(), read, true)
+	if len(b.History) != 4 || b.Images[name] == nil {
+		t.Fatalf("the backup holds %d copies, picture %v", len(b.History), b.Images[name] != nil)
+	}
+	path := filepath.Join(t.TempDir(), "b.json")
+	if err := writeBackup(path, b); err != nil {
+		t.Fatal(err)
+	}
+	back, err := readBackup(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	dst := filesApp(t)
+	dst.store.History = []Snippet{{ID: "mine", Body: "第二条", Updated: time.Now().Add(time.Hour)}}
+	added := mergeHistory(&dst.store, back, func(data []byte) (string, bool) {
+		n, _, _, ok := dst.saveImage(data)
+		return n, ok
+	})
+	if added != 3 || len(dst.store.History) != 4 {
+		t.Fatalf("merged %d, history %d", added, len(dst.store.History))
+	}
+	if dst.store.History[0].ID != "mine" {
+		t.Errorf("the newest copy is %q, not the one made here an hour on", dst.store.History[0].ID)
+	}
+	for _, x := range dst.store.History {
+		if x.Image != "" {
+			if _, err := os.Stat(dst.imagePath(x.Image)); err != nil {
+				t.Errorf("the picture did not come: %v", err)
+			}
+		}
+	}
+	if mergeHistory(&dst.store, back, func([]byte) (string, bool) { return name, true }) != 0 {
+		t.Error("a second import added the copies again")
+	}
+}

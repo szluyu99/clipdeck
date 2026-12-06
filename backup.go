@@ -18,10 +18,11 @@ import (
 )
 
 // A backup is the snippets and the settings, in one file that another copy of
-// the app — or this one, a year later — reads back. The history stays out: a
-// clipboard history is what was copied, not what the user built, and a backup
-// that held it would carry passwords and private notes into a file people mail
-// to themselves.
+// the app — or this one, a year later — reads back. The history stays out
+// unless the user asks for it: a clipboard history is what was copied, not
+// what the user built, and a backup that held it would carry passwords and
+// private notes into a file people mail to themselves. Asked for, it comes
+// with its pictures, for a move to another Mac.
 type backup struct {
 	// Format says what this is, so that a file of something else is refused
 	// with a reason rather than read as a store.
@@ -36,6 +37,8 @@ type backup struct {
 	// them by: a snippet names its picture's file, and a backup read on
 	// another Mac has no such file. encoding/json writes the bytes as base64.
 	Images map[string][]byte `json:"images,omitempty"`
+	// History is the clipboard history, when the backup was asked to hold it.
+	History []Snippet `json:"history,omitempty"`
 }
 
 // settings is the store without what a backup does not carry: the history, and
@@ -146,6 +149,12 @@ func (s Store) withSettings(c settings) Store {
 // settings, no history. read reads a picture by name; one it cannot read is
 // left out, and its snippet with it, rather than written as an empty row.
 func makeBackup(s Store, now time.Time, read func(name string) ([]byte, error)) backup {
+	return makeBackupWith(s, now, read, false)
+}
+
+// makeBackupWith is makeBackup, with the history and its pictures when
+// history says so.
+func makeBackupWith(s Store, now time.Time, read func(name string) ([]byte, error), history bool) backup {
 	b := backup{
 		Format:    backupFormat,
 		Version:   backupVersion,
@@ -166,6 +175,21 @@ func makeBackup(s Store, now time.Time, read func(name string) ([]byte, error)) 
 			b.Images[x.Image] = data
 		}
 		b.Snippets = append(b.Snippets, x)
+	}
+	if history {
+		for _, x := range s.History {
+			if x.Image != "" && b.Images[x.Image] == nil {
+				data, err := read(x.Image)
+				if err != nil {
+					continue // a picture gone is a row of nothing
+				}
+				if b.Images == nil {
+					b.Images = map[string][]byte{}
+				}
+				b.Images[x.Image] = data
+			}
+			b.History = append(b.History, x)
+		}
 	}
 	return b
 }
@@ -252,6 +276,49 @@ func mergeBackup(s *Store, b backup, now time.Time, keep func(data []byte) (stri
 	return added
 }
 
+// mergeHistory puts the history of a backup into the store's, as the copies
+// they are, made when they were: the ones it already holds are skipped, and
+// the history is trimmed to its limit after, the oldest going. It reports how
+// many copies it added.
+func mergeHistory(s *Store, b backup, keep func(data []byte) (string, bool)) int {
+	have := make(map[string]bool, len(s.History))
+	ids := make(map[string]bool, len(s.History))
+	for _, x := range s.History {
+		have[bodyKey(x)] = true
+		ids[x.ID] = true
+	}
+	added := 0
+	for _, x := range b.History {
+		if x.Image != "" {
+			data, ok := b.Images[x.Image]
+			if !ok {
+				continue
+			}
+			name, saved := keep(data)
+			if !saved {
+				continue
+			}
+			x.Image = name
+		}
+		key := bodyKey(x)
+		if key == "" || have[key] || x.Updated.IsZero() {
+			continue
+		}
+		have[key] = true
+		for x.ID == "" || ids[x.ID] {
+			x.ID = "history-" + x.Updated.Format("20060102150405.000000000") + "-" + fmt.Sprint(added)
+		}
+		ids[x.ID] = true
+		s.History = append(s.History, x)
+		added++
+	}
+	if added > 0 {
+		sortByTime(s.History)
+		trimHistory(s, s.maxHistory())
+	}
+	return added
+}
+
 // bodyKey is what tells two snippets apart when a backup is merged: their text,
 // or the picture they hold.
 func bodyKey(x Snippet) string {
@@ -277,10 +344,14 @@ func (a *app) exportBackup() {
 	if path == "" {
 		return // the user put the dialog away
 	}
-	b := makeBackup(a.store, time.Now(), func(name string) ([]byte, error) { return os.ReadFile(a.imagePath(name)) })
+	b := makeBackupWith(a.store, time.Now(), func(name string) ([]byte, error) { return os.ReadFile(a.imagePath(name)) }, a.backupHistory)
 	if err := writeBackup(path, b); err != nil {
 		log.Printf("export: %v", err)
 		a.toastSettings(locales.ExportFailed(err.Error()))
+		return
+	}
+	if a.backupHistory {
+		a.toastSettings(locales.ExportedHistory(len(b.Snippets), len(b.History), filepath.Base(path)))
 		return
 	}
 	a.toastSettings(locales.Exported(len(b.Snippets), filepath.Base(path)))
@@ -307,6 +378,10 @@ func (a *app) importBackup() {
 		name, _, _, ok := a.saveImage(data)
 		return name, ok
 	})
+	copies := mergeHistory(&a.store, b, func(data []byte) (string, bool) {
+		name, _, _, ok := a.saveImage(data)
+		return name, ok
+	})
 	// The backup's keys are the app's now: the system is told, since the
 	// settings came in with them and a change made through the settings
 	// registers as it saves.
@@ -315,6 +390,12 @@ func (a *app) importBackup() {
 	a.refresh()
 	a.resizePanel()
 	a.syncMenuBar()
+	if len(b.History) > 0 {
+		a.pruneImages()
+		a.readPictures()
+		a.toastSettings(locales.ImportedHistory(added, copies))
+		return
+	}
 	a.toastSettings(locales.Imported(added))
 }
 
@@ -351,6 +432,9 @@ func (a *app) backupControls(c *ui.Context, item func(label, detail string, cont
 		if ui.Button(c, locales.ExportButton()).MinWidth(96).Shrink(0).Clicked() {
 			a.later(a.exportBackup)
 		}
+	})
+	item(locales.RowBackupHistory(), locales.DetailBackupHistory(), func() {
+		ui.Switch(c, &a.backupHistory).Label(locales.RowBackupHistory())
 	})
 	item(locales.RowImport(), locales.DetailImport(), func() {
 		if ui.Button(c, locales.ImportButton()).MinWidth(96).Shrink(0).Clicked() {

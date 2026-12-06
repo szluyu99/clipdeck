@@ -160,6 +160,7 @@ type app struct {
 	recognize       func([]byte) (pictureText, error) // the tests' reader of text in pictures
 	readingPictures bool                              // a picture's text is being read
 	when            int                               // the span of days the history is narrowed to; see when.go
+	backupHistory   bool                              // the next backup holds the history; asked each time, never kept
 	iconOf          func(path string) []byte          // an application's icon; nil is the system's
 	source          func() Source                     // the app in front; nil asks macOS
 	onMain          func(func())                      // runs on the main thread; nil sends it there
