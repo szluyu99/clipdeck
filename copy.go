@@ -18,28 +18,36 @@ func (a *app) copy() {
 
 // copyWith copies the chosen row, and pastes it into the app the panel was
 // opened over when paste says so.
-func (a *app) copyWith(paste bool) { a.copyAs(paste, false) }
+func (a *app) copyWith(paste bool) { a.copyAs(paste, false, false) }
 
 // copyOther copies the chosen text the other way from the settings: spaced
 // between Chinese and Latin when they say not to space, as written when they
 // say to. It pastes as Enter does.
-func (a *app) copyOther() { a.copyAs(a.store.PasteAfterCopy, true) }
+func (a *app) copyOther() { a.copyAs(a.store.PasteAfterCopy, true, false) }
+
+// copyFormatOther copies the chosen text the other way from the settings'
+// formatting: plain where they keep it, with it where they say plain.
+func (a *app) copyFormatOther() { a.copyAs(a.store.PasteAfterCopy, false, true) }
 
 // copyAs copies the chosen row, the other way from the settings' spacing when
-// other says so, and pastes it when paste says so.
-func (a *app) copyAs(paste, other bool) {
+// other says so, the other way from their formatting when plain says so, and
+// pastes it when paste says so.
+func (a *app) copyAs(paste, other, plain bool) {
 	if a.selected < 0 || a.selected >= len(a.rows) {
 		return
 	}
 
 	x := a.rows[a.selected]
-	// A row is written as plain text, never as markup: a copy from a web page
-	// carries HTML that the page thinks of as its formatting — fonts, sizes,
-	// colours that mean nothing where the text is going. The text alone is what
-	// keeps a paste into an editor the text the user copied. Pictures are the
-	// one other thing a copy can be.
+	// A row is written as its text, and with the formatting it was copied
+	// with where it has some and the settings keep it: see richcopy.go.
 	text := a.copiedText(x, other)
 	write := a.textWriter()
+	// The formatting goes back with the text as it was copied, unless the
+	// settings, or ⇧⏎, say plain: a text spaced is another text, and its
+	// formatting would put back the one without the spaces.
+	if a.keepsFormat(x, plain) && text == x.Body {
+		write = func(text string) error { return a.richWriter()(text, richText{HTML: x.HTML, RTF: x.RTF}) }
+	}
 	if len(x.Files) > 0 {
 		text = "files:" + x.Body
 		write = func(string) error {

@@ -41,6 +41,11 @@ type Snippet struct {
 	// icon of: a history is easier to read by where its lines came from than by
 	// the lines alone.
 	Source Source `json:"source,omitempty"`
+	// HTML and RTF are the formatting a text was copied with, from a web page
+	// or a document: copied again, the text is put back with it, so that it
+	// pastes into a document as it was. See richcopy.go.
+	HTML string `json:"html,omitempty"`
+	RTF  string `json:"rtf,omitempty"`
 }
 type Store struct {
 	Snippets     []Snippet `json:"snippets"`
@@ -111,6 +116,9 @@ type Store struct {
 	// AutoSpace copies a text with a space between Chinese and the Latin
 	// words and numbers in it, as it is set to be read.
 	AutoSpace bool `json:"auto_space,omitempty"`
+	// PlainText copies a text without the formatting it was copied with,
+	// which ⏎ otherwise puts back; ⇧⏎ does the other.
+	PlainText bool `json:"plain_text,omitempty"`
 	// IgnoredApps are the apps whose copies the history leaves out: a bank's,
 	// a terminal's full of tokens. See ignore.go.
 	IgnoredApps []Source `json:"ignored_apps,omitempty"`

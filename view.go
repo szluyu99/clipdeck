@@ -245,8 +245,13 @@ func (a *app) view(c *ui.Context) {
 			a.wantFocus = false
 			a.opened = true
 		}
+		// ⇧⏎ copies a formatted text the other way from the settings: the
+		// field takes it as it takes ⏎, and submits.
+		shiftRich := a.modifiers&ui.Shift != 0 && !a.merging() && a.selected >= 0 && a.selected < len(a.rows) && a.rows[a.selected].rich()
 		if f.Submitted() {
-			if a.merging() {
+			if shiftRich {
+				a.copyFormatOther()
+			} else if a.merging() {
 				a.copyMerge(a.store.PasteAfterCopy)
 			} else {
 				a.copy()

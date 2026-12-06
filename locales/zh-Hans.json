@@ -1297,6 +1297,14 @@
   "@detailAutoSpace": {
     "description": "The explanation of the setting that spaces the texts copied."
   },
+  "rowKeepFormat": "保留格式",
+  "@rowKeepFormat": {
+    "description": "Setting: a text copied with formatting (from a web page or a document) is copied back with it."
+  },
+  "detailKeepFormat": "网页、文档中复制的文字连同字体、链接等格式一起粘贴；⇧⏎ 按另一种方式复制",
+  "@detailKeepFormat": {
+    "description": "The setting's explanation."
+  },
   "resumeRecording": "恢复记录",
   "@resumeRecording": {
     "description": "Menu bar: start recording copies again."

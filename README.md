@@ -24,6 +24,8 @@ native UI. One Go binary, no cgo, no Electron.
 **Using a copy**
 
 - ⏎ copies, or copies and pastes into the previous app (a setting); ⌘⏎ does the other.
+- Formatting: text copied from a web page or a document keeps its HTML and RTF, and is copied
+  back with them; ⇧⏎ copies it plain (or, with plain text set, formatted).
 - Copy several rows as one: choose them with ⇧, join them by line, blank line, space or comma.
 - Paste them one by one: each ⌘V in any app pastes the next row in the chosen order.
 - Space Chinese and English: ⌥⏎ copies `用Go写的3个工具` as `用 Go 写的 3 个工具`, or a setting
@@ -90,6 +92,7 @@ Accessibility permission, which the app requests when first needed.
 | Open or close the panel | ⌘⇧Space (configurable) |
 | Open on the snippets | none by default (configurable) |
 | Copy / copy and paste | ⏎ / ⌘⏎ (order set in settings) |
+| Copy a formatted text plain (or formatted, with plain text set) | ⇧⏎ |
 | Text: copy spaced or as written · picture: copy as PNG file · several rows: paste one by one | ⌥⏎ |
 | Choose several rows | ⇧↑ ⇧↓, ⇧-click |
 | Choose row N; again to copy | ⌘1 – ⌘9 |
@@ -149,7 +152,7 @@ Interface text lives in [locales/](locales/): [zh-Hans.json](locales/zh-Hans.jso
 | [filter.go](filter.go) | the filter bar: kinds and source app |
 | [match.go](match.go), [highlight.go](highlight.go) | search matching and highlighting |
 | [card.go](card.go) | hover preview |
-| [copy.go](copy.go) | copy, paste, sound |
+| [copy.go](copy.go), [richcopy.go](richcopy.go) | copy, paste, sound; formatting kept with a text |
 | [takecopy.go](takecopy.go) | recording copies from the clipboard |
 | [model.go](model.go) | the store's types, loading and saving, history operations |
 | [store.go](store.go), [storewrite.go](storewrite.go), [storedb.go](storedb.go) | hotkey registration, history limit and clearing; saving beside the main thread; the store's log |

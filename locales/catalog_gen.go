@@ -3688,6 +3688,36 @@ func (msgs Messages) DetailAutoSpace() string {
 	return Catalog.Format(msgs.locale, "detailAutoSpace", nil)
 }
 
+// RowKeepFormat says "保留格式"
+// in the language the app shows.
+//
+// Setting: a text copied with formatting (from a web page or a document) is
+// copied back with it.
+func RowKeepFormat() string { return In(i18n.Locale()).RowKeepFormat() }
+
+// RowKeepFormat says "保留格式"
+// in the language of msgs.
+//
+// Setting: a text copied with formatting (from a web page or a document) is
+// copied back with it.
+func (msgs Messages) RowKeepFormat() string {
+	return Catalog.Format(msgs.locale, "rowKeepFormat", nil)
+}
+
+// DetailKeepFormat says "网页、文档中复制的文字连同字体、链接等格式一起粘贴；⇧⏎ 按另一种方式复制"
+// in the language the app shows.
+//
+// The setting's explanation.
+func DetailKeepFormat() string { return In(i18n.Locale()).DetailKeepFormat() }
+
+// DetailKeepFormat says "网页、文档中复制的文字连同字体、链接等格式一起粘贴；⇧⏎ 按另一种方式复制"
+// in the language of msgs.
+//
+// The setting's explanation.
+func (msgs Messages) DetailKeepFormat() string {
+	return Catalog.Format(msgs.locale, "detailKeepFormat", nil)
+}
+
 // ResumeRecording says "恢复记录"
 // in the language the app shows.
 //

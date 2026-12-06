@@ -313,6 +313,13 @@ func (a *app) settingsView(c *ui.Context) {
 					a.settingsChanged()
 				}
 			})
+			item(locales.RowKeepFormat(), locales.DetailKeepFormat(), func() {
+				on := !a.store.PlainText
+				if ui.Switch(c, &on).Label(locales.RowKeepFormat()).Changed() {
+					a.store.PlainText = !on
+					a.settingsChanged()
+				}
+			})
 			item(locales.RowCopyMode(), locales.DetailCopyMode(), func() {
 				way := 0
 				if a.store.CopyOnDouble {

@@ -51,6 +51,7 @@ type settings struct {
 	CopySound      bool                `json:"copy_sound,omitempty"`
 	PasteAfterCopy bool                `json:"paste_after_copy,omitempty"`
 	AutoSpace      bool                `json:"auto_space,omitempty"`
+	PlainText      bool                `json:"plain_text,omitempty"`
 	IgnoredApps    []Source            `json:"ignored_apps,omitempty"`
 	PanelW         int                 `json:"panel_width,omitempty"`
 	PanelH         int                 `json:"panel_height,omitempty"`
@@ -88,6 +89,7 @@ func (s Store) settings() settings {
 		CopySound:      s.CopySound,
 		PasteAfterCopy: s.PasteAfterCopy,
 		AutoSpace:      s.AutoSpace,
+		PlainText:      s.PlainText,
 		IgnoredApps:    slices.Clone(s.IgnoredApps),
 		PanelW:         s.PanelW,
 		PanelH:         s.PanelH,
@@ -120,6 +122,7 @@ func (s Store) withSettings(c settings) Store {
 	s.CopySound = c.CopySound
 	s.PasteAfterCopy = c.PasteAfterCopy
 	s.AutoSpace = c.AutoSpace
+	s.PlainText = c.PlainText
 	s.IgnoredApps = slices.Clone(c.IgnoredApps)
 	s.PanelW = c.PanelW
 	s.PanelH = c.PanelH

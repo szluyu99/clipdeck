@@ -259,6 +259,8 @@
   "actSpace": "Space Chinese and Latin",
   "rowAutoSpace": "Space Chinese and Latin",
   "detailAutoSpace": "Put a space between Chinese and English words or numbers in a text copied, as in “用 Go 写的 3 个工具”; ⌥⏎ copies it as written",
+  "rowKeepFormat": "Keep formatting",
+  "detailKeepFormat": "Text copied from web pages and documents pastes with its fonts, links and styles; ⇧⏎ copies the other way",
   "resumeRecording": "Resume Recording",
   "pausedIndefinitely": "Paused until resumed",
   "pausedUntil": "Paused, resumes at {time}",

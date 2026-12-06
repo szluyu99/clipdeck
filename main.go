@@ -156,6 +156,7 @@ type app struct {
 	openAs         func(title string) (string, error)
 	chooseApp      func() (string, error)        // the tests' app chosen in the dialog
 	caretOf        func() (mygo.Rectangle, bool) // the tests' caret; nil asks the app in front
+	writeRich      func(string, richText) error  // the tests' clipboard for formatted text
 	iconOf         func(path string) []byte      // an application's icon; nil is the system's
 	source         func() Source                 // the app in front; nil asks macOS
 	onMain         func(func())                  // runs on the main thread; nil sends it there
@@ -325,6 +326,9 @@ func main() {
 			text, image := mygo.Clipboard.ReadText(), []byte(nil)
 			if text == "" {
 				image = mygo.Clipboard.ReadImage()
+			} else if rich := readRich(); !rich.empty() {
+				a.takeRichCopy(text, rich)
+				return
 			}
 			a.takeCopy(text, image)
 		})
