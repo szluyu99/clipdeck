@@ -47,9 +47,12 @@ type Snippet struct {
 	HTML string `json:"html,omitempty"`
 	RTF  string `json:"rtf,omitempty"`
 	// ImageText is the text read in a picture, which a search finds it by;
-	// ImageRead says it was read, which a picture of no text is too. See ocr.go.
+	// ImageScan is the version of the reading the picture had, which a picture
+	// of no text has too: 0, none; a later version reads it again. See ocr.go.
 	ImageText string `json:"image_text,omitempty"`
-	ImageRead bool   `json:"image_read,omitempty"`
+	ImageScan int    `json:"image_scan,omitempty"`
+	// ImageCodes are what the QR codes and barcodes in a picture say.
+	ImageCodes []string `json:"image_codes,omitempty"`
 }
 type Store struct {
 	Snippets     []Snippet `json:"snippets"`
@@ -415,7 +418,8 @@ func matchingWith(xs []Snippet, q string, keys *searchKeys) []Snippet {
 			x.LinkTitle != "" && containsFold(x.LinkTitle, q) ||
 			strings.Contains(f.key, q) ||
 			containsFold(oneSpace(imageLabel(x)), q) ||
-			x.ImageText != "" && containsFold(oneSpace(x.ImageText), q) {
+			x.ImageText != "" && containsFold(oneSpace(x.ImageText), q) ||
+			slices.ContainsFunc(x.ImageCodes, func(c string) bool { return containsFold(c, q) }) {
 			out = append(out, x)
 		}
 	}

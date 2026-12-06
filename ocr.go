@@ -30,7 +30,7 @@ func (a *app) readPictures() {
 		recognize = recognizeText
 	}
 	work := func() {
-		text, err := "", error(nil)
+		var text pictureText
 		data, err := os.ReadFile(path)
 		if err == nil {
 			text, err = recognize(data)
@@ -59,27 +59,39 @@ func (a *app) readPictures() {
 	}()
 }
 
+// pictureScan is what a picture's reading reads: 2 is its text and its codes.
+// 0.11.0 read the text alone, and marked the picture image_read; those are
+// read again.
+const pictureScan = 2
+
 // pictureReadPause is the pause before each picture is read.
 const pictureReadPause = 200 * time.Millisecond
 
 // unreadPicture is the newest picture of the history whose text was not read.
 func (a *app) unreadPicture() string {
 	for _, x := range a.store.History {
-		if x.Image != "" && !x.ImageRead {
+		if x.Image != "" && x.ImageScan < pictureScan {
 			return x.Image
 		}
 	}
 	return ""
 }
 
-// pictureRead keeps text as the text of the picture name, on every row that
+// pictureText is what was read in a picture: its text, and what the codes in
+// it say — a QR code's link, most often.
+type pictureText struct {
+	Text  string
+	Codes []string
+}
+
+// pictureRead keeps what was read in the picture name, on every row that
 // shows it, and says the rows changed.
-func (a *app) pictureRead(name, text string) {
+func (a *app) pictureRead(name string, text pictureText) {
 	changed := false
 	for i := range a.store.History {
 		x := &a.store.History[i]
-		if x.Image == name && !x.ImageRead {
-			x.ImageText, x.ImageRead = text, true
+		if x.Image == name && x.ImageScan < pictureScan {
+			x.ImageText, x.ImageCodes, x.ImageScan = text.Text, text.Codes, pictureScan
 			changed = true
 		}
 	}

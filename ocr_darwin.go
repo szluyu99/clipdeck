@@ -5,6 +5,7 @@ package main
 import (
 	"errors"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"unsafe"
@@ -50,13 +51,14 @@ func loadVision() error {
 var recognitionLanguages = []string{"zh-Hans", "zh-Hant", "en-US"}
 
 // recognizeText reads the text in the picture data, a line of the result for
-// each line Vision found, top to bottom.
-func recognizeText(data []byte) (string, error) {
+// each line Vision found, top to bottom, and the codes in it, QR codes and
+// the rest, by what they say. One pass of Vision does both.
+func recognizeText(data []byte) (pictureText, error) {
 	if err := loadVision(); err != nil {
-		return "", err
+		return pictureText{}, err
 	}
 	if len(data) == 0 {
-		return "", errors.New("no picture")
+		return pictureText{}, errors.New("no picture")
 	}
 	// The objects made are released with the pool, on the thread that made
 	// them.
@@ -70,12 +72,12 @@ func recognizeText(data []byte) (string, error) {
 	options := objc.ID(objc.GetClass("NSDictionary")).Send(sel("dictionary"))
 	handler := objc.ID(objc.GetClass("VNImageRequestHandler")).Send(sel("alloc")).Send(sel("initWithData:options:"), nsdata, options)
 	if handler == 0 {
-		return "", errors.New("the picture cannot be read")
+		return pictureText{}, errors.New("the picture cannot be read")
 	}
 	defer handler.Send(sel("release"))
 	req := objc.ID(objc.GetClass("VNRecognizeTextRequest")).Send(sel("alloc")).Send(sel("init"))
 	if req == 0 {
-		return "", errors.New("no text request")
+		return pictureText{}, errors.New("no text request")
 	}
 	defer req.Send(sel("release"))
 	req.Send(sel("setRecognitionLevel:"), 0) // accurate: the fast level reads no Chinese
@@ -85,14 +87,19 @@ func recognizeText(data []byte) (string, error) {
 		langs.Send(sel("addObject:"), nsString(l))
 	}
 	req.Send(sel("setRecognitionLanguages:"), langs)
-	reqs := objc.ID(objc.GetClass("NSArray")).Send(sel("arrayWithObject:"), req)
+	reqs := objc.ID(objc.GetClass("NSMutableArray")).Send(sel("arrayWithObject:"), req)
+	codes := objc.ID(objc.GetClass("VNDetectBarcodesRequest")).Send(sel("alloc")).Send(sel("init"))
+	if codes != 0 {
+		defer codes.Send(sel("release"))
+		reqs.Send(sel("addObject:"), codes)
+	}
 	var nserr objc.ID
 	if !objc.Send[bool](handler, sel("performRequests:error:"), reqs, unsafe.Pointer(&nserr)) {
 		msg := "the text was not read"
 		if nserr != 0 {
 			msg = goString(nserr.Send(sel("localizedDescription")))
 		}
-		return "", errors.New(msg)
+		return pictureText{}, errors.New(msg)
 	}
 	results := req.Send(sel("results"))
 	n := objc.Send[uint](results, sel("count"))
@@ -107,7 +114,17 @@ func recognizeText(data []byte) (string, error) {
 			lines = append(lines, s)
 		}
 	}
-	return strings.Join(lines, "\n"), nil
+	out := pictureText{Text: strings.Join(lines, "\n")}
+	if codes != 0 {
+		found := codes.Send(sel("results"))
+		for i := uint(0); i < objc.Send[uint](found, sel("count")); i++ {
+			s := strings.TrimSpace(goString(found.Send(sel("objectAtIndex:"), i).Send(sel("payloadStringValue"))))
+			if s != "" && !slices.Contains(out.Codes, s) {
+				out.Codes = append(out.Codes, s)
+			}
+		}
+	}
+	return out, nil
 }
 
 // nsString is s as an NSString, autoreleased.

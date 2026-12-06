@@ -4286,6 +4286,48 @@ func (msgs Messages) CopyAsJPEG() string {
 	return Catalog.Format(msgs.locale, "copyAsJPEG", nil)
 }
 
+// CopyPictureText says "复制图中文字"
+// in the language the app shows.
+//
+// Menu item: copy the text read in a picture.
+func CopyPictureText() string { return In(i18n.Locale()).CopyPictureText() }
+
+// CopyPictureText says "复制图中文字"
+// in the language of msgs.
+//
+// Menu item: copy the text read in a picture.
+func (msgs Messages) CopyPictureText() string {
+	return Catalog.Format(msgs.locale, "copyPictureText", nil)
+}
+
+// OpenCodeLink says "打开二维码链接 {link}"
+// in the language the app shows.
+//
+// Menu item: open the link a QR code in the picture says.
+func OpenCodeLink(link string) string { return In(i18n.Locale()).OpenCodeLink(link) }
+
+// OpenCodeLink says "打开二维码链接 {link}"
+// in the language of msgs.
+//
+// Menu item: open the link a QR code in the picture says.
+func (msgs Messages) OpenCodeLink(link string) string {
+	return Catalog.Format(msgs.locale, "openCodeLink", map[string]any{"link": link})
+}
+
+// CopyCodeText says "复制二维码内容 {code}"
+// in the language the app shows.
+//
+// Menu item: copy what a QR code or barcode in the picture says.
+func CopyCodeText(code string) string { return In(i18n.Locale()).CopyCodeText(code) }
+
+// CopyCodeText says "复制二维码内容 {code}"
+// in the language of msgs.
+//
+// Menu item: copy what a QR code or barcode in the picture says.
+func (msgs Messages) CopyCodeText(code string) string {
+	return Catalog.Format(msgs.locale, "copyCodeText", map[string]any{"code": code})
+}
+
 // EditCopyHeading says "改后复制"
 // in the language the app shows.
 //

@@ -19,7 +19,8 @@ native UI. One Go binary, no cgo, no Electron.
   or HSL; a link shows its page title; JSON copies formatted or compact; a path opens in the Finder.
 - Shows the app each copy came from; the filter bar narrows the list by kind or by app.
 - Finds pictures by the text in them: each picture is read on the Mac with Vision, in Chinese and
-  English, and a search shows the line it was found by.
+  English, and a search shows the line it was found by. QR codes are read too. The picture's Copy
+  As menu copies its text, opens a QR code's link, or copies what a code says.
 - Skips copies that password managers mark as concealed, and copies made in apps listed in the
   settings or left out from the filter bar.
 

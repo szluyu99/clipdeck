@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"golang.org/x/image/draw"
 
@@ -27,6 +28,29 @@ import (
 func (a *app) pictureFormatsMenu(id string) func(m *ui.Menu) {
 	return func(m *ui.Menu) {
 		run := func(fn func()) { a.later(func() { a.selectID(id); fn() }) }
+		// What was read in the picture comes first: the text of a screenshot,
+		// the link of a QR code, which is what the picture was taken for.
+		var x Snippet
+		for _, r := range a.rows {
+			if r.ID == id {
+				x = r
+			}
+		}
+		if x.ImageText != "" && m.Item(locales.CopyPictureText()).Chosen() {
+			text := x.ImageText
+			run(func() { a.copyText(text) })
+		}
+		for _, code := range x.ImageCodes {
+			if link := linkOf(Snippet{Body: code}); link != "" && m.Item(locales.OpenCodeLink(cutLabel(link))).Chosen() {
+				run(func() { a.openCodeLink(link) })
+			}
+			if m.Item(locales.CopyCodeText(cutLabel(code))).Chosen() {
+				run(func() { a.copyText(code) })
+			}
+		}
+		if x.ImageText != "" || len(x.ImageCodes) > 0 {
+			m.Separator()
+		}
 		if m.Item(locales.CopyAsMarkdown()).Chosen() {
 			run(a.copyPictureMarkdown)
 		}
@@ -36,6 +60,26 @@ func (a *app) pictureFormatsMenu(id string) func(m *ui.Menu) {
 		if m.Item(locales.CopyAsJPEG()).Chosen() {
 			run(a.copyPictureJPEG)
 		}
+	}
+}
+
+// cutLabel is s short enough for a menu item.
+func cutLabel(s string) string {
+	if r := []rune(s); len(r) > 40 {
+		return string(r[:40]) + "…"
+	}
+	return s
+}
+
+// openCodeLink opens the link a QR code in a picture says, as ⌘O opens a link
+// copied, and puts the panel away for the page.
+func (a *app) openCodeLink(link string) {
+	open := a.openURL
+	if open == nil {
+		open = mygo.Shell.OpenExternal
+	}
+	if open(link) == nil && !a.pinned {
+		a.hide()
 	}
 }
 

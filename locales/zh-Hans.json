@@ -1521,6 +1521,28 @@
   "@copyAsJPEG": {
     "description": "Menu item: copy a picture as a smaller JPEG file, to send."
   },
+  "copyPictureText": "复制图中文字",
+  "@copyPictureText": {
+    "description": "Menu item: copy the text read in a picture."
+  },
+  "openCodeLink": "打开二维码链接 {link}",
+  "@openCodeLink": {
+    "description": "Menu item: open the link a QR code in the picture says.",
+    "placeholders": {
+      "link": {
+        "example": "https://example.com"
+      }
+    }
+  },
+  "copyCodeText": "复制二维码内容 {code}",
+  "@copyCodeText": {
+    "description": "Menu item: copy what a QR code or barcode in the picture says.",
+    "placeholders": {
+      "code": {
+        "example": "https://example.com"
+      }
+    }
+  },
   "editCopyHeading": "改后复制",
   "@editCopyHeading": {
     "description": "The heading of the panel while a history text is changed before copying; the history row stays as it was."
