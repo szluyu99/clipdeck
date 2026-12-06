@@ -1480,5 +1480,53 @@
         "example": "Terminal"
       }
     }
+  },
+  "actCopyAs": "复制为其他格式",
+  "@actCopyAs": {
+    "description": "A row button the settings can hide: a picture's menu of other formats to copy it as."
+  },
+  "actEditCopy": "改后复制",
+  "@actEditCopy": {
+    "description": "A row button the settings can hide: change a history text before copying it."
+  },
+  "copyAsMenu": "复制为…",
+  "@copyAsMenu": {
+    "description": "The button on a picture's row that opens a menu of formats to copy it as."
+  },
+  "editCopyRow": "改后复制（⌘E）",
+  "@editCopyRow": {
+    "description": "The button on a history text's row that opens it to change before copying."
+  },
+  "copyAsMarkdown": "Markdown 图片链接",
+  "@copyAsMarkdown": {
+    "description": "Menu item: copy a picture as a Markdown image linking to a PNG file."
+  },
+  "copyAsDataURL": "Base64（data URL）",
+  "@copyAsDataURL": {
+    "description": "Menu item: copy a picture as a data: URL, the picture encoded in base64."
+  },
+  "copyAsJPEG": "压缩的 JPEG 文件",
+  "@copyAsJPEG": {
+    "description": "Menu item: copy a picture as a smaller JPEG file, to send."
+  },
+  "editCopyHeading": "改后复制",
+  "@editCopyHeading": {
+    "description": "The heading of the panel while a history text is changed before copying; the history row stays as it was."
+  },
+  "editCopyCopy": "复制",
+  "@editCopyCopy": {
+    "description": "The button that copies the changed text."
+  },
+  "editCopyPaste": "粘贴",
+  "@editCopyPaste": {
+    "description": "The button that copies the changed text and pastes it, when the settings paste after a copy."
+  },
+  "editCopyHint": "⌘⏎ 复制 · ⇧⌘⏎ 复制并粘贴 · Esc 返回 · 原记录不变",
+  "@editCopyHint": {
+    "description": "The hint under the text being changed before copying."
+  },
+  "editCopyPasteHint": "⌘⏎ 粘贴 · ⇧⌘⏎ 只复制 · Esc 返回 · 原记录不变",
+  "@editCopyPasteHint": {
+    "description": "The hint under the text being changed before copying, when the settings paste after a copy."
   }
 }

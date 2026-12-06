@@ -103,6 +103,7 @@ type app struct {
 	editTitle     string
 	editBody      string
 	editFocus     bool // the editor's body takes the keys as it opens
+	editCopy      bool // the editor changes a copy to copy it, not a snippet to keep
 
 	// The store's file, written beside the main thread.
 	saves storeWriter

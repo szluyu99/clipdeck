@@ -28,6 +28,8 @@ const (
 	actPretty   = "json_pretty"
 	actCompact  = "json_compact"
 	actSpace    = "space_cjk"
+	actCopyAs   = "copy_as"
+	actEditCopy = "edit_copy"
 )
 
 // rowActionName is what the settings call a button.
@@ -67,6 +69,10 @@ func rowActionName(kind string) string {
 		return locales.ActJSONCompact()
 	case actSpace:
 		return locales.ActSpace()
+	case actCopyAs:
+		return locales.ActCopyAs()
+	case actEditCopy:
+		return locales.ActEditCopy()
 	}
 	return kind
 }
@@ -87,12 +93,12 @@ var actionGroups = []string{groupText, groupLink, groupColor, groupJSON, groupPa
 // settings list them: a button that means nothing to a kind — a path for a
 // text — is not offered for it.
 var groupActions = map[string][]string{
-	groupText:    {actSource, actSpace, actPin, actDelete},
-	groupLink:    {actSource, actLink, actPin, actDelete},
+	groupText:    {actSource, actSpace, actEditCopy, actPin, actDelete},
+	groupLink:    {actSource, actLink, actEditCopy, actPin, actDelete},
 	groupColor:   {actSource, actCopyHex, actCopyRGB, actCopyHSL, actPin, actDelete},
-	groupJSON:    {actSource, actPretty, actCompact, actPin, actDelete},
+	groupJSON:    {actSource, actPretty, actCompact, actEditCopy, actPin, actDelete},
 	groupPath:    {actSource, actOpen, actPreview, actReveal, actPin, actDelete},
-	groupImage:   {actSource, actOpen, actPreview, actCopyFile, actPin, actDelete},
+	groupImage:   {actSource, actOpen, actPreview, actCopyFile, actCopyAs, actPin, actDelete},
 	groupFiles:   {actSource, actOpen, actPreview, actReveal, actCopyPath, actPin, actDelete},
 	groupSnippet: {actMove, actEdit, actDelete},
 }

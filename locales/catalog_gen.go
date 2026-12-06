@@ -4135,3 +4135,183 @@ func AppRecorded(app string) string { return In(i18n.Locale()).AppRecorded(app) 
 func (msgs Messages) AppRecorded(app string) string {
 	return Catalog.Format(msgs.locale, "appRecorded", map[string]any{"app": app})
 }
+
+// ActCopyAs says "复制为其他格式"
+// in the language the app shows.
+//
+// A row button the settings can hide: a picture's menu of other formats to
+// copy it as.
+func ActCopyAs() string { return In(i18n.Locale()).ActCopyAs() }
+
+// ActCopyAs says "复制为其他格式"
+// in the language of msgs.
+//
+// A row button the settings can hide: a picture's menu of other formats to
+// copy it as.
+func (msgs Messages) ActCopyAs() string {
+	return Catalog.Format(msgs.locale, "actCopyAs", nil)
+}
+
+// ActEditCopy says "改后复制"
+// in the language the app shows.
+//
+// A row button the settings can hide: change a history text before copying
+// it.
+func ActEditCopy() string { return In(i18n.Locale()).ActEditCopy() }
+
+// ActEditCopy says "改后复制"
+// in the language of msgs.
+//
+// A row button the settings can hide: change a history text before copying
+// it.
+func (msgs Messages) ActEditCopy() string {
+	return Catalog.Format(msgs.locale, "actEditCopy", nil)
+}
+
+// CopyAsMenu says "复制为…"
+// in the language the app shows.
+//
+// The button on a picture's row that opens a menu of formats to copy it as.
+func CopyAsMenu() string { return In(i18n.Locale()).CopyAsMenu() }
+
+// CopyAsMenu says "复制为…"
+// in the language of msgs.
+//
+// The button on a picture's row that opens a menu of formats to copy it as.
+func (msgs Messages) CopyAsMenu() string {
+	return Catalog.Format(msgs.locale, "copyAsMenu", nil)
+}
+
+// EditCopyRow says "改后复制（⌘E）"
+// in the language the app shows.
+//
+// The button on a history text's row that opens it to change before
+// copying.
+func EditCopyRow() string { return In(i18n.Locale()).EditCopyRow() }
+
+// EditCopyRow says "改后复制（⌘E）"
+// in the language of msgs.
+//
+// The button on a history text's row that opens it to change before
+// copying.
+func (msgs Messages) EditCopyRow() string {
+	return Catalog.Format(msgs.locale, "editCopyRow", nil)
+}
+
+// CopyAsMarkdown says "Markdown 图片链接"
+// in the language the app shows.
+//
+// Menu item: copy a picture as a Markdown image linking to a PNG file.
+func CopyAsMarkdown() string { return In(i18n.Locale()).CopyAsMarkdown() }
+
+// CopyAsMarkdown says "Markdown 图片链接"
+// in the language of msgs.
+//
+// Menu item: copy a picture as a Markdown image linking to a PNG file.
+func (msgs Messages) CopyAsMarkdown() string {
+	return Catalog.Format(msgs.locale, "copyAsMarkdown", nil)
+}
+
+// CopyAsDataURL says "Base64（data URL）"
+// in the language the app shows.
+//
+// Menu item: copy a picture as a data: URL, the picture encoded in base64.
+func CopyAsDataURL() string { return In(i18n.Locale()).CopyAsDataURL() }
+
+// CopyAsDataURL says "Base64（data URL）"
+// in the language of msgs.
+//
+// Menu item: copy a picture as a data: URL, the picture encoded in base64.
+func (msgs Messages) CopyAsDataURL() string {
+	return Catalog.Format(msgs.locale, "copyAsDataURL", nil)
+}
+
+// CopyAsJPEG says "压缩的 JPEG 文件"
+// in the language the app shows.
+//
+// Menu item: copy a picture as a smaller JPEG file, to send.
+func CopyAsJPEG() string { return In(i18n.Locale()).CopyAsJPEG() }
+
+// CopyAsJPEG says "压缩的 JPEG 文件"
+// in the language of msgs.
+//
+// Menu item: copy a picture as a smaller JPEG file, to send.
+func (msgs Messages) CopyAsJPEG() string {
+	return Catalog.Format(msgs.locale, "copyAsJPEG", nil)
+}
+
+// EditCopyHeading says "改后复制"
+// in the language the app shows.
+//
+// The heading of the panel while a history text is changed before copying;
+// the history row stays as it was.
+func EditCopyHeading() string { return In(i18n.Locale()).EditCopyHeading() }
+
+// EditCopyHeading says "改后复制"
+// in the language of msgs.
+//
+// The heading of the panel while a history text is changed before copying;
+// the history row stays as it was.
+func (msgs Messages) EditCopyHeading() string {
+	return Catalog.Format(msgs.locale, "editCopyHeading", nil)
+}
+
+// EditCopyCopy says "复制"
+// in the language the app shows.
+//
+// The button that copies the changed text.
+func EditCopyCopy() string { return In(i18n.Locale()).EditCopyCopy() }
+
+// EditCopyCopy says "复制"
+// in the language of msgs.
+//
+// The button that copies the changed text.
+func (msgs Messages) EditCopyCopy() string {
+	return Catalog.Format(msgs.locale, "editCopyCopy", nil)
+}
+
+// EditCopyPaste says "粘贴"
+// in the language the app shows.
+//
+// The button that copies the changed text and pastes it, when the settings
+// paste after a copy.
+func EditCopyPaste() string { return In(i18n.Locale()).EditCopyPaste() }
+
+// EditCopyPaste says "粘贴"
+// in the language of msgs.
+//
+// The button that copies the changed text and pastes it, when the settings
+// paste after a copy.
+func (msgs Messages) EditCopyPaste() string {
+	return Catalog.Format(msgs.locale, "editCopyPaste", nil)
+}
+
+// EditCopyHint says "⌘⏎ 复制 · ⇧⌘⏎ 复制并粘贴 · Esc 返回 · 原记录不变"
+// in the language the app shows.
+//
+// The hint under the text being changed before copying.
+func EditCopyHint() string { return In(i18n.Locale()).EditCopyHint() }
+
+// EditCopyHint says "⌘⏎ 复制 · ⇧⌘⏎ 复制并粘贴 · Esc 返回 · 原记录不变"
+// in the language of msgs.
+//
+// The hint under the text being changed before copying.
+func (msgs Messages) EditCopyHint() string {
+	return Catalog.Format(msgs.locale, "editCopyHint", nil)
+}
+
+// EditCopyPasteHint says "⌘⏎ 粘贴 · ⇧⌘⏎ 只复制 · Esc 返回 · 原记录不变"
+// in the language the app shows.
+//
+// The hint under the text being changed before copying, when the settings
+// paste after a copy.
+func EditCopyPasteHint() string { return In(i18n.Locale()).EditCopyPasteHint() }
+
+// EditCopyPasteHint says "⌘⏎ 粘贴 · ⇧⌘⏎ 只复制 · Esc 返回 · 原记录不变"
+// in the language of msgs.
+//
+// The hint under the text being changed before copying, when the settings
+// paste after a copy.
+func (msgs Messages) EditCopyPasteHint() string {
+	return Catalog.Format(msgs.locale, "editCopyPasteHint", nil)
+}

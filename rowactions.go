@@ -13,8 +13,9 @@ type rowAct struct {
 	label       string
 	tint, rest  ui.Color
 	run         func()
-	sourceBadge bool   // the app's icon, drawn by sourceAction rather than an SVG
-	word        string // drawn as a word rather than an icon: HEX, RGB, HSL say more than three palettes
+	sourceBadge bool           // the app's icon, drawn by sourceAction rather than an SVG
+	word        string         // drawn as a word rather than an icon: HEX, RGB, HSL say more than three palettes
+	menu        func(*ui.Menu) // opens a menu of these rather than running
 }
 
 // wordActionWidth is how wide a button drawn as a word is.
@@ -71,6 +72,9 @@ func (a *app) rowActs(i int, x Snippet, said *labels, t *ui.Theme) []rowAct {
 			act(actOpen, said.openPicture, on(a.openPicture)),
 			act(actPreview, said.previewPicture, on(a.previewPicture)),
 			act(actCopyFile, said.copyAsFile, on(a.copyPictureAsFile)))
+		as := act(actCopyAs, said.copyAs, nil)
+		as.menu = a.pictureFormatsMenu(id)
+		cands = append(cands, as)
 	case group == groupColor:
 		if c, ok := parseColor(x.Body); ok {
 			for _, f := range [...]struct{ kind, value, word string }{
@@ -89,6 +93,9 @@ func (a *app) rowActs(i int, x Snippet, said *labels, t *ui.Theme) []rowAct {
 		cands = append(cands, act(actLink, said.openLink, on(a.openLink)))
 	case a.spacingChanges(x):
 		cands = append(cands, act(actSpace, a.spaceLabel(), on(a.copyOther)))
+	}
+	if a.tab == tabHistory && a.editsBeforeCopy(x) {
+		cands = append(cands, act(actEditCopy, said.editCopy, on(a.openEditCopy)))
 	}
 	if a.tab == tabHistory {
 		pin := act(actPin, said.pinRow, func() { a.later(func() { a.togglePin(id) }) })
@@ -127,8 +134,20 @@ func (a *app) drawRowActs(c *ui.Context, x Snippet, acts []rowAct, said *labels,
 			a.wordAction(c, r.word, r.label, r.tint, r.rest, r.run)
 			continue
 		}
+		if r.menu != nil {
+			a.menuAction(c, r.icon, r.label, r.tint, r.rest, r.menu)
+			continue
+		}
 		a.rowAction(c, r.icon, r.label, r.tint, r.rest, r.run)
 	}
+}
+
+// menuAction is rowAction with a menu where the press would run it.
+func (a *app) menuAction(c *ui.Context, icon *ui.SVG, label string, tint, rest ui.Color, menu func(*ui.Menu)) {
+	b := actionBox(c, 24, label, tint, rest, func(color ui.Color) {
+		ui.Icon(c, icon).Size(14, 14).TextColor(color)
+	})
+	b.Menu(menu)
 }
 
 // wordAction is rowAction with a word in the place of the icon.
@@ -157,5 +176,7 @@ var (
 	eyeIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>`))
 	// A gap between two letters: the space put between Chinese and Latin.
 	spaceIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17V7"/><path d="M21 17V7"/><path d="M7 15v2h10v-2"/></svg>`))
-	pathIcon  = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/><path d="m12 17 3-6"/></svg>`))
+	// Two pages, a picture going over into another kind of thing.
+	copyAsIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="10" height="10" rx="2"/><circle cx="6.5" cy="6.5" r="1"/><path d="m13 10-3-3-5 5"/><path d="M15 9h4a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-4"/><path d="M14 15h4"/><path d="M14 18h2"/></svg>`))
+	pathIcon   = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/><path d="m12 17 3-6"/></svg>`))
 )

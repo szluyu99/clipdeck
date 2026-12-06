@@ -30,7 +30,10 @@ native UI. One Go binary, no cgo, no Electron.
   applies it to every text copy. JSON, links and paths are left unchanged.
 - Files: ⌘O opens, ⌘R reveals in the Finder, ⌘L previews in Quick Look, ⌥⌘C copies their paths;
   rows can be dragged into other apps.
-- Pictures: ⌘O opens, ⌘L previews, ⌥⏎ copies as a PNG file for the Finder.
+- Pictures: ⌘O opens, ⌘L previews, ⌥⏎ copies as a PNG file for the Finder; the row's Copy As menu
+  copies a Markdown image link, a base64 data URL, or a compressed JPEG file.
+- Edit and copy: ⌘E on a history text opens it to change before copying (⌘⏎); the row stays as it
+  was.
 
 **Snippets**
 
@@ -91,6 +94,7 @@ Accessibility permission, which the app requests when first needed.
 | History / snippets | Tab, ⇧Tab |
 | Search | ⌘F |
 | Keep as snippet / new snippet / edit snippet | ⌘S / ⌘N / ⌘E (⌘R) |
+| Edit a history text, then copy | ⌘E, then ⌘⏎ (⇧⌘⏎ the other way) |
 | Pin / delete | ⌘P / ⌘D |
 | Open (link, file, picture) | ⌘O |
 | Reveal in Finder / Quick Look / copy paths | ⌘R / ⌘L / ⌥⌘C (files; ⌘L also pictures) |
@@ -147,7 +151,7 @@ Interface text lives in [locales/](locales/): [zh-Hans.json](locales/zh-Hans.jso
 | [store.go](store.go), [storewrite.go](storewrite.go) | hotkey registration, history limit and clearing; saving beside the main thread |
 | [kinds.go](kinds.go), [link.go](link.go) | colours, links, JSON and paths |
 | [linktitle.go](linktitle.go) | fetching link titles (never on the local network) |
-| [files.go](files.go), [picturefile.go](picturefile.go) | copied files; pictures copied as files |
+| [files.go](files.go), [picturefile.go](picturefile.go), [pictureformats.go](pictureformats.go) | copied files; pictures copied as files, Markdown, data URLs and JPEG |
 | [images.go](images.go), [prune.go](prune.go) | pictures, thumbnails, cleanup |
 | [merge.go](merge.go), [queue.go](queue.go) | copying several rows as one; pasting them one by one |
 | [spacing.go](spacing.go) | spacing between Chinese and English |
@@ -159,7 +163,7 @@ Interface text lives in [locales/](locales/): [zh-Hans.json](locales/zh-Hans.jso
 | [rowbuttons.go](rowbuttons.go), [rowactions.go](rowactions.go) | row buttons: model and drawing |
 | [settings.go](settings.go), [settingspages.go](settingspages.go), [buttonsettings.go](buttonsettings.go) | settings window, pages, search, row-button page |
 | [stats.go](stats.go) | statistics |
-| [editor.go](editor.go) | snippet editor |
+| [editor.go](editor.go) | snippet editor; editing a history text before copying it |
 | [backup.go](backup.go) | export and import |
 | [updates.go](updates.go) | self-update |
 | [hotkey.go](hotkey.go), [labels.go](labels.go), [language.go](language.go), [welcome.go](welcome.go), [quit.go](quit.go) | shortcuts, cached labels, language, first launch, quitting |

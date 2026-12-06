@@ -57,7 +57,7 @@ func TestTheChosenRowShowsEveryButton(t *testing.T) {
 	a.takeCopy("https://example.com", nil)
 	a.selected = 0
 	a.refresh()
-	if got := actKinds(a.rowActs(0, a.rows[0], &said, &ui.Theme{})); !slices.Equal(got, []string{actLink, actPin, actDelete}) {
+	if got := actKinds(a.rowActs(0, a.rows[0], &said, &ui.Theme{})); !slices.Equal(got, []string{actLink, actEditCopy, actPin, actDelete}) {
 		t.Fatalf("a link's row offers %q", got)
 	}
 }
@@ -109,20 +109,20 @@ func TestAHiddenButtonKeepsItsKeys(t *testing.T) {
 // together; a store that never changed them names none.
 func TestTheButtonsAreInTheOrderGiven(t *testing.T) {
 	var s Store
-	if got := s.buttonLayout(groupLink); len(got) != 4 || got[0].kind != actSource || !got[3].shown {
+	if got := s.buttonLayout(groupLink); len(got) != 5 || got[0].kind != actSource || !got[4].shown {
 		t.Fatalf("the texts' buttons begin as %+v", got)
 	}
 	// The delete dragged to the top, before the source.
-	s.moveButtons(groupLink, []int{3}, 0)
+	s.moveButtons(groupLink, []int{4}, 0)
 	var order []string
 	for _, b := range s.buttonLayout(groupLink) {
 		order = append(order, b.kind)
 	}
-	if !slices.Equal(order, []string{actDelete, actSource, actLink, actPin}) {
+	if !slices.Equal(order, []string{actDelete, actSource, actLink, actEditCopy, actPin}) {
 		t.Fatalf("after the drag the order is %q", order)
 	}
 	// Back where it was made, the store names none again.
-	s.moveButtons(groupLink, []int{0}, 4)
+	s.moveButtons(groupLink, []int{0}, 5)
 	if s.RowButtons != nil {
 		t.Fatalf("the order put back is still kept: %q", s.RowButtons)
 	}
@@ -130,7 +130,7 @@ func TestTheButtonsAreInTheOrderGiven(t *testing.T) {
 	// button once, the ones it left out after.
 	s.RowButtons = map[string][]string{groupLink: {"pin", "-pin", "nonsense", "-link"}}
 	got := s.buttonLayout(groupLink)
-	if len(got) != 4 || got[0] != (buttonSlot{actPin, true}) || got[1] != (buttonSlot{actLink, false}) {
+	if len(got) != 5 || got[0] != (buttonSlot{actPin, true}) || got[1] != (buttonSlot{actLink, false}) {
 		t.Fatalf("a store of odd names is laid out as %+v", got)
 	}
 
@@ -189,7 +189,7 @@ func TestEachKindHasItsOwnButtons(t *testing.T) {
 	}
 	addImageHistory(&a.store, name, w, h, 100)
 	a.refresh()
-	if got := actKinds(a.rowActs(0, a.rows[0], &said, th)); !slices.Equal(got, []string{actOpen, actPreview, actCopyFile, actPin, actDelete}) {
+	if got := actKinds(a.rowActs(0, a.rows[0], &said, th)); !slices.Equal(got, []string{actOpen, actPreview, actCopyFile, actCopyAs, actPin, actDelete}) {
 		t.Fatalf("a picture offers %q", got)
 	}
 	if a.store.showsAction(groupText, actCopyPath) || a.store.showsAction(groupText, actOpen) {

@@ -106,6 +106,10 @@ func (a *app) view(c *ui.Context) {
 		x := a.rows[a.selected]
 		a.later(func() { a.openEditor(x) })
 	}
+	// In the history, ⌘E changes the chosen text before it is copied.
+	if keys && a.tab == tabHistory && !a.merging() && c.Shortcut(ui.Cmd, ui.KeyE) {
+		a.later(a.openEditCopy)
+	}
 	if keys && c.Shortcut(ui.Cmd, ui.KeyF) {
 		a.wantFocus = true
 	}
@@ -574,6 +578,14 @@ func (a *app) rowAction(c *ui.Context, icon *ui.SVG, label string, tint, rest ui
 // actionButton is a quiet button w wide, drawn by draw in the colour of its
 // state: muted, tinted under the pointer.
 func actionButton(c *ui.Context, w float32, label string, tint, rest ui.Color, fn func(), draw func(ui.Color)) {
+	if actionBox(c, w, label, tint, rest, draw).Clicked() {
+		fn()
+	}
+}
+
+// actionBox is actionButton's box, drawn, for what the press does to be said
+// after.
+func actionBox(c *ui.Context, w float32, label string, tint, rest ui.Color, draw func(ui.Color)) ui.Element {
 	b := ui.Box(c).Size(w, 24).Radius(6).Center().KeepFocus().Label(label).Tooltip(label)
 	color := rest
 	if b.Hovered() {
@@ -581,9 +593,7 @@ func actionButton(c *ui.Context, w float32, label string, tint, rest ui.Color, f
 		color = tint
 	}
 	b.Children(func() { draw(color) })
-	if b.Clicked() {
-		fn()
-	}
+	return b
 }
 
 var upIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>`))

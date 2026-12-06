@@ -290,5 +290,17 @@
   "ignoreThisApp": "Don't Record This App",
   "recordThisApp": "Record This App",
   "appIgnored": "Copies in {app} are no longer recorded",
-  "appRecorded": "Copies in {app} are recorded again"
+  "appRecorded": "Copies in {app} are recorded again",
+  "actCopyAs": "Copy As",
+  "actEditCopy": "Edit and Copy",
+  "copyAsMenu": "Copy As…",
+  "editCopyRow": "Edit and Copy (⌘E)",
+  "copyAsMarkdown": "Markdown Image Link",
+  "copyAsDataURL": "Base64 (data URL)",
+  "copyAsJPEG": "Compressed JPEG File",
+  "editCopyHeading": "Edit and Copy",
+  "editCopyCopy": "Copy",
+  "editCopyPaste": "Paste",
+  "editCopyHint": "⌘⏎ Copy · ⇧⌘⏎ Copy and Paste · Esc Back · the history row stays as it was",
+  "editCopyPasteHint": "⌘⏎ Paste · ⇧⌘⏎ Copy Only · Esc Back · the history row stays as it was"
 }

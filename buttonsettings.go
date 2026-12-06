@@ -60,6 +60,10 @@ func actIcon(kind string) *ui.SVG {
 		return compactIcon
 	case actSpace:
 		return spaceIcon
+	case actCopyAs:
+		return copyAsIcon
+	case actEditCopy:
+		return penIcon
 	}
 	return fileIcon
 }
@@ -84,7 +88,7 @@ func actKeys(kind string) string {
 		return "⌘D"
 	case actMove:
 		return "⌘[  ⌘]"
-	case actEdit:
+	case actEdit, actEditCopy:
 		return "⌘E"
 	}
 	return ""

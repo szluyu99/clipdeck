@@ -28,6 +28,7 @@ type labels struct {
 	openFiles, previewFiles, copyPaths      string
 	openPicture, previewPicture, openFolder string
 	copyAsFile                              string
+	copyAs, editCopy                        string
 	clearFrom                               string
 	onlyFrom                                string
 }
@@ -80,6 +81,8 @@ func (a *app) said(c *ui.Context) *labels {
 		previewPicture: locales.PreviewPicture(),
 		openFolder:     locales.OpenFolder(),
 		copyAsFile:     locales.CopyAsFile(),
+		copyAs:         locales.CopyAsMenu(),
+		editCopy:       locales.EditCopyRow(),
 		clearFrom:      locales.ClearFrom(),
 		onlyFrom:       locales.OnlyFrom(),
 	}

@@ -47,6 +47,7 @@ func (a *app) newSnippet() {
 func (a *app) closeEditor() {
 	a.editing = Snippet{}
 	a.editFocus = false
+	a.editCopy = false
 	a.resizePanel()
 	a.wantFocus = true
 	a.invalidate()
@@ -90,6 +91,9 @@ func (a *app) saveEditor() {
 // would otherwise keep Escape and ⌘S for themselves: the editor would have no
 // way out but its buttons.
 func (a *app) editKeys(k ui.TextKey) bool {
+	if a.editCopy {
+		return a.editCopyKeys(k)
+	}
 	switch {
 	case k.Key == ui.KeyEscape && k.Mods == 0:
 		a.closeEditor()
@@ -106,6 +110,17 @@ func (a *app) editKeys(k ui.TextKey) bool {
 
 // editorKeys takes the editor's keys: ⌘S keeps it, Escape puts it away.
 func (a *app) editorKeys(c *ui.Context) {
+	if a.editCopy {
+		switch {
+		case c.Shortcut(ui.Cmd, ui.KeyEnter):
+			a.copyEdited(a.store.PasteAfterCopy)
+		case c.Shortcut(ui.Cmd|ui.Shift, ui.KeyEnter):
+			a.copyEdited(!a.store.PasteAfterCopy)
+		case c.Shortcut(0, ui.KeyEscape):
+			a.closeEditor()
+		}
+		return
+	}
 	if c.Shortcut(ui.Cmd, ui.KeyS) || c.Shortcut(ui.Cmd, ui.KeyEnter) {
 		a.saveEditor()
 		return
@@ -119,6 +134,10 @@ func (a *app) editorKeys(c *ui.Context) {
 // what keeps them or puts them away.
 func (a *app) editorView(c *ui.Context) {
 	t := c.Theme()
+	if a.editCopy {
+		a.editCopyView(c, t)
+		return
+	}
 	ui.Column(c).Fill().Gap(8).Children(func() {
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 			heading := locales.EditSnippet()
@@ -179,4 +198,93 @@ func (a *app) saveNewSnippet(title string) {
 	a.selectID(id)
 	a.ensureVisible = true
 	a.toast(locales.Created())
+}
+
+// Changing a copy before it is copied: a command with one word to change, a
+// sentence to put right, a JSON with a value to fill. The row is the copy as
+// it was made, and stays so; what is copied is the changed text, which the
+// history records as the copy it is.
+
+// editsBeforeCopy reports whether the history row x is a text to change before
+// it is copied: pictures, files and paths are what they are.
+func (a *app) editsBeforeCopy(x Snippet) bool {
+	return x.Image == "" && len(x.Files) == 0 && x.Body != "" && a.kindOf(x) != groupPath
+}
+
+// openEditCopy puts the panel into changing the chosen history text, to copy.
+func (a *app) openEditCopy() {
+	if a.tab != tabHistory || a.selected < 0 || a.selected >= len(a.rows) {
+		return
+	}
+	x := a.rows[a.selected]
+	if !a.editsBeforeCopy(x) {
+		return
+	}
+	a.openEditor(x)
+	a.editCopy = true
+	a.editBody = a.copiedText(x, false)
+}
+
+// editCopyKeys takes the changing editor's keys before its field does: ⌘⏎
+// copies, as Enter does in the panel, ⇧⌘⏎ the other way, Escape goes back.
+func (a *app) editCopyKeys(k ui.TextKey) bool {
+	switch {
+	case k.Key == ui.KeyEscape && k.Mods == 0:
+		a.closeEditor()
+	case k.Key == ui.KeyEnter && k.Mods == ui.Cmd:
+		a.copyEdited(a.store.PasteAfterCopy)
+	case k.Key == ui.KeyEnter && k.Mods == ui.Cmd|ui.Shift:
+		a.copyEdited(!a.store.PasteAfterCopy)
+	default:
+		return false
+	}
+	return true
+}
+
+// copyEdited copies the changed text, and pastes it when paste says so. A
+// text emptied is nothing to copy: the editor stays, for it to be written.
+func (a *app) copyEdited(paste bool) {
+	text := a.editBody
+	if strings.TrimSpace(text) == "" {
+		return
+	}
+	id := a.editing.ID
+	if !a.writeText(text) {
+		return
+	}
+	a.closeEditor()
+	a.selectID(id)
+	a.afterCopy(paste)
+	a.invalidate()
+}
+
+// editCopyView is the panel while it changes a copy: the text, and what
+// copies it or goes back.
+func (a *app) editCopyView(c *ui.Context, t *ui.Theme) {
+	ui.Column(c).Fill().Gap(8).Children(func() {
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, locales.EditCopyHeading()).FontSize(15).Bold().SingleLine()
+			ui.Spacer(c).Grow(1)
+			if ui.Button(c, locales.Cancel()).MinWidth(64).Shrink(0).Clicked() {
+				a.closeEditor()
+			}
+			label := locales.EditCopyCopy()
+			if a.store.PasteAfterCopy {
+				label = locales.EditCopyPaste()
+			}
+			if ui.Button(c, label).MinWidth(64).Shrink(0).Clicked() {
+				a.copyEdited(a.store.PasteAfterCopy)
+			}
+		})
+		body := ui.TextArea(c, &a.editBody).Fill().Font("monospace").FontSize(13).Label(locales.FieldBody()).OnTextKey(a.editKeys)
+		if a.editFocus {
+			body.Focus()
+			a.editFocus = false
+		}
+		hint := locales.EditCopyHint()
+		if a.store.PasteAfterCopy {
+			hint = locales.EditCopyPasteHint()
+		}
+		ui.Text(c, hint).FontSize(11).TextColor(t.TextMuted)
+	})
 }
