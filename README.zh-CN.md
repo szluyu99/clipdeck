@@ -102,9 +102,11 @@ macOS 版使用自签名证书，而非苹果开发者 ID。下载版首次打�
 
 ## 数据
 
-所有数据保存在本机 `~/Library/Application Support/ClipDeck/`：`snippets.json` 存放历史、片段、
-设置和统计；`images/` 存放图片，每张附带一份 128 像素缩略图。写入时先写临时文件再改名，崩溃不会
-留下不完整的文件。
+所有数据保存在本机 `~/Library/Application Support/ClipDeck/`：`snippets.db` 存放历史、片段、
+设置和统计；`images/` 存放图片，每张附带一份 128 像素缩略图。存储是只追加的日志
+（[buntdb](https://github.com/tidwall/buntdb)）：每次复制只追加一条，不重写整个历史；崩溃最多丢失
+最后一次写入；文件变大后自动压缩。旧版本的 `snippets.json` 会在首次启动时导入，并保留为
+`snippets.json.bak`。
 
 ## 开发
 

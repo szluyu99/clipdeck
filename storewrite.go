@@ -26,7 +26,9 @@ type storeWriter struct {
 	path string
 	next *Store // the store waiting to be written, if any
 	busy bool   // a write is on its way
-	dead bool   // the goroutine has stopped; a later put starts another
+	dead bool   // the goroutine is to stop; a later put starts another
+	live bool   // the goroutine is running, the log open
+	db   *storeDB
 }
 
 // snapshot copies s so that it can be written while the main thread goes on
@@ -51,9 +53,11 @@ func (w *storeWriter) put(path string, s Store) {
 	defer w.mu.Unlock()
 	w.path = path
 	w.next = &next
-	if w.cond == nil || w.dead {
+	if w.cond == nil {
 		w.cond = sync.NewCond(&w.mu)
-		w.dead = false
+	}
+	if !w.live {
+		w.dead, w.live = false, true
 		go w.run()
 		return
 	}
@@ -74,6 +78,10 @@ func (w *storeWriter) wait() {
 	}
 	w.dead = true
 	w.cond.Broadcast()
+	// The log is closed before the app goes, or the test's folder.
+	for w.live {
+		w.cond.Wait()
+	}
 }
 
 func (w *storeWriter) run() {
@@ -83,6 +91,12 @@ func (w *storeWriter) run() {
 			w.cond.Wait()
 		}
 		if w.next == nil {
+			if w.db != nil {
+				w.db.close()
+				w.db = nil
+			}
+			w.live = false
+			w.cond.Broadcast()
 			w.mu.Unlock()
 			return // dead, and nothing left to write
 		}
@@ -90,11 +104,29 @@ func (w *storeWriter) run() {
 		w.next = nil
 		w.busy = true
 		w.mu.Unlock()
-		if err := saveStore(path, s); err != nil {
+		if err := w.write(path, s); err != nil {
 			log.Printf("save: %v", err)
 		}
 		w.mu.Lock()
 		w.busy = false
 		w.cond.Broadcast()
 	}
+}
+
+// write writes s into the log of the store at path, opened the first time
+// and kept open: a write is the rows that changed, appended.
+func (w *storeWriter) write(path string, s Store) error {
+	db := dbPath(path)
+	if w.db != nil && w.db.path != db {
+		w.db.close()
+		w.db = nil
+	}
+	if w.db == nil {
+		d, err := openStoreDB(db)
+		if err != nil {
+			return err
+		}
+		w.db = d
+	}
+	return w.db.write(s)
 }

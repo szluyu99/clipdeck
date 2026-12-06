@@ -108,10 +108,12 @@ Accessibility permission, which the app requests when first needed.
 
 ## Data
 
-Everything stays on the machine, in `~/Library/Application Support/ClipDeck/`: `snippets.json`
+Everything stays on the machine, in `~/Library/Application Support/ClipDeck/`: `snippets.db`
 holds the history, snippets, settings and statistics; `images/` holds pictures with a 128-pixel
-thumbnail beside each. The store is written to a temporary file and renamed, so a crash cannot leave
-it half-written.
+thumbnail beside each. The store is an append-only log ([buntdb](https://github.com/tidwall/buntdb)):
+a copy appends one row rather than rewriting the history, a crash can cut off only the last write,
+and the log is compacted when it has grown. A `snippets.json` from an older version is moved into
+it at the first launch and kept as `snippets.json.bak`.
 
 ## Development
 
@@ -150,7 +152,7 @@ Interface text lives in [locales/](locales/): [zh-Hans.json](locales/zh-Hans.jso
 | [copy.go](copy.go) | copy, paste, sound |
 | [takecopy.go](takecopy.go) | recording copies from the clipboard |
 | [model.go](model.go) | the store's types, loading and saving, history operations |
-| [store.go](store.go), [storewrite.go](storewrite.go) | hotkey registration, history limit and clearing; saving beside the main thread |
+| [store.go](store.go), [storewrite.go](storewrite.go), [storedb.go](storedb.go) | hotkey registration, history limit and clearing; saving beside the main thread; the store's log |
 | [kinds.go](kinds.go), [link.go](link.go) | colours, links, JSON and paths |
 | [linktitle.go](linktitle.go) | fetching link titles (never on the local network) |
 | [files.go](files.go), [picturefile.go](picturefile.go), [pictureformats.go](pictureformats.go) | copied files; pictures copied as files, Markdown, data URLs and JPEG |

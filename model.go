@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"github.com/szluyu99/clipdeck/locales"
+	"log"
 	"math"
 	"os"
 	"path/filepath"
@@ -262,7 +263,20 @@ func loadStore(path string) Store {
 	// others can list, and a file name is a thing copied. It is closed before
 	// the file in it is read, which is as much as a file can be.
 	os.Chmod(filepath.Dir(path), 0700)
-	b, e := os.ReadFile(path)
+	db := dbPath(path)
+	fromJSON := path
+	if _, err := os.Stat(db); err == nil {
+		s, err := readStoreDB(db)
+		if err == nil {
+			os.Chmod(db, 0600)
+			return checkedStore(s)
+		}
+		// A log that cannot be read is kept for what is in it, and the
+		// store before the log, if there is one, is the next best.
+		setAside(db, err)
+		fromJSON = path + jsonBackupExt
+	}
+	b, e := os.ReadFile(fromJSON)
 	if e != nil {
 		return Store{Snippets: seed(), PositionMode: "top", Welcome: true}
 	}
@@ -270,41 +284,39 @@ func loadStore(path string) Store {
 	// only a file that cannot be read starts over with the examples.
 	var s Store
 	if json.Unmarshal(b, &s) != nil {
-		s = Store{Snippets: seed()}
+		return checkedStore(Store{Snippets: seed()})
 	}
+	// A store made before it was written for its owner alone is readable by
+	// everyone on the machine, and the copy kept of it is the owner's alone.
+	os.Chmod(fromJSON, 0600)
+	s = checkedStore(s)
+	// The store of an older version goes into the log, and is kept beside it
+	// under another name: the log is the store from now on.
+	if fromJSON == path {
+		if err := writeStoreDB(db, s); err != nil {
+			log.Printf("store: moving %s into %s: %v", path, db, err)
+		} else {
+			os.Rename(path, path+jsonBackupExt)
+		}
+	}
+	return s
+}
+
+// jsonBackupExt is added to the name of the JSON store of an older version once
+// it is moved into the log: it stays, in case the log is lost.
+const jsonBackupExt = ".bak"
+
+// checkedStore is s with what an older store may have wrong put right.
+func checkedStore(s Store) Store {
 	if !validPosition(s.PositionMode) {
 		s.PositionMode = "top" // "fixed", from older files, was the top
 	}
-	// A store made before it was written for its owner alone is readable by
-	// everyone on the machine: the next save fixes the file, and this fixes
-	// the one that is read now, so that a copy made before the next save is
-	// not written back into a file the others can still open.
-	os.Chmod(path, 0600)
 	return s
 }
-func saveStore(path string, s Store) error {
-	// Only its owner reads the store: it holds every copy the user made, and a
-	// clipboard is where passwords and private notes go by.
-	if e := os.MkdirAll(filepath.Dir(path), 0700); e != nil {
-		return e
-	}
-	b, e := json.MarshalIndent(s, "", "  ")
-	if e != nil {
-		return e
-	}
-	// Written beside its name and moved onto it: the file is written on every
-	// copy, and one caught half written would read as no file at all, which
-	// starts the store over with the examples.
-	tmp := path + ".tmp"
-	if e := os.WriteFile(tmp, b, 0600); e != nil {
-		return e
-	}
-	if e := os.Rename(tmp, path); e != nil {
-		os.Remove(tmp)
-		return e
-	}
-	return nil
-}
+
+// saveStore writes s as the whole store at path, which is what the storeWriter
+// does a change at a time.
+func saveStore(path string, s Store) error { return writeStoreDB(dbPath(path), s) }
 
 // sortHistory puts a history in the order it shows: the pinned first, then the
 // latest first.

@@ -27,7 +27,7 @@ func TestOnlyItsOwnerReadsWhatIsKept(t *testing.T) {
 	a.save()
 	a.saved()
 
-	if m := modeOf(t, path); m.Perm() != 0600 {
+	if m := modeOf(t, dbPath(path)); m.Perm() != 0600 {
 		t.Errorf("the store is %v, not 0600", m.Perm())
 	}
 	if m := modeOf(t, filepath.Dir(path)); m.Perm() != 0700 {
@@ -72,8 +72,11 @@ func TestAStoreFromBeforeIsClosedToOthers(t *testing.T) {
 		t.Fatalf("the test's own file is %v, not 0644", m.Perm())
 	}
 	loadStore(path)
-	if m := modeOf(t, path); m.Perm() != 0600 {
-		t.Errorf("after reading it, the store is %v, not 0600", m.Perm())
+	// Read, it is moved into the log, and kept beside it as it was.
+	for _, p := range []string{dbPath(path), path + jsonBackupExt} {
+		if m := modeOf(t, p); m.Perm() != 0600 {
+			t.Errorf("after reading it, %s is %v, not 0600", filepath.Base(p), m.Perm())
+		}
 	}
 	// The folder too: a file name is a thing copied, and the folder of an
 	// older build could be listed by anyone on the machine.

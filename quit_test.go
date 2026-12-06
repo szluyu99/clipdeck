@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"os"
 	"slices"
 	"testing"
@@ -28,13 +27,9 @@ func TestQuitLetsGoInOrderAndKeepsTheLastCopy(t *testing.T) {
 	if a.offClipboard != nil {
 		t.Error("the clipboard is still heard after the quit")
 	}
-	b, err := os.ReadFile(a.path)
+	s, err := readStoreDB(dbPath(a.path))
 	if err != nil {
 		t.Fatalf("the quit left no store: %v", err)
-	}
-	var s Store
-	if err := json.Unmarshal(b, &s); err != nil {
-		t.Fatal(err)
 	}
 	if len(s.History) == 0 || s.History[0].Body != "the last thing copied" {
 		t.Fatalf("the file after the quit begins with %+v", s.History[:min(1, len(s.History))])
@@ -72,7 +67,7 @@ func TestAQuitWithNothingCopiedWritesTheStore(t *testing.T) {
 	a := testApp(t)
 	a.unregisterKeys = func() {}
 	a.willQuit()
-	if _, err := os.Stat(a.path); err != nil {
+	if _, err := os.Stat(dbPath(a.path)); err != nil {
 		t.Fatalf("a quit with nothing copied wrote no store: %v", err)
 	}
 }

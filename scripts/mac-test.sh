@@ -189,9 +189,41 @@ import json
 import sys
 
 path, cmd = sys.argv[1], sys.argv[2]
+
+
+def read_log(p):
+    # The store's log, buntdb's: RESP commands, SET key value and DEL key,
+    # the last of a key winning.
+    keys = {}
+    data = open(p, "rb").read()
+    i = 0
+    try:
+        while i < len(data):
+            assert data[i:i + 1] == b"*"
+            j = data.index(b"\r\n", i)
+            n = int(data[i + 1:j])
+            i = j + 2
+            args = []
+            for _ in range(n):
+                j = data.index(b"\r\n", i)
+                size = int(data[i + 1:j])
+                args.append(data[j + 2:j + 2 + size].decode())
+                i = j + 2 + size + 2
+            if args[0].lower() == "set":
+                keys[args[1]] = args[2]
+            elif args[0].lower() == "del":
+                keys.pop(args[1], None)
+    except (ValueError, AssertionError, IndexError):
+        pass  # a command cut short, as the app reads it
+    store = json.loads(keys.get("s", "{}"))
+    rows = [json.loads(v) for k, v in keys.items() if k.startswith("h:")]
+    rows.sort(key=lambda x: x.get("Updated", ""), reverse=True)
+    store["history"] = rows
+    return store
+
+
 try:
-    with open(path) as f:
-        store = json.load(f)
+    store = read_log(path[:-len(".json")] + ".db")
 except Exception:
     store = {}
 bodies = [x.get("Body", "") for x in (store.get("history") or [])]
@@ -787,12 +819,19 @@ fi
 if [ -x "$work/ui" ] && [ "$te_doc_opened" = 1 ]; then
 	kill "$app_pid" 2>/dev/null
 	wait "$app_pid" 2>/dev/null
-	python3 - "$store" <<'PY'
+	# A SET of the settings appended to the store's log, as the app writes one.
+	python3 - "${store%.json}.db" <<'PY'
 import json, sys
 p = sys.argv[1]
-s = json.load(open(p))
+data = open(p, "rb").read()
+at = data.rfind(b"\r\n$1\r\ns\r\n")
+size_end = data.index(b"\r\n", at + 9)
+size = int(data[at + 10:size_end])
+s = json.loads(data[size_end + 2:size_end + 2 + size])
 s["position_mode"] = "caret"
-json.dump(s, open(p, "w"))
+v = json.dumps(s, ensure_ascii=False).encode()
+with open(p, "ab") as f:
+    f.write(b"*3\r\n$3\r\nset\r\n$1\r\ns\r\n$%d\r\n%s\r\n" % (len(v), v))
 PY
 	HOME="$home" CLIPDECK_UPDATE_FEED="$work/feed" "$exe" >>"$work/app.log" 2>&1 &
 	app_pid=$!
@@ -807,9 +846,10 @@ PY
 			sleep 0.4
 			read -r cx cy ch <<<"$caret"
 			read -r px py _ _ <<<"$(panel_box)"
-			# Under the line, its left edge at the caret; or above it, near
-			# the bottom of the screen.
-			if [ $((px - cx)) -ge -2 ] && [ $((px - cx)) -le 2 ] &&
+			# Under the line, its left edge at the caret — or a little to its
+			# right, kept off a Dock on the left; or above it, near the bottom
+			# of the screen.
+			if [ $((px - cx)) -ge -2 ] && [ $((px - cx)) -le 40 ] &&
 				{ [ $((py - cy - ch)) -ge 0 ] && [ $((py - cy - ch)) -le 8 ] || [ "$py" -lt "$cy" ]; }; then
 				ok "the panel opens under the text caret"
 			else
