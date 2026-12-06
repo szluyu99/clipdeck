@@ -1422,13 +1422,13 @@ func (msgs Messages) PasteNoKeyboard() string {
 	return Catalog.Format(msgs.locale, "pasteNoKeyboard", nil)
 }
 
-// PasteNeedsAccess says "需要辅助功能权限"
+// PasteNeedsAccess says "需要辅助功能权限（已开启仍无效时请关掉再打开）"
 // in the language the app shows.
 //
 // The paste, without the permission to type for another app.
 func PasteNeedsAccess() string { return In(i18n.Locale()).PasteNeedsAccess() }
 
-// PasteNeedsAccess says "需要辅助功能权限"
+// PasteNeedsAccess says "需要辅助功能权限（已开启仍无效时请关掉再打开）"
 // in the language of msgs.
 //
 // The paste, without the permission to type for another app.

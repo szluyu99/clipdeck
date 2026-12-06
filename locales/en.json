@@ -99,7 +99,7 @@
   "quitApp": "Quit ClipDeck",
   "menuBarToolTip": "ClipDeck · {keys}",
   "pasteNoKeyboard": "The system's keyboard interface is missing",
-  "pasteNeedsAccess": "This needs the Accessibility permission",
+  "pasteNeedsAccess": "This needs the Accessibility permission (if it is on already, turn it off and on again)",
   "pasteNoEvent": "Could not make the key event",
   "countN": "{n, plural, one {# copy} other {# copies}}",
   "rowLanguage": "Language",
