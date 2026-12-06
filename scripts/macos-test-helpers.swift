@@ -10,6 +10,7 @@
 //	ui pointer 10 20            # moves it there, as no hand would: the app hears no move
 //	ui hover 10 20              # moves it there as a mouse does
 //	ui caret                    # prints the caret of the app in front, "x y h"
+//	ui textpng out.png "words"  # writes a picture of the words, to be read back
 import AppKit
 import ApplicationServices
 import Carbon
@@ -88,7 +89,20 @@ case "caret":
     print("\(Int(rect.origin.x)) \(Int(rect.origin.y)) \(Int(rect.height))")
     exit(0)
 
+case "textpng":
+    guard args.count >= 4 else { exit(2) }
+    let size = NSSize(width: 900, height: 200)
+    let img = NSImage(size: size)
+    img.lockFocus()
+    NSColor.white.setFill()
+    NSRect(origin: .zero, size: size).fill()
+    (args[3] as NSString).draw(at: NSPoint(x: 30, y: 70), withAttributes: [.font: NSFont.systemFont(ofSize: 40), .foregroundColor: NSColor.black])
+    img.unlockFocus()
+    guard let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+          let png = rep.representation(using: .png, properties: [:]) else { exit(1) }
+    exit(FileManager.default.createFile(atPath: args[2], contents: png) ? 0 : 1)
+
 default:
-    FileHandle.standardError.write("ui input [id] | ui pointer [x y] | ui hover x y | ui caret\n".data(using: .utf8)!)
+    FileHandle.standardError.write("ui input [id] | ui pointer [x y] | ui hover x y | ui caret | ui textpng out words\n".data(using: .utf8)!)
     exit(2)
 }

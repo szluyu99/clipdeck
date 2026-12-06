@@ -167,6 +167,22 @@ function run(argv) {
 }
 JXA
 }
+# copy_rich puts text on the clipboard with its HTML, as a browser does.
+copy_rich() {
+	osascript -l JavaScript - "$1" "$2" >/dev/null <<'JXA'
+ObjC.import("AppKit")
+function run(argv) {
+	var pb = $.NSPasteboard.generalPasteboard
+	pb.clearContents
+	pb.setStringForType(argv[1], "public.html")
+	return pb.setStringForType(argv[0], "public.utf8-plain-text")
+}
+JXA
+}
+# clip_html prints the HTML on the clipboard, if there is any.
+clip_html() {
+	osascript -l JavaScript -e 'ObjC.import("AppKit"); var s = $.NSPasteboard.generalPasteboard.stringForType("public.html"); s.isNil() ? "" : ObjC.unwrap(s)'
+}
 # clip_files prints the paths of the files on the clipboard, one a line.
 clip_files() {
 	osascript -l JavaScript <<'JXA'
@@ -240,6 +256,10 @@ elif cmd == "hasfile":
     sys.exit(0 if any(sys.argv[3] in (x.get("files") or []) for x in (store.get("history") or [])) else 1)
 elif cmd == "images":
     print(sum(1 for x in (store.get("history") or []) if x.get("image")))
+elif cmd == "rich":
+    sys.exit(0 if any(x.get("Body") == sys.argv[3] and x.get("html") for x in (store.get("history") or [])) else 1)
+elif cmd == "imagetext":
+    sys.exit(0 if any(sys.argv[3].lower() in (x.get("image_text") or "").lower() for x in (store.get("history") or [])) else 1)
 else:
     sys.exit(2)
 PY
@@ -616,6 +636,112 @@ if open_panel; then
 		fi
 	else
 		bad "the panel did not open after the settings"
+	fi
+fi
+
+# ---- 1f. formatting kept, and ⇧⏎ plain ---------------------------------
+
+# The panel away, so that each check below opens it on a fresh list.
+put_away() {
+	activate_app
+	if panel_up; then
+		key 13 "command down"
+		sleep 0.4
+	fi
+}
+put_away
+front_finder
+copy_rich "带格式-粗体" "<b>带格式-粗体</b>"
+if wait_until 5 q rich "带格式-粗体"; then
+	ok "a text copied with HTML is recorded with it"
+else
+	bad "the HTML of a copy was not kept: $(q bodies)"
+fi
+if open_panel; then
+	select_first
+	key 36
+	sleep 0.7
+	if [ "$(pbpaste)" = "带格式-粗体" ] && clip_html | grep -q "<b>"; then
+		ok "⏎ copies a formatted text back with its HTML"
+	else
+		bad "⏎ copied [$(pbpaste)] with HTML [$(clip_html)]"
+	fi
+	if open_panel; then
+		select_first
+		# Shift held as a hand holds it, its own event before the Return: the
+		# panel reads it as held while ⏎ goes to the search field.
+		osascript -e 'tell application "System Events"
+			key down shift
+			delay 0.15
+			key code 36
+			delay 0.1
+			key up shift
+		end tell' >/dev/null 2>&1
+		sleep 0.7
+		if [ "$(pbpaste)" = "带格式-粗体" ] && [ -z "$(clip_html)" ]; then
+			ok "⇧⏎ copies it plain"
+		else
+			bad "⇧⏎ copied [$(pbpaste)] with HTML [$(clip_html)]"
+		fi
+	fi
+else
+	bad "the panel did not open for the formatting"
+fi
+
+# ---- 1g. a history text changed before it is copied --------------------
+
+put_away
+front_finder
+copy "改后-原文"
+wait_until 5 q has "改后-原文"
+if open_panel; then
+	select_first
+	key 14 "command down" # ⌘E
+	sleep 0.7
+	key 125 "command down" # to the end of the text
+	osascript -e 'tell application "System Events" to keystroke "-x"' >/dev/null 2>&1
+	sleep 0.3
+	key 36 "command down"
+	sleep 0.7
+	got=$(pbpaste)
+	if [ "$got" = "改后-原文-x" ]; then
+		ok "⌘E changes a copy, ⌘⏎ copies what it became"
+	else
+		bad "⌘E then ⌘⏎ copied [$got], wanted [改后-原文-x]"
+	fi
+	if q has "改后-原文"; then
+		ok "the row changed before copying stays as it was"
+	else
+		bad "the row changed before copying is gone: $(q bodies)"
+	fi
+else
+	bad "the panel did not open to change a copy"
+fi
+
+# ---- 1h. a picture found by the text in it ----------------------------
+
+put_away
+if [ -x "$work/ui" ] && "$work/ui" textpng "$work/words.png" "ClipDeck kiwi7731 识别"; then
+	front_finder
+	copy_png "$work/words.png"
+	# Vision takes a moment the first time it is asked on a machine.
+	if wait_until 40 q imagetext kiwi7731; then
+		ok "the text in a picture copied is read"
+		if open_panel; then
+			osascript -e 'tell application "System Events" to keystroke "kiwi7731"' >/dev/null 2>&1
+			sleep 0.6
+			key 36
+			sleep 0.7
+			if clip_has_png; then
+				ok "a search finds the picture by its text, and ⏎ copies it"
+			else
+				bad "after searching [kiwi7731] ⏎ copied [$(pbpaste)]"
+			fi
+		else
+			bad "the panel did not open to search a picture"
+		fi
+	else
+		bad "the text in the picture was not read"
 	fi
 fi
 
