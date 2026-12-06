@@ -85,24 +85,27 @@ cleanup() {
 	if [ "$pointer_moved" = 1 ] && [ -n "$orig_pointer" ] && [ -x "$work/ui" ]; then
 		"$work/ui" pointer $orig_pointer >/dev/null 2>&1
 	fi
-	# The scratch TextEdit document, closed without being saved; a document
-	# the user had open is left alone.
+	# The scratch TextEdit documents — the one made, and the one TextEdit
+	# opens by itself — deleted unsaved; a document that was open before the
+	# run is left alone.
 	if [ "$te_doc_opened" = 1 ]; then
 		osascript -e 'tell application "TextEdit" to activate' >/dev/null 2>&1
 		sleep 0.5
-	fi
-	if [ "$te_doc_opened" = 1 ] && frontmost_is com.apple.TextEdit; then
-		local name
-		name=$(osascript -e 'tell application "System Events" to tell process "TextEdit" to get name of window 1' 2>/dev/null)
-		case "$name" in
-		未命名* | Untitled*)
+		local name i
+		for ((i = 0; i < 5; i++)); do
+			frontmost_is com.apple.TextEdit || break
+			name=$(osascript -e 'tell application "System Events" to tell process "TextEdit" to get name of window 1' 2>/dev/null)
+			case "$name" in
+			未命名* | Untitled*) ;;
+			*) break ;;
+			esac
+			grep -qxF "$name" "$work/te-before" 2>/dev/null && break
 			# ⌘W asks whether to keep the new document; ⌘⌫ is its Delete.
 			key 13 "command down"
 			sleep 0.6
 			key 51 "command down"
 			sleep 0.4
-			;;
-		esac
+		done
 	fi
 	if [ "$te_doc_opened" = 1 ] && [ "${textedit_was_running:-1}" = 0 ]; then
 		osascript -e 'tell application "TextEdit" to quit' >/dev/null 2>&1
@@ -141,6 +144,44 @@ bad() {
 
 copy() { printf '%s' "$1" | pbcopy; }
 
+# The clipboard as the Finder and an image editor leave it: file URLs, a PNG.
+copy_files() {
+	osascript -l JavaScript - "$@" >/dev/null <<'JXA'
+ObjC.import("AppKit")
+function run(argv) {
+	var urls = $.NSMutableArray.alloc.init
+	argv.forEach(function (p) { urls.addObject($.NSURL.fileURLWithPath(p)) })
+	var pb = $.NSPasteboard.generalPasteboard
+	pb.clearContents
+	return pb.writeObjects(urls)
+}
+JXA
+}
+copy_png() {
+	osascript -l JavaScript - "$1" >/dev/null <<'JXA'
+ObjC.import("AppKit")
+function run(argv) {
+	var pb = $.NSPasteboard.generalPasteboard
+	pb.clearContents
+	return pb.setDataForType($.NSData.dataWithContentsOfFile(argv[0]), "public.png")
+}
+JXA
+}
+# clip_files prints the paths of the files on the clipboard, one a line.
+clip_files() {
+	osascript -l JavaScript <<'JXA'
+ObjC.import("AppKit")
+var got = $.NSPasteboard.generalPasteboard.readObjectsForClassesOptions($.NSArray.arrayWithObject($.NSURL), $())
+var out = []
+if (!got.isNil()) for (var i = 0; i < got.count; i++) out.push(ObjC.unwrap(got.objectAtIndex(i).path))
+out.join("\n")
+JXA
+}
+# clip_has_png reports whether the clipboard holds a picture.
+clip_has_png() {
+	[ "$(osascript -l JavaScript -e 'ObjC.import("AppKit"); var d = $.NSPasteboard.generalPasteboard.dataForType("public.png"); d.isNil() ? "no" : String(d.length)')" != no ]
+}
+
 # q asks the store: has BODY, count, countbody BODY, bodies.
 q() {
 	python3 - "$store" "$@" <<'PY'
@@ -163,6 +204,10 @@ elif cmd == "countbody":
     print(bodies.count(sys.argv[3]))
 elif cmd == "bodies":
     print(json.dumps(bodies, ensure_ascii=False))
+elif cmd == "hasfile":
+    sys.exit(0 if any(sys.argv[3] in (x.get("files") or []) for x in (store.get("history") or [])) else 1)
+elif cmd == "images":
+    print(sum(1 for x in (store.get("history") or []) if x.get("image")))
 else:
     sys.exit(2)
 PY
@@ -406,6 +451,142 @@ else
 	bad "a copied text is not recorded"
 fi
 
+# ---- 1b. files from the Finder, and a picture --------------------------
+
+mkdir -p "$work/files"
+f1="$work/files/报告 一.txt"
+f2="$work/files/notes.md"
+printf 'one' >"$f1"
+printf 'two' >"$f2"
+copy_files "$f1" "$f2"
+if wait_until 5 q hasfile "$f1" && q hasfile "$f2"; then
+	ok "files copied in the Finder are recorded as files"
+else
+	bad "copied files were not recorded: $(q bodies)"
+fi
+# A picture of a few pixels, made here: a PNG of 4×4 red.
+python3 - "$work/red.png" <<'PY'
+import struct, sys, zlib
+w = h = 4
+raw = b"".join(b"\x00" + b"\xff\x00\x00" * w for _ in range(h))
+def chunk(t, d):
+    return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+open(sys.argv[1], "wb").write(png)
+PY
+images_before=$(q images)
+copy_png "$work/red.png"
+images_now() { [ "$(q images)" -gt "$images_before" ]; }
+if wait_until 5 images_now; then
+	ok "a copied picture is recorded"
+else
+	bad "a copied picture was not recorded"
+fi
+# Copied back from the panel: the picture is the first row, the files the second.
+if open_panel; then
+	select_first
+	key 36
+	sleep 0.7
+	if clip_has_png; then
+		ok "⏎ on a picture puts the picture on the clipboard"
+	else
+		bad "⏎ on a picture left no picture on the clipboard"
+	fi
+	open_panel
+	select_first
+	key 125
+	sleep 0.2
+	key 36
+	sleep 0.7
+	got=$(clip_files)
+	if [ "$got" = "$f1"$'\n'"$f2" ]; then
+		ok "⏎ on files puts the files back on the clipboard"
+	else
+		bad "⏎ on files put [$got] on the clipboard"
+	fi
+else
+	bad "the panel did not open for the files and the picture"
+fi
+
+# ---- 1c. ⌘2 chooses the second row, and again copies it ----------------
+
+# A row the panel copied is the newest again: the files are first now, the
+# picture second.
+
+if open_panel; then
+	select_first
+	key 19 "command down" # ⌘2
+	sleep 0.3
+	key 19 "command down"
+	sleep 0.7
+	if clip_has_png && [ -z "$(clip_files)" ]; then
+		ok "⌘2 twice copies the second row"
+	else
+		bad "⌘2 twice copied [$(clip_files)] [$(pbpaste)], wanted the picture"
+	fi
+else
+	bad "the panel did not open for ⌘2"
+fi
+
+# ---- 1d. a search typed in the field --------------------------------
+
+front_finder
+copy "搜索目标-alpha"
+wait_until 5 q has "搜索目标-alpha"
+copy "其他内容-beta"
+wait_until 5 q has "其他内容-beta"
+if open_panel; then
+	osascript -e 'tell application "System Events" to keystroke "alpha"' >/dev/null 2>&1
+	sleep 0.6
+	key 36
+	sleep 0.7
+	got=$(pbpaste)
+	if [ "$got" = "搜索目标-alpha" ]; then
+		ok "a search typed in the panel finds the copy, and ⏎ copies it"
+	else
+		bad "after searching [alpha] ⏎ copied [$got]"
+	fi
+else
+	bad "the panel did not open for the search"
+fi
+
+# ---- 1e. the settings open over the panel, and Escape gives the keys back -
+
+settings_up() {
+	osascript -e 'tell application "System Events" to tell process "ClipDeck Dev" to get name of every window' 2>/dev/null |
+		grep -Eq '设置|Settings'
+}
+if open_panel; then
+	key 43 "command down" # ⌘,
+	if wait_until 5 settings_up; then
+		ok "⌘, opens the settings"
+		key 53
+		sleep 0.6
+		if settings_up; then
+			bad "Escape did not close the settings"
+		else
+			ok "Escape closes the settings"
+		fi
+	else
+		bad "⌘, did not open the settings"
+	fi
+	# The Escape that closed the settings is not the panel's: it opens, and
+	# its keys are its own.
+	if open_panel; then
+		select_first
+		key 36
+		sleep 0.7
+		# The copy the search found was copied last, and is the newest.
+		if [ "$(pbpaste)" = "搜索目标-alpha" ]; then
+			ok "the panel takes its keys again after the settings"
+		else
+			bad "after the settings ⏎ copied [$(pbpaste)], wanted [搜索目标-alpha]"
+		fi
+	else
+		bad "the panel did not open after the settings"
+	fi
+fi
+
 # ---- 2. ⌥⏎ copies a text spaced ---------------------------------------
 
 cn='用Go写的3个工具'
@@ -502,6 +683,8 @@ fi
 
 textedit_was_running=0
 pgrep -x TextEdit >/dev/null && textedit_was_running=1
+osascript -e 'tell application "System Events" to tell process "TextEdit" to get name of every window' 2>/dev/null |
+	tr ',' '\n' | sed 's/^ *//' >"$work/te-before"
 open -a TextEdit
 sleep 1
 osascript -e 'tell application "TextEdit" to activate' >/dev/null 2>&1

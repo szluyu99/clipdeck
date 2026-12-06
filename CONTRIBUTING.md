@@ -35,9 +35,9 @@ usability improvements.
 
 `scripts/mac-test.sh` drives ClipDeck Dev through what a headless test cannot reach: the
 system clipboard, keys sent through the window server, the menu bar item, and pasting into
-another app — ⌥⏎ spacing, the panel opening on the newest copy, a queue of ⌘V, an app not
-recorded, pausing, and clearing recent copies with undo. It
-runs on a store of its own in a temporary home, so the installed app and the dev store are
+another app — files and pictures copied and copied back, ⌘1–9, a search typed in the field,
+the settings over the panel, ⌥⏎ spacing, the panel opening on the newest copy, a queue of ⌘V,
+an app not recorded, pausing, and clearing recent copies with undo. It runs on a store of its own in a temporary home, so the installed app and the dev store are
 left alone, but the test copies do pass through the system clipboard. It needs the
 Accessibility permission for the terminal and for ClipDeck Dev; it moves the pointer and
 switches the input source to ABC, and puts both back. `--no-build` tests the build already in
