@@ -4,6 +4,22 @@ Every release is a tag; the packages are on the
 [releases page](https://github.com/szluyu99/clipdeck/releases). This file says what a version means
 when it comes up in an update prompt.
 
+## 0.10.3
+
+- **Fixed: the panel opened on an old copy.** Copies made while the panel was away moved the
+  choice down with the row it was on, so ⏎ copied that one instead of the newest. The panel now
+  opens on the newest copy, unless it keeps its search. A pointer resting where the rows appear
+  no longer chooses one either, until it moves.
+- **Apps not recorded.** Copies made in the apps you name stay on the clipboard and out of the
+  history: choose them in Settings → History, from the apps you have copied from or any app, or
+  from the filter bar with the history narrowed to one app. Backups carry the list.
+- **Fixed: the zoom.** At 115% and 130% the panel and the settings kept their size while what
+  they drew grew, so tabs wrapped and rows were cut short. Both windows now grow with the zoom.
+- **Fixed: the English panel and settings.** The merge bar's Copy button ran past the panel, the
+  row buttons' reset was off the edge of its page, and a file row's hints took two lines.
+- **Less memory for old pictures.** Their small copies are made two at a time: scrolling fast
+  through a few hundred screenshots peaked at 520 MB before, and at 236 MB now.
+
 ## 0.10.2
 
 - **Fixed: the panel's paste while pasting one by one** pasted the queue's next row instead of the
