@@ -93,10 +93,10 @@ var actionGroups = []string{groupText, groupLink, groupColor, groupJSON, groupPa
 // settings list them: a button that means nothing to a kind — a path for a
 // text — is not offered for it.
 var groupActions = map[string][]string{
-	groupText:    {actSource, actSpace, actEditCopy, actPin, actDelete},
-	groupLink:    {actSource, actLink, actEditCopy, actPin, actDelete},
+	groupText:    {actSource, actSpace, actCopyAs, actEditCopy, actPin, actDelete},
+	groupLink:    {actSource, actLink, actCopyAs, actEditCopy, actPin, actDelete},
 	groupColor:   {actSource, actCopyHex, actCopyRGB, actCopyHSL, actPin, actDelete},
-	groupJSON:    {actSource, actPretty, actCompact, actEditCopy, actPin, actDelete},
+	groupJSON:    {actSource, actPretty, actCompact, actCopyAs, actEditCopy, actPin, actDelete},
 	groupPath:    {actSource, actOpen, actPreview, actReveal, actPin, actDelete},
 	groupImage:   {actSource, actOpen, actPreview, actCopyFile, actCopyAs, actPin, actDelete},
 	groupFiles:   {actSource, actOpen, actPreview, actReveal, actCopyPath, actPin, actDelete},

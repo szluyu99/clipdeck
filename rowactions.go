@@ -94,6 +94,11 @@ func (a *app) rowActs(i int, x Snippet, said *labels, t *ui.Theme) []rowAct {
 	case a.spacingChanges(x):
 		cands = append(cands, act(actSpace, a.spaceLabel(), on(a.copyOther)))
 	}
+	if x.isText() && (group == groupText || group == groupLink || group == groupJSON) {
+		as := act(actCopyAs, said.copyAs, nil)
+		as.menu = a.textFormsMenu(id)
+		cands = append(cands, as)
+	}
 	if a.tab == tabHistory && a.editsBeforeCopy(x) {
 		cands = append(cands, act(actEditCopy, said.editCopy, on(a.openEditCopy)))
 	}

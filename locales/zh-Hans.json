@@ -1567,6 +1567,54 @@
       }
     }
   },
+  "formDate": "时间戳转日期",
+  "@formDate": {
+    "description": "Copy As menu of a text: a Unix timestamp as a date."
+  },
+  "formTimestamp": "日期转时间戳",
+  "@formTimestamp": {
+    "description": "Copy As menu: a date as a Unix timestamp in seconds."
+  },
+  "formURLDecode": "URL 解码",
+  "@formURLDecode": {
+    "description": "Copy As menu: the text URL-decoded."
+  },
+  "formURLEncode": "URL 编码",
+  "@formURLEncode": {
+    "description": "Copy As menu: the text URL-encoded."
+  },
+  "formJSONUnescape": "JSON 反转义",
+  "@formJSONUnescape": {
+    "description": "Copy As menu: a JSON string in quotes as the text it is."
+  },
+  "formJSONEscape": "JSON 转义",
+  "@formJSONEscape": {
+    "description": "Copy As menu: the text as a JSON string, in quotes."
+  },
+  "formBase64Decode": "Base64 解码",
+  "@formBase64Decode": {
+    "description": "Copy As menu: the text Base64-decoded."
+  },
+  "formBase64Encode": "Base64 编码",
+  "@formBase64Encode": {
+    "description": "Copy As menu: the text Base64-encoded."
+  },
+  "formUpper": "大写",
+  "@formUpper": {
+    "description": "Copy As menu: the text in upper case."
+  },
+  "formLower": "小写",
+  "@formLower": {
+    "description": "Copy As menu: the text in lower case."
+  },
+  "formNoBlankLines": "去掉空行",
+  "@formNoBlankLines": {
+    "description": "Copy As menu: the text without its empty lines."
+  },
+  "formOneLine": "合并为一行",
+  "@formOneLine": {
+    "description": "Copy As menu: the text's lines joined by spaces."
+  },
   "editCopyHeading": "改后复制",
   "@editCopyHeading": {
     "description": "The heading of the panel while a history text is changed before copying; the history row stays as it was."

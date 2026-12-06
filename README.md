@@ -38,6 +38,9 @@ native UI. One Go binary, no cgo, no Electron.
   rows can be dragged into other apps.
 - Pictures: ⌘O opens, ⌘L previews, ⌥⏎ copies as a PNG file for the Finder; the row's Copy As menu
   copies a Markdown image link, a base64 data URL, or a compressed JPEG file.
+- Text forms: a text's Copy As menu offers the conversions that apply to it: timestamp ↔ date, URL
+  and Base64 encode and decode, JSON escape and unescape, upper and lower case, blank lines removed,
+  lines joined.
 - Edit and copy: ⌘E on a history text opens it to change before copying (⌘⏎); the row stays as it
   was.
 
@@ -166,7 +169,7 @@ Interface text lives in [locales/](locales/): [zh-Hans.json](locales/zh-Hans.jso
 | [images.go](images.go), [prune.go](prune.go) | pictures, thumbnails, cleanup |
 | [ocr.go](ocr.go), [ocr_darwin.go](ocr_darwin.go) | reading the text in pictures, for search |
 | [merge.go](merge.go), [queue.go](queue.go) | copying several rows as one; pasting them one by one |
-| [spacing.go](spacing.go) | spacing between Chinese and English |
+| [spacing.go](spacing.go), [textforms.go](textforms.go) | spacing between Chinese and English; a text's other forms |
 | [pause.go](pause.go) | pausing, ignoring a copy, clearing recent copies |
 | [ignore.go](ignore.go) | apps whose copies are not recorded |
 | [menubar.go](menubar.go) | menu bar icon and menu |

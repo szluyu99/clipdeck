@@ -4412,6 +4412,174 @@ func (msgs Messages) CopyCodeText(code string) string {
 	return Catalog.Format(msgs.locale, "copyCodeText", map[string]any{"code": code})
 }
 
+// FormDate says "时间戳转日期"
+// in the language the app shows.
+//
+// Copy As menu of a text: a Unix timestamp as a date.
+func FormDate() string { return In(i18n.Locale()).FormDate() }
+
+// FormDate says "时间戳转日期"
+// in the language of msgs.
+//
+// Copy As menu of a text: a Unix timestamp as a date.
+func (msgs Messages) FormDate() string {
+	return Catalog.Format(msgs.locale, "formDate", nil)
+}
+
+// FormTimestamp says "日期转时间戳"
+// in the language the app shows.
+//
+// Copy As menu: a date as a Unix timestamp in seconds.
+func FormTimestamp() string { return In(i18n.Locale()).FormTimestamp() }
+
+// FormTimestamp says "日期转时间戳"
+// in the language of msgs.
+//
+// Copy As menu: a date as a Unix timestamp in seconds.
+func (msgs Messages) FormTimestamp() string {
+	return Catalog.Format(msgs.locale, "formTimestamp", nil)
+}
+
+// FormURLDecode says "URL 解码"
+// in the language the app shows.
+//
+// Copy As menu: the text URL-decoded.
+func FormURLDecode() string { return In(i18n.Locale()).FormURLDecode() }
+
+// FormURLDecode says "URL 解码"
+// in the language of msgs.
+//
+// Copy As menu: the text URL-decoded.
+func (msgs Messages) FormURLDecode() string {
+	return Catalog.Format(msgs.locale, "formURLDecode", nil)
+}
+
+// FormURLEncode says "URL 编码"
+// in the language the app shows.
+//
+// Copy As menu: the text URL-encoded.
+func FormURLEncode() string { return In(i18n.Locale()).FormURLEncode() }
+
+// FormURLEncode says "URL 编码"
+// in the language of msgs.
+//
+// Copy As menu: the text URL-encoded.
+func (msgs Messages) FormURLEncode() string {
+	return Catalog.Format(msgs.locale, "formURLEncode", nil)
+}
+
+// FormJSONUnescape says "JSON 反转义"
+// in the language the app shows.
+//
+// Copy As menu: a JSON string in quotes as the text it is.
+func FormJSONUnescape() string { return In(i18n.Locale()).FormJSONUnescape() }
+
+// FormJSONUnescape says "JSON 反转义"
+// in the language of msgs.
+//
+// Copy As menu: a JSON string in quotes as the text it is.
+func (msgs Messages) FormJSONUnescape() string {
+	return Catalog.Format(msgs.locale, "formJSONUnescape", nil)
+}
+
+// FormJSONEscape says "JSON 转义"
+// in the language the app shows.
+//
+// Copy As menu: the text as a JSON string, in quotes.
+func FormJSONEscape() string { return In(i18n.Locale()).FormJSONEscape() }
+
+// FormJSONEscape says "JSON 转义"
+// in the language of msgs.
+//
+// Copy As menu: the text as a JSON string, in quotes.
+func (msgs Messages) FormJSONEscape() string {
+	return Catalog.Format(msgs.locale, "formJSONEscape", nil)
+}
+
+// FormBase64Decode says "Base64 解码"
+// in the language the app shows.
+//
+// Copy As menu: the text Base64-decoded.
+func FormBase64Decode() string { return In(i18n.Locale()).FormBase64Decode() }
+
+// FormBase64Decode says "Base64 解码"
+// in the language of msgs.
+//
+// Copy As menu: the text Base64-decoded.
+func (msgs Messages) FormBase64Decode() string {
+	return Catalog.Format(msgs.locale, "formBase64Decode", nil)
+}
+
+// FormBase64Encode says "Base64 编码"
+// in the language the app shows.
+//
+// Copy As menu: the text Base64-encoded.
+func FormBase64Encode() string { return In(i18n.Locale()).FormBase64Encode() }
+
+// FormBase64Encode says "Base64 编码"
+// in the language of msgs.
+//
+// Copy As menu: the text Base64-encoded.
+func (msgs Messages) FormBase64Encode() string {
+	return Catalog.Format(msgs.locale, "formBase64Encode", nil)
+}
+
+// FormUpper says "大写"
+// in the language the app shows.
+//
+// Copy As menu: the text in upper case.
+func FormUpper() string { return In(i18n.Locale()).FormUpper() }
+
+// FormUpper says "大写"
+// in the language of msgs.
+//
+// Copy As menu: the text in upper case.
+func (msgs Messages) FormUpper() string {
+	return Catalog.Format(msgs.locale, "formUpper", nil)
+}
+
+// FormLower says "小写"
+// in the language the app shows.
+//
+// Copy As menu: the text in lower case.
+func FormLower() string { return In(i18n.Locale()).FormLower() }
+
+// FormLower says "小写"
+// in the language of msgs.
+//
+// Copy As menu: the text in lower case.
+func (msgs Messages) FormLower() string {
+	return Catalog.Format(msgs.locale, "formLower", nil)
+}
+
+// FormNoBlankLines says "去掉空行"
+// in the language the app shows.
+//
+// Copy As menu: the text without its empty lines.
+func FormNoBlankLines() string { return In(i18n.Locale()).FormNoBlankLines() }
+
+// FormNoBlankLines says "去掉空行"
+// in the language of msgs.
+//
+// Copy As menu: the text without its empty lines.
+func (msgs Messages) FormNoBlankLines() string {
+	return Catalog.Format(msgs.locale, "formNoBlankLines", nil)
+}
+
+// FormOneLine says "合并为一行"
+// in the language the app shows.
+//
+// Copy As menu: the text's lines joined by spaces.
+func FormOneLine() string { return In(i18n.Locale()).FormOneLine() }
+
+// FormOneLine says "合并为一行"
+// in the language of msgs.
+//
+// Copy As menu: the text's lines joined by spaces.
+func (msgs Messages) FormOneLine() string {
+	return Catalog.Format(msgs.locale, "formOneLine", nil)
+}
+
 // EditCopyHeading says "改后复制"
 // in the language the app shows.
 //
