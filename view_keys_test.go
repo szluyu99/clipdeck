@@ -441,7 +441,7 @@ func TestEnterCopiesOrPastes(t *testing.T) {
 
 func TestCopySaysWhyItDidNotPaste(t *testing.T) {
 	a := testApp(t)
-	a.pasteTo = func() error { return errors.New("需要辅助功能权限") }
+	a.pasteTo = func() error { return errors.New(locales.PasteNeedsAccess()) }
 	asked := 0
 	a.requestAccess = func() { asked++ }
 	a.store.PasteAfterCopy = true
