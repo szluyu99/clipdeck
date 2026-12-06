@@ -54,7 +54,7 @@ func (a *app) panelHeight() int {
 	for i := 0; i < last; i++ {
 		h += a.rowHeight(i)
 	}
-	if a.editing.ID == "" && (a.bothKinds || a.found != "" || a.filtering()) {
+	if a.editing.ID == "" && (a.showsFilterBar() || a.found != "") {
 		// One line above the rows for the kinds' bar, which also carries the
 		// count of a search; a list of one kind gives the count a line of its
 		// own. Either way the line is counted, so the rows keep their room.
@@ -427,12 +427,13 @@ func (a *app) opening() {
 // resetSearch lets go of what narrowed the list, as the panel opens: the query,
 // the kind and the app, and the choice goes back to the first row.
 func (a *app) resetSearch() {
-	if a.query == "" && a.kind == filterAll && a.fromApp.ID == "" {
+	if a.query == "" && a.kind == filterAll && a.fromApp.ID == "" && a.when == whenAll {
 		return
 	}
 	a.query = ""
 	a.kind = filterAll
 	a.fromApp = Source{}
+	a.when = whenAll
 	a.selected = 0
 	a.ensureVisible = true
 }

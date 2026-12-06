@@ -43,6 +43,8 @@ func (a *app) view(c *ui.Context) {
 	if keys && !editing && c.Shortcut(0, ui.KeyEscape) {
 		if a.merging() || len(a.merge) > 0 {
 			a.clearMerge()
+		} else if a.timed() {
+			a.setWhen(whenAll)
 		} else if a.filtering() {
 			a.clearFrom()
 		} else {
@@ -263,7 +265,7 @@ func (a *app) view(c *ui.Context) {
 		a.pauseBar(c, t)
 		a.queueBar(c, t)
 		a.filterBar(c, said)
-		if a.found != "" && !a.bothKinds && !a.filtering() {
+		if a.found != "" && !a.showsFilterBar() {
 			// The count of what the search found, beside the field that found
 			// it: a search over a few hundred copies answers at once, and the
 			// number is what tells the user it answered. With the kinds' bar

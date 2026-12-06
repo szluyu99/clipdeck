@@ -2,6 +2,7 @@ package main
 
 import (
 	"github.com/szluyu99/clipdeck/locales"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -91,8 +92,10 @@ func TestOneKindAloneHidesTheFilter(t *testing.T) {
 	}
 	tt := ui.NewTester(a.view, panelWidth, 420)
 	tt.Frame()
+	// The bar is there, for the span of days a history can be narrowed to;
+	// the kinds are not.
 	for _, name := range []string{"全部", "文字", "图片"} {
-		if tt.HasText(name) {
+		if slices.Contains(tt.Texts(), name) {
 			t.Errorf("the kinds are offered over a list of one kind: %q", name)
 		}
 	}
@@ -304,27 +307,25 @@ func TestTheCountSharesTheKindsBar(t *testing.T) {
 	}
 }
 
-// TestTheCountHasALineWhenThereIsNoBar covers a list of one kind: the count has
-// a line of its own, and the panel's height counts it.
+// TestTheCountHasALineWhenThereIsNoBar covers a list of one kind with no bar:
+// the snippets, which are not narrowed by time. The count has a line of its
+// own, and the panel's height counts it.
 func TestTheCountHasALineWhenThereIsNoBar(t *testing.T) {
 	a := testApp(t) // text only
 	a.store.PanelH = 0
+	a.switchTab(tabSnippets)
 	a.refresh()
 	plain := a.panelHeight()
-	a.query = "第"
+	a.query = "git"
 	a.refresh()
-	if a.bothKinds || a.found == "" {
-		t.Fatalf("bothKinds=%v found=%q", a.bothKinds, a.found)
+	if a.bothKinds || a.found == "" || a.showsFilterBar() {
+		t.Fatalf("bothKinds=%v found=%q bar=%v", a.bothKinds, a.found, a.showsFilterBar())
 	}
-	rows := 0
+	rows, all := 0, 0
 	for i := range a.rows {
 		rows += a.rowHeight(i)
 	}
-	all := 0
-	a2 := testApp(t)
-	for i := range a2.rows {
-		all += a2.rowHeight(i)
-	}
+	all = rows // the one snippet is found
 	if got, want := a.panelHeight(), plain-all+rows+filterBarHeight; got != want {
 		t.Errorf("the panel with a count is %d, want %d", got, want)
 	}

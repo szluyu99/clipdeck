@@ -98,7 +98,7 @@ func (a *app) setKind(kind int) {
 // targets:
 // arrow keys must keep moving the choice in the list, not move a control.
 func (a *app) filterBar(c *ui.Context, said *labels) {
-	if !a.bothKinds && !a.filtering() {
+	if !a.showsFilterBar() {
 		return
 	}
 	t := c.Theme()
@@ -134,6 +134,7 @@ func (a *app) filterBar(c *ui.Context, said *labels) {
 				a.setKind(kind)
 			}
 		}
+		a.whenChip(c, t)
 		a.fromChip(c, said, t)
 		a.ignoreFromButton(c)
 		ui.Spacer(c).Grow(1)
@@ -143,6 +144,12 @@ func (a *app) filterBar(c *ui.Context, said *labels) {
 			ui.Text(c, a.found).FontSize(11).TextColor(t.TextMuted)
 		}
 	})
+}
+
+// showsFilterBar reports whether the filter bar shows: for a list of more
+// than one kind, and for any history, which can be narrowed to a span of days.
+func (a *app) showsFilterBar() bool {
+	return a.bothKinds || a.narrowed() || a.tab == tabHistory && len(a.store.History) > 0
 }
 
 // filterRole is what a filter button says of itself to a reader, beside the

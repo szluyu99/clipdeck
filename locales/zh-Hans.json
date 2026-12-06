@@ -1089,6 +1089,30 @@
   "@filterPaths": {
     "description": "The filter that shows copied paths of files alone; also a kind of row."
   },
+  "whenAll": "全部时间",
+  "@whenAll": {
+    "description": "Filter bar: the history of every day."
+  },
+  "whenToday": "今天",
+  "@whenToday": {
+    "description": "Filter bar: copies made today."
+  },
+  "whenYesterday": "昨天",
+  "@whenYesterday": {
+    "description": "Filter bar: copies made yesterday."
+  },
+  "whenWeek": "最近 7 天",
+  "@whenWeek": {
+    "description": "Filter bar: copies made in the last seven days, today included."
+  },
+  "whenMonth": "最近 30 天",
+  "@whenMonth": {
+    "description": "Filter bar: copies made in the last thirty days."
+  },
+  "whenButton": "按时间筛选",
+  "@whenButton": {
+    "description": "The filter bar's time chip, as a reader names it."
+  },
   "actCopyHex": "复制为 HEX",
   "@actCopyHex": {
     "description": "A row button: copy a colour written as #rrggbb."

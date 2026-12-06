@@ -17,7 +17,8 @@ native UI. One Go binary, no cgo, no Electron.
   age limit. Pinned copies are never trimmed or cleared.
 - Recognises colours, links, JSON and file paths: a colour shows a swatch and copies as HEX, RGB
   or HSL; a link shows its page title; JSON copies formatted or compact; a path opens in the Finder.
-- Shows the app each copy came from; the filter bar narrows the list by kind or by app.
+- Shows the app each copy came from; the filter bar narrows the list by kind, by app, or to today,
+  yesterday, the last 7 or the last 30 days.
 - Finds pictures by the text in them: each picture is read on the Mac with Vision, in Chinese and
   English, and a search shows the line it was found by. QR codes are read too. The picture's Copy
   As menu copies its text, opens a QR code's link, or copies what a code says.
@@ -152,7 +153,7 @@ Interface text lives in [locales/](locales/): [zh-Hans.json](locales/zh-Hans.jso
 | [panel.go](panel.go) | panel window: placement, size, show and hide |
 | [view.go](view.go) | panel drawing and keys |
 | [rows.go](rows.go) | list building, filtering, row text and ages |
-| [filter.go](filter.go) | the filter bar: kinds and source app |
+| [filter.go](filter.go), [when.go](when.go) | the filter bar: kinds, source app, span of days |
 | [match.go](match.go), [highlight.go](highlight.go) | search matching and highlighting |
 | [card.go](card.go) | hover preview |
 | [copy.go](copy.go), [richcopy.go](richcopy.go) | copy, paste, sound; formatting kept with a text |

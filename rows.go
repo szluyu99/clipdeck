@@ -17,13 +17,24 @@ type rowsFor struct {
 	query                  string
 	kind                   int
 	from                   string
+	when                   int
+	day                    string // a span of days moves on at midnight
 	version                int
+}
+
+// rowsKey is what the rows are made from, now.
+func (a *app) rowsKey() rowsFor {
+	day := ""
+	if a.timed() {
+		day = time.Now().Format(dayLayout)
+	}
+	return rowsFor{a.tab, len(a.store.History), len(a.store.Snippets), a.query, a.kind, a.fromApp.ID, a.when, day, a.version}
 }
 
 // refreshRows makes the rows again if what they show changed since the last
 // frame; a frame where only the pointer moved keeps them.
 func (a *app) refreshRows() {
-	k := rowsFor{a.tab, len(a.store.History), len(a.store.Snippets), a.query, a.kind, a.fromApp.ID, a.version}
+	k := a.rowsKey()
 	if k == a.rowsMade {
 		return
 	}
@@ -34,7 +45,7 @@ func (a *app) refresh() {
 	// What the rows cut short is learned again for the rows made now: their
 	// width, or the lines they draw, may have changed.
 	a.cutRows = map[string]bool{}
-	a.rowsMade = rowsFor{a.tab, len(a.store.History), len(a.store.Snippets), a.query, a.kind, a.fromApp.ID, a.version}
+	a.rowsMade = a.rowsKey()
 	list := a.store.History
 	if a.tab == tabSnippets {
 		list = a.store.Snippets
@@ -54,6 +65,9 @@ func (a *app) refresh() {
 	// are not: a snippet is kept for what it says, not where it was copied.
 	if a.tab == tabHistory && a.fromApp.ID != "" {
 		kept = fromApp(kept, a.fromApp.ID)
+	}
+	if a.timed() {
+		kept = keepWhen(kept, a.when, time.Now())
 	}
 	if a.tab == tabSnippets {
 		a.rows = kept
@@ -76,7 +90,7 @@ func (a *app) refresh() {
 	// A search says how much it found, over the count of the list it searched:
 	// "历史 334" is every copy kept, "找到 7 条" is what the query reached.
 	a.found = ""
-	if (a.query != "" || a.filtering()) && len(a.rows) > 0 {
+	if (a.query != "" || a.narrowed()) && len(a.rows) > 0 {
 		a.found = locales.Found(len(a.rows))
 	}
 }

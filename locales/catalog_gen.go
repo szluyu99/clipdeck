@@ -3136,6 +3136,90 @@ func (msgs Messages) FilterPaths() string {
 	return Catalog.Format(msgs.locale, "filterPaths", nil)
 }
 
+// WhenAll says "全部时间"
+// in the language the app shows.
+//
+// Filter bar: the history of every day.
+func WhenAll() string { return In(i18n.Locale()).WhenAll() }
+
+// WhenAll says "全部时间"
+// in the language of msgs.
+//
+// Filter bar: the history of every day.
+func (msgs Messages) WhenAll() string {
+	return Catalog.Format(msgs.locale, "whenAll", nil)
+}
+
+// WhenToday says "今天"
+// in the language the app shows.
+//
+// Filter bar: copies made today.
+func WhenToday() string { return In(i18n.Locale()).WhenToday() }
+
+// WhenToday says "今天"
+// in the language of msgs.
+//
+// Filter bar: copies made today.
+func (msgs Messages) WhenToday() string {
+	return Catalog.Format(msgs.locale, "whenToday", nil)
+}
+
+// WhenYesterday says "昨天"
+// in the language the app shows.
+//
+// Filter bar: copies made yesterday.
+func WhenYesterday() string { return In(i18n.Locale()).WhenYesterday() }
+
+// WhenYesterday says "昨天"
+// in the language of msgs.
+//
+// Filter bar: copies made yesterday.
+func (msgs Messages) WhenYesterday() string {
+	return Catalog.Format(msgs.locale, "whenYesterday", nil)
+}
+
+// WhenWeek says "最近 7 天"
+// in the language the app shows.
+//
+// Filter bar: copies made in the last seven days, today included.
+func WhenWeek() string { return In(i18n.Locale()).WhenWeek() }
+
+// WhenWeek says "最近 7 天"
+// in the language of msgs.
+//
+// Filter bar: copies made in the last seven days, today included.
+func (msgs Messages) WhenWeek() string {
+	return Catalog.Format(msgs.locale, "whenWeek", nil)
+}
+
+// WhenMonth says "最近 30 天"
+// in the language the app shows.
+//
+// Filter bar: copies made in the last thirty days.
+func WhenMonth() string { return In(i18n.Locale()).WhenMonth() }
+
+// WhenMonth says "最近 30 天"
+// in the language of msgs.
+//
+// Filter bar: copies made in the last thirty days.
+func (msgs Messages) WhenMonth() string {
+	return Catalog.Format(msgs.locale, "whenMonth", nil)
+}
+
+// WhenButton says "按时间筛选"
+// in the language the app shows.
+//
+// The filter bar's time chip, as a reader names it.
+func WhenButton() string { return In(i18n.Locale()).WhenButton() }
+
+// WhenButton says "按时间筛选"
+// in the language of msgs.
+//
+// The filter bar's time chip, as a reader names it.
+func (msgs Messages) WhenButton() string {
+	return Catalog.Format(msgs.locale, "whenButton", nil)
+}
+
 // ActCopyHex says "复制为 HEX"
 // in the language the app shows.
 //
