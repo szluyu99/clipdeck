@@ -4,6 +4,25 @@ Every release is a tag; the packages are on the
 [releases page](https://github.com/szluyu99/clipdeck/releases). This file says what a version means
 when it comes up in an update prompt.
 
+## 0.11.0
+
+- **Edit before copying.** ⌘E on a history text opens it in the panel; ⌘⏎ copies what you made
+  of it (⇧⌘⏎ the other way), and the row stays as it was copied.
+- **Pictures in other formats.** A picture's row has a Copy As menu: a Markdown image link, a
+  base64 data URL, or a compressed JPEG file, at most 1920 pixels on a side.
+- **Open at the text caret.** A new place for the panel in Settings → Panel: under the line you
+  are typing on, in the apps that say where their caret is, and by the pointer in the others.
+- **Formatting kept.** Text copied from web pages and documents keeps its HTML and RTF, and is
+  copied back with them, so a paste into a document keeps its fonts, links and lists. ⇧⏎ copies
+  it plain, and a setting makes plain the default.
+- **Pictures found by their text.** Each picture is read on the Mac, in Chinese and English, and
+  a search finds it by a word in it, showing the line it was found by. The pictures already in
+  the history are read in the background after launch.
+- **A store that is appended to.** The history was one file rewritten whole on every copy, six
+  megabytes for 5000 copies. It is a log now, `snippets.db`, and a copy adds one row to it. The
+  `snippets.json` of before is moved in at the first launch and kept as `snippets.json.bak`; an
+  older version of ClipDeck does not read the new store.
+
 ## 0.10.3
 
 - **Fixed: the panel opened on an old copy.** Copies made while the panel was away moved the
