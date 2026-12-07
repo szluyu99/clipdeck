@@ -30,7 +30,8 @@ func (a *app) view(c *ui.Context) {
 	// only this window's while the settings or the editor are not in front of
 	// it: a visible window hears a key that is not meant for it.
 	editing := a.editing.ID != ""
-	keys := a.panelKeys() && !editing
+	reading := a.reading.ID != ""
+	keys := a.panelKeys() && !editing && !reading
 	if keys && !editing {
 		a.zoomKeys(c)
 	}
@@ -99,6 +100,11 @@ func (a *app) view(c *ui.Context) {
 		x := a.rows[a.selected]
 		a.later(func() { a.openEditor(x) })
 	}
+	// ⌘L reads a text copy whole, where the row shows only its start: a log,
+	// a document, a JSON, before it is pasted.
+	if keys && !editing && a.selected >= 0 && a.selected < len(a.rows) && a.rows[a.selected].isText() && c.Shortcut(ui.Cmd, ui.KeyL) {
+		a.later(a.openReader)
+	}
 	// ⌘N writes a new snippet, in the panel's editor.
 	if keys && !editing && c.Shortcut(ui.Cmd, ui.KeyN) {
 		a.later(a.newSnippet)
@@ -114,6 +120,11 @@ func (a *app) view(c *ui.Context) {
 	}
 	if keys && c.Shortcut(ui.Cmd, ui.KeyF) {
 		a.wantFocus = true
+	}
+	// ⌘K opens the chosen row's Copy As menu, which the arrows then go
+	// through: the menu holds more than a click reaches quickly.
+	if keys && !editing && c.Shortcut(ui.Cmd, ui.KeyK) && a.copyAsMenuRow() {
+		a.later(func() { *a.copyMenu = true })
 	}
 	// ⌘↩ does the other of what Enter does: the copy is the app's default
 	// action, pasting the one the settings may ask for.
@@ -165,6 +176,14 @@ func (a *app) view(c *ui.Context) {
 		a.moveSnippet(1)
 	}
 	a.flush()
+	if a.reading.ID != "" {
+		// The panel becomes the reader, its rows waiting behind it.
+		a.readerKeys(c)
+		if a.reading.ID != "" {
+			ui.Column(c).Fill().Padding(14).Gap(8).Children(func() { a.readerView(c) })
+		}
+		return
+	}
 	if a.editing.ID != "" {
 		// The panel becomes the editor, its rows waiting behind it.
 		a.editorKeys(c)

@@ -4530,6 +4530,22 @@ func (msgs Messages) FormURLEncode() string {
 	return Catalog.Format(msgs.locale, "formURLEncode", nil)
 }
 
+// FormCleanLink says "去掉跟踪参数"
+// in the language the app shows.
+//
+// Copy As menu: a link with its tracking parameters (utm_source and the
+// like) taken out.
+func FormCleanLink() string { return In(i18n.Locale()).FormCleanLink() }
+
+// FormCleanLink says "去掉跟踪参数"
+// in the language of msgs.
+//
+// Copy As menu: a link with its tracking parameters (utm_source and the
+// like) taken out.
+func (msgs Messages) FormCleanLink() string {
+	return Catalog.Format(msgs.locale, "formCleanLink", nil)
+}
+
 // FormJSONUnescape says "JSON 反转义"
 // in the language the app shows.
 //
@@ -4716,4 +4732,32 @@ func EditCopyPasteHint() string { return In(i18n.Locale()).EditCopyPasteHint() }
 // paste after a copy.
 func (msgs Messages) EditCopyPasteHint() string {
 	return Catalog.Format(msgs.locale, "editCopyPasteHint", nil)
+}
+
+// ReadHeading says "全文"
+// in the language the app shows.
+//
+// The heading of the panel while a copy longer than its row is read whole.
+func ReadHeading() string { return In(i18n.Locale()).ReadHeading() }
+
+// ReadHeading says "全文"
+// in the language of msgs.
+//
+// The heading of the panel while a copy longer than its row is read whole.
+func (msgs Messages) ReadHeading() string {
+	return Catalog.Format(msgs.locale, "readHeading", nil)
+}
+
+// ReadHint says "⌘⏎ 复制 · Esc 返回"
+// in the language the app shows.
+//
+// The hint under the text read whole before copying.
+func ReadHint() string { return In(i18n.Locale()).ReadHint() }
+
+// ReadHint says "⌘⏎ 复制 · Esc 返回"
+// in the language of msgs.
+//
+// The hint under the text read whole before copying.
+func (msgs Messages) ReadHint() string {
+	return Catalog.Format(msgs.locale, "readHint", nil)
 }

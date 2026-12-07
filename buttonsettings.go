@@ -90,6 +90,8 @@ func actKeys(kind string) string {
 		return "⌘[  ⌘]"
 	case actEdit, actEditCopy:
 		return "⌘E"
+	case actCopyAs:
+		return "⌘K"
 	}
 	return ""
 }

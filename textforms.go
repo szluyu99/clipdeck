@@ -53,6 +53,9 @@ func textForms(s string, now time.Time) []textForm {
 			add(locales.FormURLDecode(), d)
 		}
 	}
+	if c, ok := cleanedLink(trimmed); ok {
+		add(locales.FormCleanLink(), c)
+	}
 	add(locales.FormURLEncode(), url.QueryEscape(s))
 	if d, ok := jsonUnquote(trimmed); ok {
 		add(locales.FormJSONUnescape(), d)
@@ -156,6 +159,61 @@ func noBlankLines(s string) string {
 		}
 	}
 	return strings.Join(kept, "\n")
+}
+
+// trackingParams are the query parameters that say how a link was found
+// rather than what it is: the campaign tags a page reads and a reader does
+// not need, and the click IDs the ad networks add. They are taken out of a
+// link by the Copy As menu, and a page reads the same without them.
+var trackingParams = map[string]bool{
+	"fbclid": true, "gclid": true, "gclsrc": true, "dclid": true, "msclkid": true,
+	"twclid": true, "yclid": true, "igshid": true, "si": true,
+	"spm": true, "spm_id_from": true, "vd_source": true,
+	"share_source": true, "share_medium": true, "share_plat": true,
+	"share_session_id": true, "share_tag": true, "share_code": true,
+	"mkt_tok": true, "mc_cid": true, "mc_eid": true, "_hsenc": true, "_hsmi": true,
+	"ref_src": true, "ref_url": true, "sc_cid": true,
+}
+
+// trackingParam reports whether the query parameter k is one of the tags
+// above, by name or by the family of names a campaign tool gives.
+func trackingParam(k string) bool {
+	if trackingParams[k] {
+		return true
+	}
+	return strings.HasPrefix(k, "utm_") || strings.HasPrefix(k, "pk_") || strings.HasPrefix(k, "mtm_")
+}
+
+// cleanedLink is s with its tracking parameters taken out, when s is a link
+// that has some. The other parameters keep their order and their spelling:
+// only the tags are dropped, the link being the site's own.
+func cleanedLink(s string) (string, bool) {
+	u, err := url.Parse(s)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.RawQuery == "" {
+		return "", false
+	}
+	parts := strings.Split(u.RawQuery, "&")
+	kept := parts[:0]
+	removed := false
+	for _, p := range parts {
+		k := p
+		if i := strings.IndexByte(p, '='); i >= 0 {
+			k = p[:i]
+		}
+		if d, err := url.QueryUnescape(k); err == nil {
+			k = d
+		}
+		if trackingParam(k) {
+			removed = true
+			continue
+		}
+		kept = append(kept, p)
+	}
+	if !removed {
+		return "", false
+	}
+	u.RawQuery = strings.Join(kept, "&")
+	return u.String(), true
 }
 
 // textFormsMenu fills the Copy As menu of the text row id.

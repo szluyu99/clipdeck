@@ -1623,6 +1623,10 @@
   "@formURLEncode": {
     "description": "Copy As menu: the text URL-encoded."
   },
+  "formCleanLink": "去掉跟踪参数",
+  "@formCleanLink": {
+    "description": "Copy As menu: a link with its tracking parameters (utm_source and the like) taken out."
+  },
   "formJSONUnescape": "JSON 反转义",
   "@formJSONUnescape": {
     "description": "Copy As menu: a JSON string in quotes as the text it is."
@@ -1674,5 +1678,13 @@
   "editCopyPasteHint": "⌘⏎ 粘贴 · ⇧⌘⏎ 只复制 · Esc 返回 · 原记录不变",
   "@editCopyPasteHint": {
     "description": "The hint under the text being changed before copying, when the settings paste after a copy."
+  },
+  "readHeading": "全文",
+  "@readHeading": {
+    "description": "The heading of the panel while a copy longer than its row is read whole."
+  },
+  "readHint": "⌘⏎ 复制 · Esc 返回",
+  "@readHint": {
+    "description": "The hint under the text read whole before copying."
   }
 }

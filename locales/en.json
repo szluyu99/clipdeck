@@ -318,6 +318,7 @@
   "formTimestamp": "Date to timestamp",
   "formURLDecode": "URL decode",
   "formURLEncode": "URL encode",
+  "formCleanLink": "Remove tracking parameters",
   "formJSONUnescape": "JSON unescape",
   "formJSONEscape": "JSON escape",
   "formBase64Decode": "Base64 decode",
@@ -330,5 +331,7 @@
   "editCopyCopy": "Copy",
   "editCopyPaste": "Paste",
   "editCopyHint": "⌘⏎ Copy · ⇧⌘⏎ Copy and Paste · Esc Back · the history row stays as it was",
-  "editCopyPasteHint": "⌘⏎ Paste · ⇧⌘⏎ Copy Only · Esc Back · the history row stays as it was"
+  "editCopyPasteHint": "⌘⏎ Paste · ⇧⌘⏎ Copy Only · Esc Back · the history row stays as it was",
+  "readHeading": "Whole copy",
+  "readHint": "⌘⏎ Copy · Esc Back"
 }

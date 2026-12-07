@@ -736,6 +736,53 @@ else
 	bad "the panel did not open to change a copy"
 fi
 
+# ---- 1g2. Copy As by the keys, a link without its tracking --------------
+
+put_away
+front_finder
+copy "https://example.com/a?utm_source=vm&id=3"
+wait_until 5 q has "utm_source=vm"
+if open_panel; then
+	select_first
+	key 40 "command down" # ⌘K
+	sleep 0.6
+	key 125 # the first form: the link without its tracking
+	sleep 0.2
+	key 36
+	sleep 0.7
+	got=$(pbpaste)
+	if [ "$got" = "https://example.com/a?id=3" ]; then
+		ok "⌘K opens Copy As, and it copies a link without its tracking"
+	else
+		bad "⌘K, ↓, ⏎ copied [$got], wanted [https://example.com/a?id=3]"
+	fi
+else
+	bad "the panel did not open for Copy As"
+fi
+
+# ---- 1g3. a copy read whole ---------------------------------------------
+
+put_away
+front_finder
+long=$(printf 'read-one\nread-two\nread-three\nread-four end-mark')
+copy "$long"
+wait_until 5 q has "end-mark"
+if open_panel; then
+	select_first
+	key 37 "command down" # ⌘L
+	sleep 0.6
+	key 36 "command down" # ⌘⏎ copies it
+	sleep 0.7
+	got=$(pbpaste)
+	if [ "$got" = "$long" ]; then
+		ok "⌘L reads a copy whole, ⌘⏎ copies it"
+	else
+		bad "⌘L then ⌘⏎ copied [$got]"
+	fi
+else
+	bad "the panel did not open to read a copy"
+fi
+
 # ---- 1h. a picture found by the text in it ----------------------------
 
 put_away

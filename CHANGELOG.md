@@ -4,6 +4,15 @@ Every release is a tag; the packages are on the
 [releases page](https://github.com/szluyu99/clipdeck/releases). This file says what a version means
 when it comes up in an update prompt.
 
+## Unreleased
+
+- **Copy As from the keyboard.** ⌘K opens the chosen row's Copy As menu; the arrows and Enter choose
+  from it.
+- **Links without tracking.** A link's Copy As menu copies it without its tracking parameters —
+  utm_*, spm, fbclid, gclid and the like — keeping the rest of the link as it was.
+- **Read a copy whole.** ⌘L on a text shows the whole copy in the panel, where the row shows two
+  lines; ⌘⏎ copies it, Escape goes back.
+
 ## 0.12.0
 
 - **Text from pictures.** A picture's Copy As menu copies the text read in it, and for a QR code or

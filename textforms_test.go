@@ -1,6 +1,7 @@
 package main
 
 import (
+	"net/url"
 	"testing"
 	"time"
 
@@ -27,6 +28,9 @@ func TestATextIsOfferedTheFormsThatMeanSomething(t *testing.T) {
 		{"1764979200", locales.FormDate(), ts},
 		{"1764979200000", locales.FormDate(), ts},
 		{"a=%E4%B8%AD%E6%96%87&b=1", locales.FormURLDecode(), "a=中文&b=1"},
+		{"https://example.com/a?utm_source=x&utm_medium=y&id=3#top", locales.FormCleanLink(), "https://example.com/a?id=3#top"},
+		{"https://b23.tv/a?spm_id_from=333.999&vd_source=abc", locales.FormCleanLink(), "https://b23.tv/a"},
+		{"https://example.com/?fbclid=1", locales.FormCleanLink(), "https://example.com/"},
 		{"中文 a&b", locales.FormURLEncode(), "%E4%B8%AD%E6%96%87+a%26b"},
 		{`"line\nnext \"q\""`, locales.FormJSONUnescape(), "line\nnext \"q\""},
 		{"say \"hi\"\n", locales.FormJSONEscape(), `"say \"hi\"\n"`},
@@ -44,12 +48,14 @@ func TestATextIsOfferedTheFormsThatMeanSomething(t *testing.T) {
 		t.Errorf("a date is the timestamp %q", got)
 	}
 	for _, c := range []struct{ in, label string }{
-		{"12345", locales.FormDate()},                // not a time of today's logs
-		{"no percent here", locales.FormURLDecode()}, // nothing to decode
-		{"password", locales.FormBase64Decode()},     // Base64 of no text
-		{"one line", locales.FormOneLine()},          // one line already
-		{"UPPER", locales.FormUpper()},               // the same text
-		{"plain words", locales.FormJSONUnescape()},  // no JSON string
+		{"12345", locales.FormDate()},                           // not a time of today's logs
+		{"no percent here", locales.FormURLDecode()},            // nothing to decode
+		{"password", locales.FormBase64Decode()},                // Base64 of no text
+		{"one line", locales.FormOneLine()},                     // one line already
+		{"UPPER", locales.FormUpper()},                          // the same text
+		{"plain words", locales.FormJSONUnescape()},             // no JSON string
+		{"https://example.com/a?id=3", locales.FormCleanLink()}, // no tracking tag
+		{"not a link?utm_source=x", locales.FormCleanLink()},    // not a link
 	} {
 		if got := formOf(c.in, c.label); got != "" {
 			t.Errorf("%q is offered %s: %q", c.in, c.label, got)
@@ -57,7 +63,38 @@ func TestATextIsOfferedTheFormsThatMeanSomething(t *testing.T) {
 	}
 }
 
-// TestATextIsCopiedAsAForm covers the menu of a text's row.
+// ⌘K opens the chosen row's Copy As menu, and the arrows choose from it:
+// Down goes to the first form, Enter copies it.
+func TestCmdKOpensTheCopyAsMenu(t *testing.T) {
+	a := testApp(t)
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame() // the search field takes the focus as the panel opens
+	tt.Key(ui.Cmd, ui.KeyK)
+	tt.Frame()
+	tt.Frame()
+	tt.Key(0, ui.KeyDown)
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if want := url.QueryEscape(longBody); a.copied != want {
+		t.Fatalf("the first form copied %q, want %q; the menu has %q", a.copied, want, tt.Menu())
+	}
+}
+
+// A row whose Copy As button the settings hide has no menu for ⌘K: the key
+// opens nothing, and leaves nothing for the next button to open.
+func TestCmdKOpensNothingWithoutTheButton(t *testing.T) {
+	a := testApp(t)
+	a.store.RowButtons = map[string][]string{groupText: {"-" + actCopyAs}}
+	tt := ui.NewTester(a.view, panelWidth, 420)
+	tt.Frame()
+	tt.Key(ui.Cmd, ui.KeyK)
+	tt.Frame()
+	tt.Frame()
+	if a.copyMenu != nil && *a.copyMenu {
+		t.Fatal("⌘K asked for a menu of a row without the button")
+	}
+}
+
 func TestATextIsCopiedAsAForm(t *testing.T) {
 	a := testApp(t)
 	a.pinned = true

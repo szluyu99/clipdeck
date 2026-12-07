@@ -38,11 +38,14 @@ native UI. One Go binary, no cgo, no Electron.
   rows can be dragged into other apps.
 - Pictures: ⌘O opens, ⌘L previews, ⌥⏎ copies as a PNG file for the Finder; the row's Copy As menu
   copies a Markdown image link, a base64 data URL, or a compressed JPEG file.
-- Text forms: a text's Copy As menu offers the conversions that apply to it: timestamp ↔ date, URL
-  and Base64 encode and decode, JSON escape and unescape, upper and lower case, blank lines removed,
-  lines joined.
+- Text forms: a text's Copy As menu (⌘K, then the arrows) offers the conversions that apply to it:
+  timestamp ↔ date, URL and Base64 encode and decode, JSON escape and unescape, upper and lower case,
+  blank lines removed, lines joined, and for a link, its tracking parameters (utm_*, spm, fbclid…)
+  removed.
 - Edit and copy: ⌘E on a history text opens it to change before copying (⌘⏎); the row stays as it
   was.
+- Read it whole: ⌘L on a text shows the whole copy in the panel, scrollable and selectable; ⌘⏎
+  copies it, Escape goes back.
 
 **Snippets**
 
@@ -108,6 +111,8 @@ Accessibility permission, which the app requests when first needed.
 | Search | ⌘F |
 | Keep as snippet / new snippet / edit snippet | ⌘S / ⌘N / ⌘E (⌘R) |
 | Edit a history text, then copy | ⌘E, then ⌘⏎ (⇧⌘⏎ the other way) |
+| Copy As menu of the chosen row | ⌘K, then ↑ ↓ ⏎ |
+| Read a text whole | ⌘L, then ⌘⏎ to copy |
 | Pin / delete | ⌘P / ⌘D |
 | Open (link, file, picture) | ⌘O |
 | Reveal in Finder / Quick Look / copy paths | ⌘R / ⌘L / ⌥⌘C (files; ⌘L also pictures) |

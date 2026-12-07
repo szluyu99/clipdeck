@@ -100,10 +100,12 @@ type app struct {
 	wantFocus     bool       // ⌘F asked for the search field
 	confirmClear  bool       // the clear button asks once before it clears
 	editing       Snippet    // the snippet the panel is editing
+	reading       Snippet    // the copy the panel shows whole, before it is copied
 	editTitle     string
 	editBody      string
-	editFocus     bool // the editor's body takes the keys as it opens
-	editCopy      bool // the editor changes a copy to copy it, not a snippet to keep
+	editFocus     bool  // the editor's body takes the keys as it opens
+	editCopy      bool  // the editor changes a copy to copy it, not a snippet to keep
+	copyMenu      *bool // whether the chosen row's Copy As menu shows, opened by ⌘K
 
 	// The store's file, written beside the main thread.
 	saves storeWriter
@@ -266,7 +268,7 @@ func main() {
 	if e != nil {
 		log.Fatal(e)
 	}
-	a := &app{store: loadStore(dir + "/snippets.json"), selected: 0, path: dir + "/snippets.json", dev: dev}
+	a := &app{store: loadStore(dir + "/snippets.json"), selected: 0, path: dir + "/snippets.json", dev: dev, copyMenu: new(bool)}
 	if dev {
 		// The system gives a shortcut to one application, so a build of the
 		// source that runs beside the installed app cannot have its keys: it

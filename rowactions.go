@@ -128,6 +128,35 @@ func (a *app) rowActs(i int, x Snippet, said *labels, t *ui.Theme) []rowAct {
 	return acts
 }
 
+// copyAsMenuRow reports whether the chosen row draws a Copy As button, whose
+// menu ⌘K opens. A row told it was copied draws its mark in place of the
+// buttons, and one whose settings hide the button has none to open.
+func (a *app) copyAsMenuRow() bool {
+	if a.selected < 0 || a.selected >= len(a.rows) {
+		return false
+	}
+	x := a.rows[a.selected]
+	if x.ID == a.flashID {
+		return false
+	}
+	if x.Image == "" {
+		if !x.isText() {
+			return false
+		}
+		switch a.kindOf(x) {
+		case groupText, groupLink, groupJSON:
+		default:
+			return false
+		}
+	}
+	for _, b := range a.store.buttonLayout(a.kindOf(x)) {
+		if b.kind == actCopyAs {
+			return b.shown
+		}
+	}
+	return false
+}
+
 // drawRowActs draws the chosen row's buttons.
 func (a *app) drawRowActs(c *ui.Context, x Snippet, acts []rowAct, said *labels, t *ui.Theme) {
 	for _, r := range acts {
@@ -147,12 +176,14 @@ func (a *app) drawRowActs(c *ui.Context, x Snippet, acts []rowAct, said *labels,
 	}
 }
 
-// menuAction is rowAction with a menu where the press would run it.
+// menuAction is rowAction with a menu where the press would run it. The
+// chosen row's Copy As menu opens by the key as well: ⌘K sets a.copyMenu,
+// and the menu takes the focus with its items for the arrows.
 func (a *app) menuAction(c *ui.Context, icon *ui.SVG, label string, tint, rest ui.Color, menu func(*ui.Menu)) {
 	b := actionBox(c, 24, label, tint, rest, func(color ui.Color) {
 		ui.Icon(c, icon).Size(14, 14).TextColor(color)
 	})
-	b.Menu(menu)
+	b.PopoverMenuButton(menu, ui.PopoverMenuButtonOptions{Open: a.copyMenu})
 }
 
 // wordAction is rowAction with a word in the place of the icon.
