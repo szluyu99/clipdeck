@@ -65,11 +65,12 @@ func loadPasteboard() {
 	pbSel.objectAtIndex = objc.RegisterName("objectAtIndex:")
 }
 
-// clipboardFileList is every file the clipboard holds, from the list macOS
-// keeps for a copy made in the Finder. mygo's ReadFiles takes public.file-url,
-// which a pasteboard of several files has for the first one alone (macOS 26
-// writes the rest to NSFilenamesPboardType), so a copy of three files was
-// recorded as a copy of one. Empty when the clipboard holds no such list.
+// clipboardFileList is every file the clipboard holds, from the legacy list
+// NSFilenamesPboardType. The Finder writes an item per file, which mygo's
+// ReadFiles reads whole; an app that writes the list alone leaves macOS to
+// make the items from it, and it makes fewer than the list has — one or two
+// for three files, varying from copy to copy — so ReadFiles saw part of the
+// copy. Empty when the clipboard holds no such list.
 func clipboardFileList() []string {
 	pasteboardOnce.Do(loadPasteboard)
 	pool := objc.ID(objc.GetClass("NSAutoreleasePool")).Send(pbSel.alloc).Send(pbSel.init)

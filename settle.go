@@ -41,8 +41,8 @@ func (a *app) takeNow() {
 	// names. A picture's file copied in the Finder is the file too, not the
 	// icon that comes with it.
 	if files, _ := mygo.Clipboard.ReadFiles(); len(files) > 0 {
-		// The list macOS keeps has every file of a copy; mygo's read has the
-		// first where a pasteboard holds several one way. See files_darwin.go.
+		// The legacy list has every file of a copy; the items macOS makes
+		// from a list written alone have some. See files_darwin.go.
 		if all := clipboardFileList(); len(all) > len(files) {
 			files = all
 		}
