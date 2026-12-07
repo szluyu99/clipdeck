@@ -101,6 +101,7 @@ type app struct {
 	confirmClear  bool       // the clear button asks once before it clears
 	editing       Snippet    // the snippet the panel is editing
 	reading       Snippet    // the copy the panel shows whole, before it is copied
+	read          readState  // the reader's lines and its search; see reader.go
 	editTitle     string
 	editBody      string
 	editFocus     bool  // the editor's body takes the keys as it opens

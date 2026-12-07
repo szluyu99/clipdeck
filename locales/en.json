@@ -333,5 +333,8 @@
   "editCopyHint": "⌘⏎ Copy · ⇧⌘⏎ Copy and Paste · Esc Back · the history row stays as it was",
   "editCopyPasteHint": "⌘⏎ Paste · ⇧⌘⏎ Copy Only · Esc Back · the history row stays as it was",
   "readHeading": "Whole copy",
-  "readHint": "⌘⏎ Copy · Esc Back"
+  "readHint": "⏎ Next match · ⇧⏎ Previous · ⌘⏎ Copy · Esc Back",
+  "readSearch": "Search in this copy",
+  "readMatch": "{at}/{total}",
+  "readNoMatch": "No match"
 }

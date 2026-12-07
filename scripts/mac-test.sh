@@ -771,11 +771,17 @@ if open_panel; then
 	select_first
 	key 37 "command down" # ⌘L
 	sleep 0.6
+	# The search field has the keys: a search, and Enter to its next match,
+	# leave the reader up for ⌘⏎.
+	osascript -e 'tell application "System Events" to keystroke "read-t"' >/dev/null 2>&1
+	sleep 0.3
+	key 36
+	sleep 0.3
 	key 36 "command down" # ⌘⏎ copies it
 	sleep 0.7
 	got=$(pbpaste)
 	if [ "$got" = "$long" ]; then
-		ok "⌘L reads a copy whole, ⌘⏎ copies it"
+		ok "⌘L reads a copy whole, searches it, and ⌘⏎ copies it"
 	else
 		bad "⌘L then ⌘⏎ copied [$got]"
 	fi

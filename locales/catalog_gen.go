@@ -4748,16 +4748,60 @@ func (msgs Messages) ReadHeading() string {
 	return Catalog.Format(msgs.locale, "readHeading", nil)
 }
 
-// ReadHint says "⌘⏎ 复制 · Esc 返回"
+// ReadHint says "⏎ 下一处 · ⇧⏎ 上一处 · ⌘⏎ 复制 · Esc 返回"
 // in the language the app shows.
 //
 // The hint under the text read whole before copying.
 func ReadHint() string { return In(i18n.Locale()).ReadHint() }
 
-// ReadHint says "⌘⏎ 复制 · Esc 返回"
+// ReadHint says "⏎ 下一处 · ⇧⏎ 上一处 · ⌘⏎ 复制 · Esc 返回"
 // in the language of msgs.
 //
 // The hint under the text read whole before copying.
 func (msgs Messages) ReadHint() string {
 	return Catalog.Format(msgs.locale, "readHint", nil)
+}
+
+// ReadSearch says "在全文中搜索"
+// in the language the app shows.
+//
+// The placeholder of the search field above a copy read whole.
+func ReadSearch() string { return In(i18n.Locale()).ReadSearch() }
+
+// ReadSearch says "在全文中搜索"
+// in the language of msgs.
+//
+// The placeholder of the search field above a copy read whole.
+func (msgs Messages) ReadSearch() string {
+	return Catalog.Format(msgs.locale, "readSearch", nil)
+}
+
+// ReadMatch says "{at}/{total}"
+// in the language the app shows.
+//
+// Which match of the search in a copy read whole is shown, of how many, as
+// 3/12.
+func ReadMatch(at string, total string) string { return In(i18n.Locale()).ReadMatch(at, total) }
+
+// ReadMatch says "{at}/{total}"
+// in the language of msgs.
+//
+// Which match of the search in a copy read whole is shown, of how many, as
+// 3/12.
+func (msgs Messages) ReadMatch(at string, total string) string {
+	return Catalog.Format(msgs.locale, "readMatch", map[string]any{"at": at, "total": total})
+}
+
+// ReadNoMatch says "无结果"
+// in the language the app shows.
+//
+// The search in a copy read whole found nothing.
+func ReadNoMatch() string { return In(i18n.Locale()).ReadNoMatch() }
+
+// ReadNoMatch says "无结果"
+// in the language of msgs.
+//
+// The search in a copy read whole found nothing.
+func (msgs Messages) ReadNoMatch() string {
+	return Catalog.Format(msgs.locale, "readNoMatch", nil)
 }

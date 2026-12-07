@@ -44,8 +44,8 @@ native UI. One Go binary, no cgo, no Electron.
   removed.
 - Edit and copy: ⌘E on a history text opens it to change before copying (⌘⏎); the row stays as it
   was.
-- Read it whole: ⌘L on a text shows the whole copy in the panel, scrollable and selectable; ⌘⏎
-  copies it, Escape goes back.
+- Read it whole: ⌘L on a text shows the whole copy in the panel, with a search that marks every
+  match (⏎ / ⇧⏎ next and previous); ⌘⏎ copies it, Escape goes back.
 
 **Snippets**
 

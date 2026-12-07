@@ -11,7 +11,8 @@ when it comes up in an update prompt.
 - **Links without tracking.** A link's Copy As menu copies it without its tracking parameters —
   utm_*, spm, fbclid, gclid and the like — keeping the rest of the link as it was.
 - **Read a copy whole.** ⌘L on a text shows the whole copy in the panel, where the row shows two
-  lines; ⌘⏎ copies it, Escape goes back.
+  lines. The field above it searches it: every match is marked, ⏎ and ⇧⏎ go between them with a
+  count, ⌘⏎ copies the copy, Escape clears the search, then goes back.
 
 ## 0.12.0
 

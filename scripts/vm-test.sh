@@ -63,10 +63,13 @@ cp -R "$root/dist/ClipDeck Dev.app" "$work/pack/dist/"
 started=0
 if ! tart list --format json | python3 -c 'import json,sys; sys.exit(0 if any(v["Name"]==sys.argv[1] and v["State"]=="running" for v in json.load(sys.stdin)) else 1)' "$vm"; then
 	echo "starting ${vm}…"
+	# --no-clipboard: the guest agent shares the clipboard with the Mac by
+	# default, so a copy made on the Mac lands in the middle of a check, and
+	# the checks' own copies land on the Mac's clipboard.
 	if [ "$gui" = 1 ]; then
-		tart run "$vm" >"$work/vm.log" 2>&1 &
+		tart run --no-clipboard "$vm" >"$work/vm.log" 2>&1 &
 	else
-		tart run --no-graphics "$vm" >"$work/vm.log" 2>&1 &
+		tart run --no-graphics --no-clipboard "$vm" >"$work/vm.log" 2>&1 &
 	fi
 	started=1
 fi
