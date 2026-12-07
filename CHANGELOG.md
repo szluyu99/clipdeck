@@ -4,6 +4,26 @@ Every release is a tag; the packages are on the
 [releases page](https://github.com/szluyu99/clipdeck/releases). This file says what a version means
 when it comes up in an update prompt.
 
+## 0.12.0
+
+- **Text from pictures.** A picture's Copy As menu copies the text read in it, and for a QR code or
+  barcode it finds, opens its link or copies what it says; a search finds a picture by its codes too.
+- **Filter by time.** The filter bar narrows the history to today, yesterday, the last 7 or the last
+  30 days; Escape clears it, and the panel opens on the whole history again next time.
+- **Copy As for text.** A text's Copy As menu offers the conversions that apply to it, with the result
+  shown under each: timestamp ↔ date, URL and Base64 decoding and encoding, JSON escaping, upper and
+  lower case, blank lines removed, lines joined.
+- **The history in backups.** Settings → Backup can take the clipboard history and its pictures into a
+  backup, to move to another Mac; imported, its copies join by date and those already there are
+  skipped.
+- **Fixed on macOS 26: no app came with a copy.** The system names the front app's fields differently
+  there, so ClipDeck knew no source app: no icons, and apps not to record were never recognised.
+- **Fixed: a copy read halfway.** Several things written at once — a list of files, text with its
+  formatting — were read between two of them, so a copy of three files was a copy of one. The
+  clipboard is read once the change settles.
+- **Clearer permission notice.** A paste refused after an update says to turn the Accessibility switch
+  off and on, which is what the system needs when it keeps the switch on for an app it no longer trusts.
+
 ## 0.11.0
 
 - **Edit before copying.** ⌘E on a history text opens it in the panel; ⌘⏎ copies what you made
