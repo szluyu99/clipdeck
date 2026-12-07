@@ -7,10 +7,10 @@ import (
 )
 
 // A copy is read from the clipboard once it has settled, not at the moment
-// the system says it changed: an app that writes several things — a picture
-// and the text of it, a list of files — puts them on the clipboard one after
-// another, and each one is a change. Read between two of them, the copy was
-// half made: a copy of several files was recorded as a copy of the first.
+// the system says it changed: an app that writes several things — text and
+// its formatting, a picture and the text of it — can put them on the
+// clipboard one after another, and each one is a change. Read between two
+// of them, the copy would be half made.
 //
 // The delay is a hundred milliseconds, which no hand notices and a writer is
 // done within. A change that comes while one waits replaces it: what is read

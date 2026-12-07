@@ -144,25 +144,30 @@ bad() {
 
 copy() { printf '%s' "$1" | pbcopy; }
 
-# The clipboard as the Finder and an image editor leave it: file URLs, a PNG.
-copy_files() {
-	# The helper writes the list as the Finder does, which every macOS writes
-	# whole; the JXA below is for a machine without it, where AppKit's
-	# writeObjects of several URLs drops one now and then.
-	if [ -x "$work/ui" ]; then
-		"$work/ui" files "$@"
-		return
-	fi
-	osascript -l JavaScript - "$@" >/dev/null <<'JXA'
-ObjC.import("AppKit")
-function run(argv) {
-	var urls = $.NSMutableArray.alloc.init
-	argv.forEach(function (p) { urls.addObject($.NSURL.fileURLWithPath(p)) })
-	var pb = $.NSPasteboard.generalPasteboard
-	pb.clearContents
-	return pb.writeObjects(urls)
+# Files copied as the Finder copies them: shown selected in a Finder window,
+# and ⌘C. The Finder writes an item per file.
+copy_files_finder() {
+	local list="" p
+	for p in "$@"; do
+		list="$list, POSIX file \"$p\""
+	done
+	osascript -e "with timeout of 20 seconds
+tell application \"Finder\"
+	activate
+	reveal {${list#, }}
+end tell
+end timeout" >/dev/null 2>&1 || return 1
+	wait_until 5 frontmost_is com.apple.finder || return 1
+	sleep 0.5
+	key 8 "command down" # ⌘C
 }
-JXA
+
+# Files copied as an app that writes only the legacy list does: the helper
+# declares NSFilenamesPboardType with every path, and macOS makes fewer items
+# than files from it. ClipDeck reads the list itself for these.
+copy_files_list() {
+	[ -x "$work/ui" ] || return 1
+	"$work/ui" files "$@"
 }
 copy_png() {
 	osascript -l JavaScript - "$1" >/dev/null <<'JXA'
@@ -261,6 +266,10 @@ elif cmd == "bodies":
     print(json.dumps(bodies, ensure_ascii=False))
 elif cmd == "hasfile":
     sys.exit(0 if any(sys.argv[3] in (x.get("files") or []) for x in (store.get("history") or [])) else 1)
+elif cmd == "hasfiles":
+    # One row holding these files, all of them and no others.
+    want = sorted(sys.argv[3:])
+    sys.exit(0 if any(sorted(x.get("files") or []) == want for x in (store.get("history") or [])) else 1)
 elif cmd == "images":
     print(sum(1 for x in (store.get("history") or []) if x.get("image")))
 elif cmd == "rich":
@@ -517,19 +526,28 @@ fi
 
 # ---- 1b. files from the Finder, and a picture --------------------------
 
+# Where the files are, with no link in the path: the Finder's copy names a
+# file by its reference, which is read back as the real path.
 mkdir -p "$work/files"
-f1="$work/files/报告 一.txt"
-f2="$work/files/notes.md"
+files_dir=$(cd "$work/files" && pwd -P)
+f1="$files_dir/报告 一.txt"
+f2="$files_dir/notes.md"
+f3="$files_dir/third.csv"
 printf 'one' >"$f1"
 printf 'two' >"$f2"
-copy_files "$f1" "$f2"
-if ! wait_until 5 q hasfile "$f1" && q hasfile "$f2"; then
-	# The clipboard is written a file at a time, and a read between two of
-	# them sees the first alone: the copy is made again, as a person would.
-	sleep 0.5
-	copy_files "$f1" "$f2"
+printf 'three' >"$f3"
+# An app that writes only the legacy list comes first: its row is the third
+# from the top once the Finder's files and the picture are copied after it.
+if copy_files_list "$f1" "$f2" "$f3"; then
+	if wait_until 5 q hasfiles "$f1" "$f2" "$f3"; then
+		ok "files an app writes only as a list are recorded whole"
+	else
+		bad "the list of three files was not recorded whole: $(q bodies)"
+	fi
+else
+	bad "the helper could not write a list of files"
 fi
-if wait_until 5 q hasfile "$f1" && q hasfile "$f2"; then
+if copy_files_finder "$f1" "$f2" && wait_until 5 q hasfiles "$f1" "$f2"; then
 	ok "files copied in the Finder are recorded as files"
 else
 	bad "copied files were not recorded: $(q bodies)"
@@ -569,7 +587,8 @@ if open_panel; then
 	key 36
 	sleep 0.7
 	got=$(clip_files)
-	if [ "$got" = "$f1"$'\n'"$f2" ]; then
+	# In the order the Finder chose them, which is its own.
+	if [ "$(printf '%s\n' "$got" | sort)" = "$(printf '%s\n%s\n' "$f1" "$f2" | sort)" ]; then
 		ok "⏎ on files puts the files back on the clipboard"
 	else
 		bad "⏎ on files put [$got] on the clipboard"
