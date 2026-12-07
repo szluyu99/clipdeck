@@ -54,27 +54,47 @@ func frontASN() string {
 
 // parseFront reads the fields lsappinfo prints.
 //
-// The output looks like:
+// The output looks like, on macOS 27 and on the versions before it:
 //
 //	"Terminal" ASN:0x0-0x1f01f: (in front)
 //	    bundleID="com.apple.Terminal"
 //	    bundle path="/System/Applications/Utilities/Terminal.app"
+//
+// and on macOS 26 as:
+//
+//	"CFBundleIdentifier"="com.apple.Terminal"
+//	"LSBundlePath"="/System/Applications/Utilities/Terminal.app"
+//	"LSDisplayName"="Terminal"
+//
+// The names asked for are not the names printed: the fields are read by what
+// they are, not by what was asked.
 func parseFront(out []byte) Source {
 	var s Source
 	for _, line := range strings.Split(string(out), "\n") {
 		line = strings.TrimSpace(line)
-		switch {
-		case strings.HasPrefix(line, "bundleID="):
-			s.ID = unquote(strings.TrimPrefix(line, "bundleID="))
-		case strings.HasPrefix(line, "bundle path="):
-			s.Path = unquote(strings.TrimPrefix(line, "bundle path="))
+		key, value, ok := strings.Cut(line, "=")
+		if !ok {
+			continue
+		}
+		switch strings.ToLower(unquote(key)) {
+		case "bundleid", "cfbundleidentifier":
+			s.ID = unquote(value)
+		case "bundle path", "bundlepath", "lsbundlepath":
+			s.Path = unquote(value)
+		case "name", "lsdisplayname":
+			if s.Name == "" {
+				s.Name = unquote(value)
+			}
 		}
 	}
-	// The name is the first field of the first line, before the ASN.
-	if i := strings.Index(string(out), " ASN:"); i > 0 {
-		first := string(out)[:i]
-		first = strings.TrimSpace(strings.TrimPrefix(first, "NULL "))
-		s.Name = unquote(first)
+	// The name of the older form is the first field of the first line, before
+	// the ASN.
+	if s.Name == "" {
+		if i := strings.Index(string(out), " ASN:"); i > 0 {
+			first := string(out)[:i]
+			first = strings.TrimSpace(strings.TrimPrefix(first, "NULL "))
+			s.Name = unquote(first)
+		}
 	}
 	return s
 }

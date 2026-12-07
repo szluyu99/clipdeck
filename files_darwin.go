@@ -42,7 +42,8 @@ var (
 	pasteboardOnce sync.Once
 	pbSel          struct {
 		alloc, init, drain, arrayWithCapacity, stringWithUTF8String,
-		fileURLWithPath, addObject, generalPasteboard, clearContents, writeObjects objc.SEL
+		fileURLWithPath, addObject, generalPasteboard, clearContents, writeObjects,
+		propertyListForType, count, objectAtIndex objc.SEL
 	}
 )
 
@@ -59,4 +60,31 @@ func loadPasteboard() {
 	pbSel.generalPasteboard = objc.RegisterName("generalPasteboard")
 	pbSel.clearContents = objc.RegisterName("clearContents")
 	pbSel.writeObjects = objc.RegisterName("writeObjects:")
+	pbSel.propertyListForType = objc.RegisterName("propertyListForType:")
+	pbSel.count = objc.RegisterName("count")
+	pbSel.objectAtIndex = objc.RegisterName("objectAtIndex:")
+}
+
+// clipboardFileList is every file the clipboard holds, from the list macOS
+// keeps for a copy made in the Finder. mygo's ReadFiles takes public.file-url,
+// which a pasteboard of several files has for the first one alone (macOS 26
+// writes the rest to NSFilenamesPboardType), so a copy of three files was
+// recorded as a copy of one. Empty when the clipboard holds no such list.
+func clipboardFileList() []string {
+	pasteboardOnce.Do(loadPasteboard)
+	pool := objc.ID(objc.GetClass("NSAutoreleasePool")).Send(pbSel.alloc).Send(pbSel.init)
+	defer pool.Send(pbSel.drain)
+	board := objc.ID(objc.GetClass("NSPasteboard")).Send(pbSel.generalPasteboard)
+	list := board.Send(pbSel.propertyListForType, objc.ID(objc.GetClass("NSString")).Send(pbSel.stringWithUTF8String, "NSFilenamesPboardType"))
+	if list == 0 {
+		return nil
+	}
+	n := objc.Send[int](list, pbSel.count)
+	out := make([]string, 0, n)
+	for i := 0; i < n; i++ {
+		if p := goString(list.Send(pbSel.objectAtIndex, uintptr(i))); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }

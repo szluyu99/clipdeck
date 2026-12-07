@@ -28,6 +28,10 @@ func (a *app) willQuit() {
 		a.offClipboard()
 		a.offClipboard = nil
 	}
+	if a.takeTimer != nil {
+		a.takeTimer.Stop() // a copy heard but not yet read goes with the app
+		a.takeTimer = nil
+	}
 	if a.unregisterKeys != nil {
 		a.unregisterKeys()
 	} else {

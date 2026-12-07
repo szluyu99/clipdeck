@@ -32,6 +32,25 @@ func TestTheSourceIsRead(t *testing.T) {
 	}
 }
 
+// TestTheSourceIsReadInBothForms covers what macOS 26 prints for the same
+// question: the fields named in full, on lines of their own. The name asked
+// for is not the name printed, and a version of the system that renamed them
+// left the history with no source at all — no icons, and no app not to record
+// ever recognised.
+func TestTheSourceIsReadInBothForms(t *testing.T) {
+	out := []byte(`"CFBundleIdentifier"="com.apple.TextEdit"
+"LSBundlePath"="/System/Applications/TextEdit.app"
+"LSDisplayName"="TextEdit"
+`)
+	got := parseFront(out)
+	if got.ID != "com.apple.TextEdit" || got.Name != "TextEdit" || got.Path != "/System/Applications/TextEdit.app" {
+		t.Errorf("macOS 26's answer is read as %+v", got)
+	}
+	if !got.known() {
+		t.Error("a source with an identifier is not known")
+	}
+}
+
 // TestASourceThatIsNotThere covers the answers that name no application: the
 // panel then draws no mark, rather than an empty one.
 func TestASourceThatIsNotThere(t *testing.T) {

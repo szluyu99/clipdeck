@@ -161,6 +161,7 @@ type app struct {
 	readingPictures bool                              // a picture's text is being read
 	when            int                               // the span of days the history is narrowed to; see when.go
 	backupHistory   bool                              // the next backup holds the history; asked each time, never kept
+	takeTimer       *time.Timer                       // a settled clipboard waiting to be read; see settle.go
 	iconOf          func(path string) []byte          // an application's icon; nil is the system's
 	source          func() Source                     // the app in front; nil asks macOS
 	onMain          func(func())                      // runs on the main thread; nil sends it there
@@ -312,33 +313,12 @@ func main() {
 		}))
 		// A launch while this one runs is someone asking for the panel.
 		mygo.App.OnSecondInstance(func([]string, string) { a.ensurePanel(); a.show() })
-		a.offClipboard = mygo.Clipboard.OnChanged(func() {
-			// A copy a password manager marked secret is not recorded: it
-			// belongs on the clipboard, not in a file of everything copied.
-			if concealed() {
-				return
-			}
-			// The clipboard is read here, at once, so that the copy taken is the
-			// one that was announced; what the app in front is called is asked
-			// on a goroutine of its own, since asking costs a process and about
-			// ten milliseconds, and this is the thread that draws.
-			// Files come first: the Finder puts no text of a file on the
-			// clipboard, and an app that puts their names there as well means
-			// the files, not the names. A picture's file copied in the Finder
-			// is the file too, not the icon that comes with it.
-			if files, _ := mygo.Clipboard.ReadFiles(); len(files) > 0 {
-				a.takeFiles(files)
-				return
-			}
-			text, image := mygo.Clipboard.ReadText(), []byte(nil)
-			if text == "" {
-				image = mygo.Clipboard.ReadImage()
-			} else if rich := readRich(); !rich.empty() {
-				a.takeRichCopy(text, rich)
-				return
-			}
-			a.takeCopy(text, image)
-		})
+		// The clipboard is read once it has settled — a hundred milliseconds
+		// later, which no hand notices: an app writing several things at once
+		// — a picture and its text, a list of files — writes them one after
+		// another, and a read between two of them took half the copy. See
+		// settleClipboard.
+		a.offClipboard = mygo.Clipboard.OnChanged(a.copySettled)
 		if e := mygo.GlobalShortcut.Register(a.store.hotkey(), a.toggle); e != nil {
 			// The keys may still be a quitting instance's a moment: the
 			// settings offer to try again, and the menu bar opens the panel.

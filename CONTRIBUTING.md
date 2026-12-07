@@ -44,6 +44,12 @@ Accessibility permission for the terminal and for ClipDeck Dev; it moves the poi
 switches the input source to ABC, and puts both back. `--no-build` tests the build already in
 `dist/`; `--keep` keeps the temporary home.
 
+On a Mac in use, `scripts/vm-test.sh` runs the same checks in a macOS virtual machine
+([Tart](https://github.com/cirruslabs/tart), a Cirrus Labs image), which has its own keyboard, pointer
+and clipboard: the person at the Mac keeps working. The build is made here and copied in. Once, in the
+VM, Accessibility must allow ClipDeck Dev and tart-guest-agent, and System Events must be allowed;
+`scripts/vm-test.sh --gui` opens the VM's screen for that.
+
 ## Updates and signing
 
 Update manifests are signed with `MYGO_UPDATER_PRIVATE_KEY`, kept only in the repository secrets;

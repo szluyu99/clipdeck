@@ -146,6 +146,13 @@ copy() { printf '%s' "$1" | pbcopy; }
 
 # The clipboard as the Finder and an image editor leave it: file URLs, a PNG.
 copy_files() {
+	# The helper writes the list as the Finder does, which every macOS writes
+	# whole; the JXA below is for a machine without it, where AppKit's
+	# writeObjects of several URLs drops one now and then.
+	if [ -x "$work/ui" ]; then
+		"$work/ui" files "$@"
+		return
+	fi
 	osascript -l JavaScript - "$@" >/dev/null <<'JXA'
 ObjC.import("AppKit")
 function run(argv) {
@@ -438,8 +445,13 @@ recording_tip() {
 # The pointer resting on a row chooses it (the hover card does), which would
 # change what the next key copies: it is put in a corner for the run, and put
 # back after. The input source likewise.
-if command -v swiftc >/dev/null 2>&1 &&
-	swiftc -O -o "$work/ui" "$root/scripts/macos-test-helpers.swift" 2>"$work/swiftc.log"; then
+# A helper built elsewhere is used as it is: a Mac with no Swift — a test
+# machine, the VM vm-test.sh runs — has none to build it with.
+if [ -x "${CLIPDECK_UI_HELPER:-}" ]; then
+	cp "$CLIPDECK_UI_HELPER" "$work/ui"
+fi
+if [ -x "$work/ui" ] || { command -v swiftc >/dev/null 2>&1 &&
+	swiftc -O -o "$work/ui" "$root/scripts/macos-test-helpers.swift" 2>"$work/swiftc.log"; }; then
 	orig_input=$("$work/ui" input)
 	if [ "$orig_input" != "com.apple.keylayout.ABC" ] &&
 		"$work/ui" input com.apple.keylayout.ABC >/dev/null 2>&1; then
@@ -511,6 +523,12 @@ f2="$work/files/notes.md"
 printf 'one' >"$f1"
 printf 'two' >"$f2"
 copy_files "$f1" "$f2"
+if ! wait_until 5 q hasfile "$f1" && q hasfile "$f2"; then
+	# The clipboard is written a file at a time, and a read between two of
+	# them sees the first alone: the copy is made again, as a person would.
+	sleep 0.5
+	copy_files "$f1" "$f2"
+fi
 if wait_until 5 q hasfile "$f1" && q hasfile "$f2"; then
 	ok "files copied in the Finder are recorded as files"
 else
@@ -824,8 +842,11 @@ wait_until 5 q has 队列一
 sleep 0.3
 copy 队列二
 wait_until 5 q has 队列二
+# A frame after the copy is heard: the rows ⇧↓ goes on are the ones it made.
+sleep 0.6
 if open_panel; then
 	select_first
+	sleep 0.2
 	key 125 "shift down"
 	sleep 0.4
 	key 36 "option down"

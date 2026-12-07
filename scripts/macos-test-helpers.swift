@@ -11,6 +11,7 @@
 //	ui hover 10 20              # moves it there as a mouse does
 //	ui caret                    # prints the caret of the app in front, "x y h"
 //	ui textpng out.png "words"  # writes a picture of the words, to be read back
+//	ui files a.txt b.md         # copies the files, as the Finder does
 import AppKit
 import ApplicationServices
 import Carbon
@@ -102,7 +103,18 @@ case "textpng":
           let png = rep.representation(using: .png, properties: [:]) else { exit(1) }
     exit(FileManager.default.createFile(atPath: args[2], contents: png) ? 0 : 1)
 
+case "files":
+    // The file list as the Finder writes it: writeObjects of NSURLs drops one
+    // of them now and then on macOS 26, and a test of several files copied
+    // was a test of one half the time.
+    guard args.count >= 3 else { exit(2) }
+    let pb = NSPasteboard.general
+    pb.clearContents()
+    let type = NSPasteboard.PasteboardType("NSFilenamesPboardType")
+    pb.declareTypes([type], owner: nil)
+    exit(pb.setPropertyList(Array(args.dropFirst(2)), forType: type) ? 0 : 1)
+
 default:
-    FileHandle.standardError.write("ui input [id] | ui pointer [x y] | ui hover x y | ui caret | ui textpng out words\n".data(using: .utf8)!)
+    FileHandle.standardError.write("ui input [id] | ui pointer [x y] | ui hover x y | ui caret | ui textpng out words | ui files a b\n".data(using: .utf8)!)
     exit(2)
 }
