@@ -4,7 +4,7 @@ Every release is a tag; the packages are on the
 [releases page](https://github.com/szluyu99/clipdeck/releases). This file says what a version means
 when it comes up in an update prompt.
 
-## Unreleased
+## 0.13.0
 
 - **Copy As from the keyboard.** ⌘K opens the chosen row's Copy As menu; the arrows and Enter choose
   from it.
@@ -13,6 +13,7 @@ when it comes up in an update prompt.
 - **Read a copy whole.** ⌘L on a text shows the whole copy in the panel, where the row shows two
   lines. The field above it searches it: every match is marked, ⏎ and ⇧⏎ go between them with a
   count, ⌘⏎ copies the copy, Escape clears the search, then goes back.
+- **Under the hood.** MyGo 0.11.1, the last release before 1.0, with a month of its fixes.
 
 ## 0.12.0
 
